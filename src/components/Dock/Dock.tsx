@@ -3,8 +3,6 @@
 import React, {
   useRef,
   useState,
-  useEffect,
-  type PropsWithChildren,
   type HTMLAttributes,
   type ReactNode,
 } from "react"
@@ -29,7 +27,11 @@ export interface DockPosition {
   y: number
 }
 
-export interface DockProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onDrag'> {
+export interface DockProps {
+  /** 子元素 */
+  children?: ReactNode
+  /** 自定义类名 */
+  className?: string
   /** 图标的默认大小（像素） */
   iconSize?: number
   /** 鼠标悬停时图标的放大大小（像素） */
@@ -62,7 +64,11 @@ export interface DockProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onDrag'
   initialPosition?: DockPosition
 }
 
-export interface DockIconProps extends HTMLAttributes<HTMLDivElement> {
+export interface DockIconProps {
+  /** 子元素 */
+  children?: ReactNode
+  /** 自定义类名 */
+  className?: string
   /** 图标的大小（像素），会覆盖 Dock 的 iconSize */
   size?: number
   /** 放大后的大小（像素），会覆盖 Dock 的 iconMagnification */
@@ -139,8 +145,7 @@ export function Dock({
   dragConstraints,
   onDragEnd,
   initialPosition,
-  ...props
-}: PropsWithChildren<DockProps>) {
+}: DockProps) {
   const mouseX = useMotionValue(Infinity)
   const [internalCollapsed, setInternalCollapsed] = useState(defaultCollapsed)
   const [isDragging, setIsDragging] = useState(false)
@@ -251,7 +256,6 @@ export function Dock({
         )}
         style={positionStyle}
         {...dragProps}
-        {...props}
       >
         {/* 用户头像/图标 */}
         {collapsedIcon && (
@@ -292,7 +296,6 @@ export function Dock({
         )}
         style={positionStyle}
         {...dragProps}
-        {...props}
       >
         {renderChildren()}
         {/* 收起按钮 */}
@@ -322,8 +325,7 @@ export function DockIcon({
   distance,
   disableMagnification = false,
   mouseX: externalMouseX,
-  ...props
-}: PropsWithChildren<DockIconProps>) {
+}: DockIconProps) {
   const ref = useRef<HTMLDivElement>(null)
   const context = React.useContext(DockContext)
 
@@ -362,7 +364,6 @@ export function DockIcon({
         height: scaleSize,
       }}
       className={cn("dock-icon", className)}
-      {...props}
     >
       {children}
     </motion.div>

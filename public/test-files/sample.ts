@@ -50,15 +50,8 @@ export const demoFile: FileItem = {
   format: "png"
 };
 
-// Auto-run when executed directly (in environments that support require.main)
-declare const require: any;
-declare const module: any;
-
-try {
-  if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
-    logFormats();
-    console.log("Demo file:", demoFile);
-  }
-} catch {
-  // Ignore if require/module are not available (e.g., in browser)
+// Auto-run when executed directly
+if (typeof window === "undefined") {
+  logFormats();
+  console.log("Demo file:", demoFile);
 }
