@@ -1,0 +1,14 @@
+支持的文件类型示例（DOC）
+
+本示例 DOC 文件用于配合测试“支持的文件类型”功能。
+你可以用它来测试 .doc 类型的上传、识别与预览。
+
+示例内容：
+
+- 图片：jpg, jpeg, png, gif, webp, svg, bmp, ico, avif, tiff, heic, heif
+- 视频：mp4, webm, ogg, mov, avi, mkv, flv, wmv, m4v, 3gp
+- 音频：mp3, wav, flac, aac, m4a, wma, opus, aiff
+- 文档：pdf, txt, md, doc, docx, xls, xlsx, ppt, pptx, csv
+- 代码 / 配置：js, ts, jsx, tsx, css, scss, html, json, yaml, yml, py, java, go, c, cpp, php
+
+（注意：这是一个以纯文本方式保存的 .doc 文件，大部分办公软件都可以正常打开。）

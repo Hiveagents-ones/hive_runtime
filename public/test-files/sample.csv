@@ -1,0 +1,57 @@
+type,label,extension
+image,图片 (Image),jpg
+image,图片 (Image),jpeg
+image,图片 (Image),png
+image,图片 (Image),gif
+image,图片 (Image),webp
+image,图片 (Image),svg
+image,图片 (Image),bmp
+image,图片 (Image),ico
+image,图片 (Image),avif
+image,图片 (Image),tiff
+image,图片 (Image),heic
+image,图片 (Image),heif
+video,视频 (Video),mp4
+video,视频 (Video),webm
+video,视频 (Video),ogg
+video,视频 (Video),mov
+video,视频 (Video),avi
+video,视频 (Video),mkv
+video,视频 (Video),flv
+video,视频 (Video),wmv
+video,视频 (Video),m4v
+video,视频 (Video),3gp
+audio,音频 (Audio),mp3
+audio,音频 (Audio),wav
+audio,音频 (Audio),flac
+audio,音频 (Audio),aac
+audio,音频 (Audio),m4a
+audio,音频 (Audio),wma
+audio,音频 (Audio),opus
+audio,音频 (Audio),aiff
+document,文档 (Document),pdf
+document,文档 (Document),txt
+document,文档 (Document),md
+document,文档 (Document),doc
+document,文档 (Document),docx
+document,文档 (Document),xls
+document,文档 (Document),xlsx
+document,文档 (Document),ppt
+document,文档 (Document),pptx
+document,文档 (Document),csv
+code,代码 / 配置 (Code / Config),js
+code,代码 / 配置 (Code / Config),ts
+code,代码 / 配置 (Code / Config),jsx
+code,代码 / 配置 (Code / Config),tsx
+code,代码 / 配置 (Code / Config),css
+code,代码 / 配置 (Code / Config),scss
+code,代码 / 配置 (Code / Config),html
+code,代码 / 配置 (Code / Config),json
+code,代码 / 配置 (Code / Config),yaml
+code,代码 / 配置 (Code / Config),yml
+code,代码 / 配置 (Code / Config),py
+code,代码 / 配置 (Code / Config),java
+code,代码 / 配置 (Code / Config),go
+code,代码 / 配置 (Code / Config),c
+code,代码 / 配置 (Code / Config),cpp
+code,代码 / 配置 (Code / Config),php

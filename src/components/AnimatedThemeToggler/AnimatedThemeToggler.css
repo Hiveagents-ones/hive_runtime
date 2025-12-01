@@ -1,0 +1,79 @@
+/* ========================================
+ * Animated Theme Toggler
+ * ======================================== */
+.theme-toggler {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border: none;
+  border-radius: 50%;
+  background-color: transparent;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.theme-toggler:hover {
+  background-color: var(--color-bg-hover);
+  transform: scale(1.05);
+}
+
+.theme-toggler:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
+}
+
+.theme-toggler__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.theme-toggler__icons {
+  position: relative;
+  width: 20px;
+  height: 20px;
+}
+
+.theme-toggler__icon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--color-icon-primary);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.theme-toggler__icon--sun {
+  opacity: 1;
+  transform: rotate(0deg);
+}
+
+.theme-toggler__icon--moon {
+  opacity: 1;
+  transform: rotate(0deg);
+}
+
+.theme-toggler__icon--hidden {
+  opacity: 0;
+  transform: rotate(-90deg);
+}
+
+/* Dark mode specific styles */
+.theme-dark .theme-toggler:hover {
+  background-color: var(--color-bg-hover);
+}
+
+.theme-dark .theme-toggler__icon {
+  color: var(--color-icon-primary);
+}

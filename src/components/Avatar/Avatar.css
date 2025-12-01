@@ -1,0 +1,82 @@
+/* ========================================
+ * Avatar Component Styles
+ * ======================================== */
+
+.avatar {
+  border-radius: 50%;
+  border: 2px solid var(--color-avatar-border);
+  background-color: var(--color-avatar-bg);
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+/* Size Variants */
+.avatar--sm {
+  width: 32px;
+  height: 32px;
+}
+
+.avatar--md {
+  width: 44px;
+  height: 44px;
+}
+
+.avatar--lg {
+  width: 56px;
+  height: 56px;
+}
+
+/* Hover & Focus States */
+.avatar:hover {
+  border-color: var(--color-brand-primary);
+  transform: scale(1.05);
+}
+
+.avatar:focus {
+  outline: none;
+  border-color: var(--color-brand-primary);
+  box-shadow: 0 0 0 3px var(--color-shadow-brand);
+}
+
+/* Image */
+.avatar__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Fallback Text */
+.avatar__fallback {
+  font-weight: 600;
+  color: var(--color-brand-primary);
+}
+
+.avatar--sm .avatar__fallback {
+  font-size: 12px;
+}
+
+.avatar--md .avatar__fallback {
+  font-size: 16px;
+}
+
+.avatar--lg .avatar__fallback {
+  font-size: 20px;
+}
+
+/* ========================================
+ * Dark Mode Styles
+ * ======================================== */
+.theme-dark .avatar {
+  border-color: var(--color-avatar-border-dark, #374151);
+  background-color: var(--color-avatar-bg-dark, #1F2937);
+}
+
+.theme-dark .avatar__fallback {
+  color: var(--color-brand-primary-light);
+}

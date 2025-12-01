@@ -1,0 +1,205 @@
+.dock {
+  display: flex;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  z-index: 1000;
+}
+
+/* 深色模式下的样式 */
+.theme-dark .dock,
+[data-theme="dark"] .dock {
+  background: rgba(30, 30, 30, 0.8);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+/* 方向对齐 */
+.dock--top {
+  align-items: flex-start;
+}
+
+.dock--middle {
+  align-items: center;
+}
+
+.dock--bottom {
+  align-items: flex-end;
+}
+
+/* 折叠状态 - 保持与展开状态相同的高度 */
+.dock--collapsed {
+  padding: 8px 12px;
+  gap: 4px;
+}
+
+/* 可拖拽状态 */
+.dock--draggable {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.dock--dragging {
+  cursor: grabbing;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+}
+
+.theme-dark .dock--dragging,
+[data-theme="dark"] .dock--dragging {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* 拖拽手柄 */
+.dock-drag-handle {
+  width: 4px;
+  height: 24px;
+  margin-right: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+  cursor: grab;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.dock--dragging .dock-drag-handle {
+  cursor: grabbing;
+}
+
+.theme-dark .dock-drag-handle,
+[data-theme="dark"] .dock-drag-handle {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* DockIcon 样式 */
+.dock-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  cursor: pointer;
+  border-radius: 12px;
+  background: transparent;
+  transition: background-color 0.2s ease;
+}
+
+.dock-icon:hover {
+  background: transparent;
+}
+
+.theme-dark .dock-icon,
+[data-theme="dark"] .dock-icon {
+  background: transparent;
+}
+
+.theme-dark .dock-icon:hover,
+[data-theme="dark"] .dock-icon:hover {
+  background: transparent;
+}
+
+/* DockIcon 内的图标样式 */
+.dock-icon > * {
+  width: 85%;
+  height: 85%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dock-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* DockSeparator 样式 */
+.dock-separator {
+  width: 1px;
+  height: 32px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.2);
+  align-self: center;
+}
+
+.theme-dark .dock-separator,
+[data-theme="dark"] .dock-separator {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* 折叠时的头像/图标 */
+.dock-collapsed-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.dock-collapsed-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.dock-collapsed-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Dock 内的 Avatar 样式 */
+.dock-avatar {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* 切换按钮 */
+.dock-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.dock-toggle-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.dock-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.theme-dark .dock-toggle-btn,
+[data-theme="dark"] .dock-toggle-btn {
+  background: transparent;
+}
+
+.theme-dark .dock-toggle-btn:hover,
+[data-theme="dark"] .dock-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dock-toggle-btn svg {
+  width: 18px;
+  height: 18px;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.theme-dark .dock-toggle-btn svg,
+[data-theme="dark"] .dock-toggle-btn svg {
+  color: rgba(255, 255, 255, 0.8);
+}

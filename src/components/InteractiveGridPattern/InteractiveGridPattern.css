@@ -1,0 +1,31 @@
+.interactive-grid-pattern {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  border: 1px solid var(--color-border-default);
+  border-radius: inherit;
+}
+
+.interactive-grid-square {
+  stroke: var(--color-border-default);
+  stroke-width: 0.5;
+  fill: transparent;
+  transition: fill 0.1s ease-in-out;
+}
+
+.interactive-grid-square:not(:hover) {
+  transition-duration: 1s;
+}
+
+.interactive-grid-square--hovered {
+  fill: var(--color-brand-primary-light);
+  fill-opacity: 0.3;
+}
+
+/* Dark theme adjustments */
+[data-theme="dark"] .interactive-grid-square--hovered,
+.theme-dark .interactive-grid-square--hovered {
+  fill: var(--color-brand-primary);
+  fill-opacity: 0.2;
+}

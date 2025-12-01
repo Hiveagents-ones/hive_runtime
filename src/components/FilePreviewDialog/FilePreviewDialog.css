@@ -1,0 +1,214 @@
+/* ========================================
+ * FilePreviewDialog - 文件预览弹窗
+ * ======================================== */
+
+.file-preview-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.file-preview-dialog.is-fullscreen {
+  background: var(--color-bg-page);
+}
+
+/* 遮罩层 */
+.file-preview-dialog__overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg-overlay);
+  backdrop-filter: blur(4px);
+}
+
+/* 内容容器 */
+.file-preview-dialog__container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 90vw;
+  max-width: 1200px;
+  height: 85vh;
+  max-height: 900px;
+  background: var(--color-bg-modal);
+  border-radius: 16px;
+  box-shadow:
+    0 25px 50px -12px rgba(0, 0, 0, 0.25),
+    0 0 0 1px var(--color-border-default);
+  overflow: hidden;
+}
+
+.file-preview-dialog.is-fullscreen .file-preview-dialog__container {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  border-radius: 0;
+}
+
+/* 头部 */
+.file-preview-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--color-bg-card);
+  border-bottom: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+}
+
+.file-preview-dialog__file-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.file-preview-dialog__filename {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-preview-dialog__filesize {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.file-preview-dialog__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.file-preview-dialog__action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-icon-primary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.file-preview-dialog__action-btn:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-brand-primary);
+}
+
+.file-preview-dialog__action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.file-preview-dialog__action-btn.file-preview-dialog__close-btn {
+  margin-left: 8px;
+}
+
+.file-preview-dialog__action-btn.file-preview-dialog__close-btn:hover {
+  background: var(--color-status-error-bg);
+  color: var(--color-status-error);
+}
+
+.file-preview-dialog__zoom-level {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  min-width: 40px;
+  text-align: center;
+}
+
+.file-preview-dialog__divider {
+  width: 1px;
+  height: 20px;
+  background: var(--color-border-default);
+  margin: 0 8px;
+}
+
+/* 预览内容区域 */
+.file-preview-dialog__content {
+  flex: 1;
+  overflow: hidden;
+  background: var(--color-bg-page);
+}
+
+/* 多文件导航 */
+.file-preview-dialog__navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px;
+  background: var(--color-bg-card);
+  border-top: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+}
+
+.file-preview-dialog__nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-bg-hover);
+  color: var(--color-icon-primary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.file-preview-dialog__nav-btn:hover {
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-brand);
+}
+
+.file-preview-dialog__nav-indicator {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  min-width: 60px;
+  text-align: center;
+}
+
+/* 深色模式 */
+.theme-dark .file-preview-dialog__container {
+  box-shadow:
+    0 25px 50px -12px rgba(0, 0, 0, 0.5),
+    0 0 0 1px var(--color-border-default);
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .file-preview-dialog__container {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  .file-preview-dialog__header {
+    padding: 10px 12px;
+  }
+
+  .file-preview-dialog__filename {
+    max-width: 150px;
+  }
+
+  .file-preview-dialog__zoom-level {
+    display: none;
+  }
+}

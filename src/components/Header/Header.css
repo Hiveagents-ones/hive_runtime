@@ -1,0 +1,124 @@
+/* ========================================
+ * Header Component Styles
+ * A flexible header component with left, center, right slots
+ * ======================================== */
+
+.header {
+  width: 100%;
+  background-color: var(--color-bg-header);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header__container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+  padding: 0 24px;
+  max-width: 1920px;
+  margin: 0 auto;
+}
+
+/* ----------------------------------------
+ * Left Section
+ * ---------------------------------------- */
+.header__left {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* ----------------------------------------
+ * Logo
+ * ---------------------------------------- */
+.header__logo {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.header__logo:hover {
+  opacity: 0.8;
+}
+
+.header__logo-image {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+}
+
+/* Light mode: Remove white background using multiply blend */
+.header--light .header__logo-image {
+  mix-blend-mode: multiply;
+}
+
+/* Dark mode: Remove black background using screen blend */
+.header--dark .header__logo-image {
+  mix-blend-mode: screen;
+}
+
+/* ----------------------------------------
+ * Center Section
+ * ---------------------------------------- */
+.header__center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 0 24px;
+}
+
+/* ----------------------------------------
+ * Right Section
+ * ---------------------------------------- */
+.header__right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+/* ----------------------------------------
+ * Divider
+ * ---------------------------------------- */
+.header__divider {
+  height: 1px;
+  background-color: var(--color-border-divider);
+}
+
+/* ========================================
+ * Dark Mode Styles
+ * ======================================== */
+.header--dark {
+  background-color: var(--color-bg-header-dark, #0D1A1C);
+}
+
+.header--dark .header__divider {
+  background-color: var(--color-border-divider-dark, #243D40);
+}
+
+/* ========================================
+ * Hidden State (fade out and collapse)
+ * ======================================== */
+.header--hidden {
+  opacity: 0;
+  pointer-events: none;
+  height: 0;
+  overflow: hidden;
+  transition: opacity 0.3s ease, height 0.3s ease;
+}
+
+.header--hidden .header__container {
+  height: 0;
+}
+
+.header--hidden .header__divider {
+  height: 0;
+}
+
+.header:not(.header--hidden) {
+  transition: opacity 0.3s ease, height 0.3s ease;
+}

@@ -1,0 +1,39 @@
+.magic-card {
+  position: relative;
+  border-radius: inherit;
+}
+
+.magic-card__border {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.magic-card__bg {
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  background: rgba(246, 245, 245, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: background-color 0.3s ease;
+}
+
+.theme-dark .magic-card__bg {
+  background: rgba(38, 38, 38, 0.92);
+}
+
+.magic-card__spotlight {
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  mix-blend-mode: overlay;
+}
+
+.magic-card__content {
+  position: relative;
+}

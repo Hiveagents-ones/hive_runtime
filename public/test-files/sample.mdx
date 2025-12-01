@@ -1,0 +1,114 @@
+import { PropsWithChildren } from "react";
+
+/**
+ * Simple callout component for MDX demo.
+ */
+export function Callout(props: PropsWithChildren<{ type?: "info" | "warning" }>) {
+  const color =
+    props.type === "warning"
+      ? "#f97316"
+      : "#38bdf8";
+
+  return (
+    <div
+      style={{
+        borderLeft: `4px solid ${color}`,
+        padding: "0.75rem 1rem",
+        margin: "1rem 0",
+        background: "rgba(15,23,42,0.85)",
+        borderRadius: "0.5rem",
+        fontSize: "0.9rem",
+      }}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+# 支持的文件类型示例（MDX）
+
+本文件是一个 MDX 示例，展示如何在文档中描述“支持的文件类型”，并插入 React 组件。
+
+<Callout type="info">
+  你可以在 MDX 中直接使用 React 组件，比如这个提示块组件。
+</Callout>
+
+---
+
+## 元信息
+
+- 版本：`1.0`
+- 描述：示例文件类型配置（MDX 版）
+
+---
+
+## 图片 (Image)
+
+**扩展名：**
+
+`jpg` `jpeg` `png` `gif` `webp` `svg` `bmp` `ico` `avif` `tiff` `heic` `heif`
+
+示例（普通 Markdown 图片）：
+
+```mdx
+![示例图片](example.jpg)
+```
+
+---
+
+## 视频 (Video)
+
+**扩展名：**
+
+`mp4` `webm` `ogg` `mov` `avi` `mkv` `flv` `wmv` `m4v` `3gp`
+
+示例（在 MDX 中插入原生标签）：
+
+```mdx
+<video src="example.mp4" controls />
+```
+
+---
+
+## 音频 (Audio)
+
+**扩展名：**
+
+`mp3` `wav` `flac` `aac` `m4a` `wma` `opus` `aiff`
+
+```mdx
+<audio src="example.mp3" controls />
+```
+
+---
+
+## 文档 (Document)
+
+**扩展名：**
+
+`pdf` `txt` `md` `doc` `docx` `xls` `xlsx` `ppt` `pptx` `csv`
+
+```mdx
+[查看文档](example.pdf)
+```
+
+---
+
+## 代码 / 配置 (Code / Config)
+
+**扩展名：**
+
+`js` `ts` `jsx` `tsx` `css` `scss` `html` `json` `yaml` `yml` `py` `java` `go` `c` `cpp` `php`
+
+示例代码块：
+
+```ts
+const supportedImageExtensions = [
+  "jpg", "jpeg", "png", "gif", "webp", "svg",
+  "bmp", "ico", "avif", "tiff", "heic", "heif",
+];
+```
+
+<Callout type="warning">
+  提示：实际项目中，请确保后端和前端使用同一份配置（例如来自 JSON / YAML / ENV），避免不同地方维护两套列表。
+</Callout>

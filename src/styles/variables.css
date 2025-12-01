@@ -1,0 +1,427 @@
+/**
+ * Design System - Color Variables
+ * Brand: Modern Cyan (青绿色)
+ *
+ * 主色色板 (Primary - Cyan):
+ *   Light: #E8FFFB, #B7F4EC, #89E9E0, #5EDFD6, #37D4CF
+ *   Main:  #14C9C9
+ *   Dark:  #0DA5AA, #07828B, #03616C, #00424D
+ *
+ * 辅色色板 (Secondary - Gray):
+ *   Light: #F0F0F4, #D8DAE3, #B5B8CA, #A4A8BE
+ *   Main:  #8B90AB, #676D8D, #474C6B
+ *   Dark:  #32374F, #212536, #121520, #090912
+ *
+ * 重点色色板 (Accent - Red):
+ *   Light: #FEEDED, #FCD6D5, #FAB0AF, #F78B88, #F3615C
+ *   Main:  #E32019
+ *   Dark:  #B00000, #850000, #5E0000, #380000
+ *
+ * 使用方式: var(--color-xxx)
+ */
+
+:root {
+  /* ========================================
+   * 1. Brand Colors - 品牌色
+   * ======================================== */
+  --color-brand-primary: #14C9C9;
+  --color-brand-primary-hover: #0DA5AA;
+  --color-brand-primary-active: #07828B;
+  --color-brand-primary-light: #5EDFD6;
+  --color-brand-primary-lighter: #89E9E0;
+  --color-brand-primary-lightest: #E8FFFB;
+  --color-brand-primary-dark: #03616C;
+  --color-brand-primary-darker: #00424D;
+
+  /* Secondary - 辅色 (灰色系) */
+  --color-brand-secondary: #676D8D;
+  --color-brand-secondary-hover: #474C6B;
+  --color-brand-secondary-light: #8B90AB;
+  --color-brand-secondary-lighter: #A4A8BE;
+  --color-brand-secondary-lightest: #F0F0F4;
+  --color-brand-secondary-dark: #32374F;
+  --color-brand-secondary-darker: #212536;
+
+  /* Accent - 重点色 (红色系) */
+  --color-brand-accent: #E32019;
+  --color-brand-accent-hover: #B00000;
+  --color-brand-accent-light: #F3615C;
+  --color-brand-accent-lighter: #F78B88;
+  --color-brand-accent-lightest: #FEEDED;
+
+  /* ========================================
+   * 2. Background Colors - 背景色
+   * ======================================== */
+  --color-bg-page: #FAFAFA;
+  --color-bg-card: #FFFFFF;
+  --color-bg-card-hover: #F9FAFB;
+  --color-bg-input: #FFFFFF;
+  --color-bg-input-focus: #FFFFFF;
+  --color-bg-input-disabled: #F0F0F4;
+  --color-bg-modal: #FFFFFF;
+  --color-bg-overlay: rgba(0, 0, 0, 0.5);
+  --color-bg-header: #FFFFFF;
+  --color-bg-sidebar: #FFFFFF;
+  --color-bg-tooltip: #212536;
+  --color-bg-tag: #E8FFFB;
+  --color-bg-tag-secondary: #F0F0F4;
+  --color-bg-tag-accent: #FEEDED;
+  --color-bg-selected: #E8FFFB;
+  --color-bg-disabled: #F0F0F4;
+  --color-bg-hover: #F9FAFB;
+
+  /* ========================================
+   * 3. Text Colors - 文字色
+   * ======================================== */
+  --color-text-heading: #121520;
+  --color-text-body: #474C6B;
+  --color-text-secondary: #676D8D;
+  --color-text-placeholder: #A4A8BE;
+  --color-text-disabled: #D8DAE3;
+  --color-text-link: #14C9C9;
+  --color-text-link-hover: #0DA5AA;
+  --color-text-inverse: #FFFFFF;
+  --color-text-on-brand: #FFFFFF;
+  --color-text-accent: #E32019;
+
+  /* ========================================
+   * 4. Border Colors - 边框色
+   * ======================================== */
+  --color-border-default: #D8DAE3;
+  --color-border-light: #F0F0F4;
+  --color-border-input: #B5B8CA;
+  --color-border-input-hover: #8B90AB;
+  --color-border-input-focus: #14C9C9;
+  --color-border-card: #D8DAE3;
+  --color-border-divider: #D8DAE3;
+  --color-border-active: #14C9C9;
+  --color-border-accent: #E32019;
+
+  /* ========================================
+   * 5. Button Colors - 按钮色
+   * ======================================== */
+  /* Primary Button */
+  --color-btn-primary-bg: #14C9C9;
+  --color-btn-primary-bg-hover: #0DA5AA;
+  --color-btn-primary-bg-active: #07828B;
+  --color-btn-primary-text: #FFFFFF;
+
+  /* Secondary Button */
+  --color-btn-secondary-bg: #FFFFFF;
+  --color-btn-secondary-bg-hover: #E8FFFB;
+  --color-btn-secondary-text: #14C9C9;
+  --color-btn-secondary-border: #14C9C9;
+
+  /* Ghost Button */
+  --color-btn-ghost-text: #474C6B;
+  --color-btn-ghost-text-hover: #14C9C9;
+  --color-btn-ghost-bg-hover: #E8FFFB;
+
+  /* Danger Button */
+  --color-btn-danger-bg: #E32019;
+  --color-btn-danger-bg-hover: #B00000;
+  --color-btn-danger-text: #FFFFFF;
+
+  /* Disabled Button */
+  --color-btn-disabled-bg: #D8DAE3;
+  --color-btn-disabled-text: #A4A8BE;
+
+  /* ========================================
+   * 6. Status Colors - 状态色
+   * ======================================== */
+  --color-status-success: #22C55E;
+  --color-status-success-bg: #DCFCE7;
+  --color-status-success-border: #86EFAC;
+
+  --color-status-warning: #F59E0B;
+  --color-status-warning-bg: #FEF3C7;
+  --color-status-warning-border: #FCD34D;
+
+  --color-status-error: #E32019;
+  --color-status-error-bg: #FEEDED;
+  --color-status-error-border: #FAB0AF;
+
+  --color-status-info: #3B82F6;
+  --color-status-info-bg: #DBEAFE;
+  --color-status-info-border: #93C5FD;
+
+  /* ========================================
+   * 7. Icon Colors - 图标色
+   * ======================================== */
+  --color-icon-primary: #474C6B;
+  --color-icon-secondary: #A4A8BE;
+  --color-icon-active: #14C9C9;
+  --color-icon-disabled: #D8DAE3;
+  --color-icon-inverse: #FFFFFF;
+  --color-icon-success: #22C55E;
+  --color-icon-warning: #F59E0B;
+  --color-icon-error: #E32019;
+
+  /* ========================================
+   * 8. Form Colors - 表单色
+   * ======================================== */
+  --color-form-label: #32374F;
+  --color-form-required: #E32019;
+  --color-form-helper: #676D8D;
+  --color-form-error: #E32019;
+
+  /* Checkbox */
+  --color-checkbox-border: #B5B8CA;
+  --color-checkbox-border-hover: #8B90AB;
+  --color-checkbox-checked-bg: #14C9C9;
+  --color-checkbox-checked-icon: #FFFFFF;
+
+  /* Radio */
+  --color-radio-border: #B5B8CA;
+  --color-radio-border-hover: #8B90AB;
+  --color-radio-checked: #14C9C9;
+
+  /* Switch */
+  --color-switch-track: #B5B8CA;
+  --color-switch-track-active: #14C9C9;
+  --color-switch-thumb: #FFFFFF;
+
+  /* ========================================
+   * 9. Navigation Colors - 导航色
+   * ======================================== */
+  --color-nav-item-text: #474C6B;
+  --color-nav-item-text-hover: #14C9C9;
+  --color-nav-item-text-active: #14C9C9;
+  --color-nav-item-bg-hover: #E8FFFB;
+  --color-nav-item-bg-active: #B7F4EC;
+  --color-nav-indicator: #14C9C9;
+
+  /* ========================================
+   * 10. Table Colors - 表格色
+   * ======================================== */
+  --color-table-header-bg: #F0F0F4;
+  --color-table-header-text: #32374F;
+  --color-table-row-bg: #FFFFFF;
+  --color-table-row-bg-alt: #F9FAFB;
+  --color-table-row-bg-hover: #E8FFFB;
+  --color-table-border: #D8DAE3;
+
+  /* ========================================
+   * 11. Shadow Colors - 阴影色
+   * ======================================== */
+  --color-shadow-sm: rgba(0, 0, 0, 0.05);
+  --color-shadow-md: rgba(0, 0, 0, 0.1);
+  --color-shadow-lg: rgba(0, 0, 0, 0.15);
+  --color-shadow-brand: rgba(20, 201, 201, 0.25);
+
+  /* ========================================
+   * 12. Misc Colors - 其他
+   * ======================================== */
+  --color-scrollbar-track: #F0F0F4;
+  --color-scrollbar-thumb: #B5B8CA;
+  --color-scrollbar-thumb-hover: #8B90AB;
+
+  --color-avatar-border: #D8DAE3;
+  --color-avatar-bg: #E8FFFB;
+
+  --color-badge-bg: #14C9C9;
+  --color-badge-text: #FFFFFF;
+  --color-badge-dot: #E32019;
+
+  --color-progress-track: #D8DAE3;
+  --color-progress-fill: #14C9C9;
+  --color-progress-fill-success: #22C55E;
+
+  /* ========================================
+   * 13. Gradient Colors - 渐变色
+   * ======================================== */
+  --gradient-brand: linear-gradient(135deg, #14C9C9 0%, #0DA5AA 100%);
+  --gradient-brand-light: linear-gradient(135deg, #E8FFFB 0%, #B7F4EC 100%);
+  --gradient-brand-vertical: linear-gradient(180deg, #14C9C9 0%, #07828B 100%);
+  --gradient-accent: linear-gradient(135deg, #F3615C 0%, #E32019 100%);
+}
+
+/* ========================================
+ * Dark Mode Variables
+ * 使用 [data-theme="dark"] 或 .theme-dark 类切换
+ *
+ * 暗色主色色板:
+ *   #AEFFFF, #1CFAFA, #18E0E0, #14C9C9, #11B5B5
+ *   #0D9B9B, #087E7E, #055F5F, #024141, #012323, #001414
+ *
+ * 暗色辅色色板:
+ *   #FAFDFF, #F4F8FE, #EAF0FB, #DAE3F4, #CAD3E4
+ *   #B3C0D8, #9CACC9, #7A89A3, #636F86, #485265, #2F394B
+ * ======================================== */
+[data-theme="dark"],
+.theme-dark {
+  /* Brand Colors - 品牌色 (暗色模式调整) */
+  --color-brand-primary: #18E0E0;
+  --color-brand-primary-hover: #1CFAFA;
+  --color-brand-primary-active: #AEFFFF;
+  --color-brand-primary-light: #14C9C9;
+  --color-brand-primary-lighter: #11B5B5;
+  --color-brand-primary-lightest: #024141;
+  --color-brand-primary-dark: #0D9B9B;
+  --color-brand-primary-darker: #087E7E;
+
+  /* Secondary - 辅色 (暗色模式灰色系) */
+  --color-brand-secondary: #9CACC9;
+  --color-brand-secondary-hover: #B3C0D8;
+  --color-brand-secondary-light: #7A89A3;
+  --color-brand-secondary-lighter: #636F86;
+  --color-brand-secondary-lightest: #2F394B;
+  --color-brand-secondary-dark: #CAD3E4;
+  --color-brand-secondary-darker: #DAE3F4;
+
+  /* Accent - 重点色 (暗色模式) */
+  --color-brand-accent: #F3615C;
+  --color-brand-accent-hover: #F78B88;
+  --color-brand-accent-light: #E32019;
+  --color-brand-accent-lighter: #B00000;
+  --color-brand-accent-lightest: #380000;
+
+  /* Background Colors - 背景色 */
+  --color-bg-page: #001414;
+  --color-bg-card: #012323;
+  --color-bg-card-hover: #024141;
+  --color-bg-input: #012323;
+  --color-bg-input-focus: #024141;
+  --color-bg-input-disabled: #012323;
+  --color-bg-modal: #012323;
+  --color-bg-overlay: rgba(0, 0, 0, 0.7);
+  --color-bg-header: #001414;
+  --color-bg-sidebar: #012323;
+  --color-bg-tooltip: #DAE3F4;
+  --color-bg-tag: #024141;
+  --color-bg-tag-secondary: #2F394B;
+  --color-bg-tag-accent: #380000;
+  --color-bg-selected: #024141;
+  --color-bg-disabled: #012323;
+  --color-bg-hover: #024141;
+
+  /* Text Colors - 文字色 */
+  --color-text-heading: #FAFDFF;
+  --color-text-body: #CAD3E4;
+  --color-text-secondary: #9CACC9;
+  --color-text-placeholder: #636F86;
+  --color-text-disabled: #485265;
+  --color-text-link: #18E0E0;
+  --color-text-link-hover: #1CFAFA;
+  --color-text-accent: #F3615C;
+
+  /* Border Colors - 边框色 */
+  --color-border-default: #485265;
+  --color-border-light: #2F394B;
+  --color-border-input: #636F86;
+  --color-border-input-hover: #7A89A3;
+  --color-border-input-focus: #18E0E0;
+  --color-border-card: #485265;
+  --color-border-divider: #485265;
+  --color-border-active: #18E0E0;
+  --color-border-accent: #F3615C;
+
+  /* Button Colors - 按钮色 */
+  --color-btn-primary-bg: #18E0E0;
+  --color-btn-primary-bg-hover: #1CFAFA;
+  --color-btn-primary-bg-active: #AEFFFF;
+  --color-btn-primary-text: #001414;
+
+  --color-btn-secondary-bg: #012323;
+  --color-btn-secondary-bg-hover: #024141;
+  --color-btn-secondary-text: #18E0E0;
+  --color-btn-secondary-border: #18E0E0;
+
+  --color-btn-ghost-text: #CAD3E4;
+  --color-btn-ghost-text-hover: #18E0E0;
+  --color-btn-ghost-bg-hover: #024141;
+
+  --color-btn-danger-bg: #E32019;
+  --color-btn-danger-bg-hover: #F3615C;
+  --color-btn-danger-text: #FFFFFF;
+
+  --color-btn-disabled-bg: #2F394B;
+  --color-btn-disabled-text: #485265;
+
+  /* Status Colors - 状态色背景调整 */
+  --color-status-error: #F3615C;
+  --color-status-error-bg: #380000;
+  --color-status-error-border: #850000;
+  --color-status-success-bg: #052E16;
+  --color-status-warning-bg: #422006;
+  --color-status-info-bg: #172554;
+
+  /* Icon Colors - 图标色 */
+  --color-icon-primary: #CAD3E4;
+  --color-icon-secondary: #636F86;
+  --color-icon-active: #18E0E0;
+  --color-icon-disabled: #485265;
+  --color-icon-error: #F3615C;
+
+  /* Form Colors - 表单色 */
+  --color-form-label: #DAE3F4;
+  --color-form-required: #F3615C;
+  --color-form-helper: #9CACC9;
+  --color-form-error: #F3615C;
+
+  --color-checkbox-border: #636F86;
+  --color-checkbox-border-hover: #7A89A3;
+  --color-checkbox-checked-bg: #18E0E0;
+  --color-checkbox-checked-icon: #001414;
+
+  --color-radio-border: #636F86;
+  --color-radio-border-hover: #7A89A3;
+  --color-radio-checked: #18E0E0;
+
+  --color-switch-track: #485265;
+  --color-switch-track-active: #18E0E0;
+
+  /* Navigation Colors - 导航色 */
+  --color-nav-item-text: #CAD3E4;
+  --color-nav-item-text-hover: #18E0E0;
+  --color-nav-item-text-active: #18E0E0;
+  --color-nav-item-bg-hover: #024141;
+  --color-nav-item-bg-active: #055F5F;
+  --color-nav-indicator: #18E0E0;
+
+  /* Table Colors - 表格色 */
+  --color-table-header-bg: #012323;
+  --color-table-header-text: #DAE3F4;
+  --color-table-row-bg: #001414;
+  --color-table-row-bg-alt: #012323;
+  --color-table-row-bg-hover: #024141;
+  --color-table-border: #485265;
+
+  /* Shadow Colors - 阴影色 */
+  --color-shadow-sm: rgba(0, 0, 0, 0.3);
+  --color-shadow-md: rgba(0, 0, 0, 0.4);
+  --color-shadow-lg: rgba(0, 0, 0, 0.5);
+  --color-shadow-brand: rgba(24, 224, 224, 0.25);
+
+  /* Misc Colors - 其他 */
+  --color-scrollbar-track: #012323;
+  --color-scrollbar-thumb: #485265;
+  --color-scrollbar-thumb-hover: #636F86;
+
+  --color-avatar-border: #485265;
+  --color-avatar-bg: #024141;
+
+  --color-badge-bg: #18E0E0;
+  --color-badge-text: #001414;
+  --color-badge-dot: #F3615C;
+
+  --color-progress-track: #485265;
+  --color-progress-fill: #18E0E0;
+
+  /* Gradient Colors - 渐变色 */
+  --gradient-brand: linear-gradient(135deg, #18E0E0 0%, #0D9B9B 100%);
+  --gradient-brand-light: linear-gradient(135deg, #024141 0%, #055F5F 100%);
+  --gradient-brand-vertical: linear-gradient(180deg, #18E0E0 0%, #087E7E 100%);
+  --gradient-accent: linear-gradient(135deg, #F78B88 0%, #F3615C 100%);
+}
+
+/* ========================================
+ * Dark Mode Specific Variables (for components)
+ * ======================================== */
+:root {
+  /* Header dark mode specific */
+  --color-bg-header-dark: #001414;
+  --color-border-divider-dark: #485265;
+  --color-avatar-border-dark: #485265;
+  --color-avatar-bg-dark: #024141;
+}
