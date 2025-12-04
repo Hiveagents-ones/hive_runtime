@@ -9,6 +9,8 @@ import {
   InteractiveHoverButton,
   RainbowButton,
   RequirementsLayout,
+  StarProject,
+  StarProjectNot,
   Dock,
   DockIcon,
 } from './components'
@@ -119,6 +121,8 @@ const MOCK_REQUIREMENTS: Requirement[] = [
 function App() {
   const [showRequirements, setShowRequirements] = useState(false)
   const [isWelcomeFading, setIsWelcomeFading] = useState(false)
+  const [startProject, setStartProject] = useState(false)
+  const [startProjectNot, setStartProjectNot] = useState(false)
   const [inputValue, setInputValue] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [requirements, setRequirements] = useState<Requirement[]>([])
@@ -171,11 +175,14 @@ function App() {
   )
 
   const handleConfirmRequirements = useCallback(() => {
-    // TODO: Call API to confirm requirements
-    console.log('Requirements confirmed:', requirements)
+    setStartProject(false)
+     setStartProjectNot(false)
   }, [requirements])
 
-  // Show FilePreviewDemo page
+ const handleConfirmMenu = useCallback(() => {
+    setStartProjectNot(true)
+  },[requirements])
+  
   if (showFilePreviewDemo) {
     return <FilePreviewDemo onBack={() => setShowFilePreviewDemo(false)} />
   }
@@ -202,9 +209,25 @@ function App() {
           </>
         }
       />
+    
 
-      <main ref={mainContentRef} className="main-content">
-        {/* Dock - appears when Header is hidden */}
+      {/* {startProject ?  <StarProject
+              messages={messages}
+              requirements={requirements}
+              handleConfirmRequirements={handleConfirmRequirements}
+            />  :<main ref={mainContentRef} className="main-content">
+             */}
+             {startProject ?  startProjectNot?<StarProject
+              messages={messages}
+              requirements={requirements}
+              handleConfirmRequirements={handleConfirmRequirements}
+            /> : <StarProjectNot
+              messages={messages}
+              requirements={requirements}
+              handleConfirmRequirements={handleConfirmRequirements}
+              handleConfirmMenu={handleConfirmMenu}
+            /> :<main ref={mainContentRef} className="main-content">
+            
         {showRequirements && (
           <Dock
             draggable
@@ -258,7 +281,7 @@ function App() {
         {/* Confirm Button - appears above input when requirements are shown */}
         {showRequirements && (
           <div className="confirm-button-container">
-            <InteractiveHoverButton onClick={handleConfirmRequirements}>
+            <InteractiveHoverButton onClick={()=>setStartProject(true)}>
               需求确认
             </InteractiveHoverButton>
           </div>
@@ -303,7 +326,9 @@ function App() {
             </div>
           </MagicCard>
         </div>
-      </main>
+      </main>}
+
+      
     </div>
   )
 }
