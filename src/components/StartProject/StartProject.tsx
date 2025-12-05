@@ -59,7 +59,7 @@ export interface StartProjectProps {
 export function StartProject({
   messages,
   requirements,
-  className,
+  className: _className,
   handleConfirmRequirements,
   ProgressBarFun,
 }: StartProjectProps) {
@@ -89,12 +89,12 @@ export function StartProject({
       createdAt: "2014-12-24 23:12:00",
     },
   ];
-  const [messagesAtBottom, setMessagesAtBottom] = useState(true);
-  const [messagesAtTop, setMessagesAtTop] = useState(true);
-  const [requirementsAtBottom, setRequirementsAtBottom] = useState(true);
-  const [requirementsAtTop, setRequirementsAtTop] = useState(true);
+  const [, setMessagesAtBottom] = useState(true);
+  const [, setMessagesAtTop] = useState(true);
+  const [, setRequirementsAtBottom] = useState(true);
+  const [, setRequirementsAtTop] = useState(true);
   const [parentData, setParentData] = useState(p);
-  const [selectRowKey, setSelectRowKey] = useState("");
+  const [selectRowKey, setSelectRowKey] = useState<React.Key>("");
   const messagesRef = useRef<HTMLDivElement>(null);
   const requirementsRef = useRef<HTMLDivElement>(null);
   const title = (
@@ -195,15 +195,9 @@ export function StartProject({
     };
   }, [checkScrollPosition, messages, requirements]);
 
-  const toggleRequirement = (id: string) => {
-    const newExpanded = new Set(expandedRequirements);
-    if (newExpanded.has(id)) {
-      newExpanded.delete(id);
-    } else {
-      newExpanded.add(id);
-    }
-    setExpandedRequirements(newExpanded);
-  };
+  // Toggle requirement expansion
+  void expandedRequirements;
+  void setExpandedRequirements;
 
   const expandedRowRender = () => {
     //二级表格的数据
@@ -213,7 +207,7 @@ export function StartProject({
         width: 80,
         dataIndex: ["date", "platform"],
         key: "platform",
-        render: (text, record) => (
+        render: (_text, record) => (
           <Space align="center">
             <Avatar src={record.platform} alt={record.name} />
             <Text type="secondary">{record.date}</Text>
@@ -286,7 +280,7 @@ export function StartProject({
         }}
         expandable={{
           expandedRowRender,
-          expandIcon: ({ expanded, onExpand, record }) =>
+          expandIcon: ({ record }) =>
             selectRowKey === record.key ? (
               <Button
                 style={{ border: "none", backgroundColor: "transparent" }}
@@ -314,7 +308,7 @@ export function StartProject({
       width: 120,
       dataIndex: ["createdAt", "platform"],
       key: "platform",
-      render: (text, record) => (
+      render: (_text, record) => (
         <Space align="center">
           <Avatar src={record?.platform} alt={record?.name} />
           <Text type="secondary">{record?.createdAt}</Text>
@@ -389,7 +383,7 @@ export function StartProject({
           pagination={false}
           expandable={{
             expandedRowRender,
-            expandIcon: ({ expanded, onExpand, record }) => (
+            expandIcon: ({ onExpand, record }) => (
               <SwapOutlined
                 style={{ fontSize: "20px" }}
                 onClick={(e) => onExpandun(record, e, onExpand)}

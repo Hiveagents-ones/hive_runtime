@@ -1,8 +1,7 @@
-import React from 'react';
 import { Card, Row, Col, Progress, Typography, Tag } from 'antd';
-import { UserOutlined, ClockCircleOutlined, CreditCardOutlined, DollarOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, DollarOutlined } from '@ant-design/icons';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 // 定义任务项类型
 interface TaskItem {

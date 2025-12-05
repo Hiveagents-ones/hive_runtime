@@ -3,419 +3,16 @@
  * ======================================== */
 .app {
   min-height: 100vh;
-  background-color:#ffffff;
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
   transition: background-color 0.3s ease;
 }
 
-.main-content {
-  position: relative;
-  max-width: 1920px;
-  margin: 0 auto;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: calc(100vh - 69px); /* 68px header + 1px divider */
-  overflow: hidden;
-}
-
-/* When showing requirements, don't center vertically and use full height */
-.main-content:has(.requirements-container) {
-  justify-content: flex-start;
-  height: 100vh;
-}
-
-.main-content-grid {
-  mask-image: radial-gradient(600px circle at center, white, transparent);
-  -webkit-mask-image: radial-gradient(600px circle at center, white, transparent);
-  opacity: 0.6;
-}
-
-/* ========================================
- * Dark Theme Transition
- * ======================================== */
-.theme-dark {
-  background-color: var(--color-bg-page);
-}
-
-/* ========================================
- * Liquid Glass Showcase
- * ======================================== */
-.glass-showcase {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 28px;
-  width: min(1200px, 100%);
-  margin-top: 18px;
-  z-index: 1;
-}
-
-.glass-showcase__intro {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-width: 560px;
-}
-
-.glass-showcase__eyebrow {
-  display: inline-flex;
-  align-self: flex-start;
-  font-size: 0.85rem;
-  letter-spacing: 0.02em;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(20, 201, 201, 0.1);
-  color: var(--color-brand-primary);
-  border: 1px solid rgba(20, 201, 201, 0.2);
-}
-
-.glass-showcase__title {
-  font-size: 2rem;
-  color: var(--color-text-heading);
-}
-
-.glass-showcase__lede {
-  color: var(--color-text-secondary);
-  line-height: 1.7;
-}
-
-.glass-showcase__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid var(--color-border-default);
-  color: var(--color-text-body);
-  font-size: 0.9rem;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
-}
-
-.theme-dark .chip {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-text-body);
-  border-color: var(--color-border-default);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28);
-}
-
-.glass-showcase__cta {
-  width: 100%;
-}
-
-.glass-card,
-.glass-showcase__stack .liquid-glass {
-  width: 100%;
-}
-
-.cta-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  color: var(--color-text-heading);
-}
-
-.cta-eyebrow {
-  color: var(--color-text-secondary);
-  margin-bottom: 4px;
-}
-
-.cta-action {
-  font-weight: 600;
-  color: var(--color-brand-primary);
-}
-
-.glass-showcase__grid {
-  display: grid;
-  grid-template-columns: 1.2fr 0.9fr;
-  gap: 18px;
-}
-
-.glass-showcase__stack {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.glass-card {
-  min-height: 280px;
-}
-
-.glass-card__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.glass-card__eyebrow {
-  font-size: 0.9rem;
-  color: var(--color-text-secondary);
-  margin-bottom: 4px;
-}
-
-.glass-card__title {
-  font-size: 1.4rem;
-  color: var(--color-text-heading);
-}
-
-.glass-card__pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 10px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  background: var(--color-brand-primary);
-  color: var(--color-text-on-brand);
-  box-shadow: 0 10px 25px var(--color-shadow-brand);
-}
-
-.glass-card__desc {
-  color: var(--color-text-secondary);
-  line-height: 1.6;
-}
-
-.glass-card__meta {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.meta-label {
-  font-size: 0.85rem;
-  color: var(--color-text-secondary);
-}
-
-.meta-value {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--color-text-heading);
-}
-
-.glass-button {
-  align-self: flex-start;
-  padding: 0;
-}
-
-.glass-button__content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-weight: 600;
-  color: var(--color-text-heading);
-}
-
-.glass-button__icon {
-  font-size: 1.05rem;
-  opacity: 0.7;
-}
-
-.glass-stat__label {
-  color: var(--color-text-secondary);
-  font-size: 0.95rem;
-}
-
-.glass-stat__value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--color-text-heading);
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.glass-stat__value span {
-  font-size: 0.95rem;
-  color: var(--color-text-secondary);
-  font-weight: 500;
-}
-
-.glass-stat__hint {
-  margin: 0;
-  color: var(--color-text-secondary);
-}
-
-@media (max-width: 900px) {
-  .glass-showcase__grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ========================================
- * Requirements Container
- * ======================================== */
-.requirements-container {
-  position: relative;
-  z-index: 10;
-  width: min(1358px, calc(100% - 48px));
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ========================================
- * Welcome Message
- * ======================================== */
-.welcome-message {
-  position: relative;
-  z-index: 10;
-  text-align: center;
-  margin-bottom: auto;
-  margin-top: 15vh;
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.welcome-message--fading {
-  opacity: 0;
-  transform: translateY(-20px);
-}
-
-.welcome-message__greeting {
-  font-size: 32px;
-  font-weight: 400;
-  color: var(--color-text-heading);
-  margin: 0 0 8px 0;
-}
-
-.welcome-message__subtitle {
-  font-size: 32px;
-  font-weight: 400;
-  color: var(--color-text-heading);
-  margin: 0;
-}
-
-/* ========================================
- * Confirm Button (above input)
- * ======================================== */
-.confirm-button-container {
-  position: relative;
-  z-index: 10;
-  display: flex;
-  justify-content: center;
-  flex-shrink: 0;
-  padding: 16px 0;
-}
-
-/* ========================================
- * Magic Card Input Box
- * ======================================== */
-.input-container {
-  position: relative;
-  z-index: 10;
-  width: min(1358px, calc(100% - 48px));
-  flex-shrink: 0;
-  margin-bottom: 24px;
-}
-
-.input-card {
-  border-radius: 37px;
-  background: transparent;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
-}
-
-.theme-dark .input-card {
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3), 0 1px 4px rgba(0, 0, 0, 0.2);
-}
-
-.input-card__content {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 32px 37px;
-  background: transparent;
-  border-radius: 37px;
-}
-
-.input-card__input {
-  width: 100%;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-family: 'Inter', 'Noto Sans SC', 'Noto Sans JP', sans-serif;
-  font-size: 18px;
-  font-weight: 400;
-  color: var(--color-text-heading);
-  caret-color: var(--color-brand-primary);
-  resize: none;
-  overflow-y: auto;
-  min-height: 24px;
-  max-height: calc((100vh - 80px) * 0.5);
-  line-height: 1.5;
-  field-sizing: content;
-}
-
-.input-card__input::placeholder {
-  color: var(--color-text-body);
-  opacity: 0.4;
-}
-
-.input-card__actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.input-card__add-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: none;
-  border-radius: 8px;
-  background: rgba(253, 253, 253, 0.9);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.theme-dark .input-card__add-btn {
-  background: rgba(60, 60, 60, 0.9);
-}
-
-.input-card__add-btn:hover {
-  background: var(--color-brand-primary);
-  color: white;
-}
-
-.input-card__dots {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.input-card__dots .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-text-secondary);
-  opacity: 0.4;
-}
-
-.input-card__submit-btn {
-  margin-left: auto;
+/* Dark Theme for App */
+.theme-dark .app,
+[data-theme="dark"] .app {
+  background-color: var(--color-bg-page, #001414);
 }
 
 /* ========================================
@@ -438,4 +35,40 @@
 .demo-link-btn:hover {
   background: var(--color-bg-hover);
   color: var(--color-brand-primary);
+}
+
+/* ========================================
+ * Header Wrapper with Fade Animation
+ * ======================================== */
+.header-wrapper {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.header-wrapper--hidden {
+  opacity: 0;
+  transform: translateY(-20px);
+  pointer-events: none;
+  position: absolute;
+  width: 100%;
+}
+
+/* ========================================
+ * App Dock
+ * ======================================== */
+.app-dock {
+  z-index: 100;
+  animation: dockFadeIn 0.3s ease;
+}
+
+@keyframes dockFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.dock-avatar {
+  cursor: pointer;
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./ProgressBar.css";
 
 // 进度组件 Props 类型
@@ -14,7 +14,7 @@ export function ProgressBar({
   projectDisplay,
 }: ProgressBarProps) {
   const [progress, setProgress] = useState<number>(initialProgress);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // 模拟后端接口请求（实际项目替换为真实接口）
   const fetchData = async () => {
