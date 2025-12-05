@@ -93,7 +93,7 @@ export function StarProject({
   const [messagesAtTop, setMessagesAtTop] = useState(true);
   const [requirementsAtBottom, setRequirementsAtBottom] = useState(true);
   const [requirementsAtTop, setRequirementsAtTop] = useState(true);
-  const [parentData, setPprentData] = useState(p);
+  const [parentData, setParentData] = useState(p);
   const [selectRowKey, setSelectRowKey] = useState("");
   const messagesRef = useRef<HTMLDivElement>(null);
   const requirementsRef = useRef<HTMLDivElement>(null);
