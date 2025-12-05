@@ -38,16 +38,10 @@ export interface Requirement {
   deliveryStandards?: string[]
 }
 export interface ProjectMonitoringProps {
-  messages: Message[]
-  requirements: Requirement[]
-  className?: string
+  // No props currently required
 }
 // 项目监控页面组件
-export function ProjectMonitoring({
-  // messages,
-  // requirements,
-  // className,
-}: ProjectMonitoringProps) {
+export function ProjectMonitoring({}: ProjectMonitoringProps) {
   const getTaskTag = (type: TaskItem['type']) => {
     switch (type) {
       case 'Complete':
