@@ -1,0 +1,49 @@
+.monitoring-page {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.monitoring-page__grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  mask-image: radial-gradient(600px circle at center, white, transparent);
+  -webkit-mask-image: radial-gradient(600px circle at center, white, transparent);
+  opacity: 0.6;
+}
+
+.monitoring-page__loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-primary, #fff);
+  pointer-events: none;
+}
+
+.monitoring-page__loading-overlay > * {
+  pointer-events: auto;
+}
+
+.monitoring-page__content {
+  position: relative;
+  flex: 1;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.monitoring-page__content > * {
+  pointer-events: auto;
+}
+
+/* Dark mode support */
+.theme-dark .monitoring-page__loading-overlay,
+[data-theme="dark"] .monitoring-page__loading-overlay {
+  background: var(--color-bg-page, #001414);
+}
