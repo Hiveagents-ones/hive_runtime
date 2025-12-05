@@ -51,7 +51,6 @@ export interface StarProjectProps {
   className?: string;
   handleConfirmRequirements: (params: string) => void;
   ProgressBarFun: () => void;
-  
 }
 
 /**
