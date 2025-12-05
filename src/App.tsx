@@ -261,12 +261,6 @@ function App() {
         }
       />
 
-      {/* {startProject ?  <StarProject
-              messages={messages}
-              requirements={requirements}
-              handleConfirmRequirements={handleConfirmRequirements}
-            />  :<main ref={mainContentRef} className="main-content">
-             */}
       {startProject ? (
         startProjectNot ? (
           <StarProject
