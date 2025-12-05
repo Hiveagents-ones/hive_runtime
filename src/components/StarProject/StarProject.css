@@ -43,7 +43,7 @@
   border-right: 1px solid #e8e8e8;
   border-bottom: 1px solid #e8e8e8;
 }
-.no-border-table tr.lase-row{
+.no-border-table tr.last-row{
   border-bottom: none;
 }
 .no-border-table .ant-table-tbody > tr > td:last-child,
