@@ -147,9 +147,9 @@ export function StarProject({
     console.log(record);
     console.log(parentData);
     setPprentData(
-      parentData.map((item) => {
-        item.id === record.id ? { ...record, id: record.id } : item;
-      })
+      parentData.map((item) =>
+        item.id === record.id ? record : item
+      )
     );
   }, []);
 
