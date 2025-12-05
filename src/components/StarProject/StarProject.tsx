@@ -50,6 +50,8 @@ export interface StarProjectProps {
   requirements: Requirement[];
   className?: string;
   handleConfirmRequirements: (params: string) => void;
+  ProgressBarFun: () => void;
+  
 }
 
 /**
@@ -60,6 +62,7 @@ export function StarProject({
   requirements,
   className,
   handleConfirmRequirements,
+  ProgressBarFun,
 }: StarProjectProps) {
   const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(
     new Set()
@@ -400,7 +403,7 @@ export function StarProject({
       <div style={{ textAlign: "center", marginTop: "30px" }}>
         <div>
           {" "}
-          <Button className="StarProject-layout-Button">Start!</Button>{" "}
+          <Button className="StarProject-layout-Button" onClick={()=>ProgressBarFun()}>Start!</Button>{" "}
           <span style={{ color: "#0e282e" }}>≈$50/round</span>
         </div>
         <div>

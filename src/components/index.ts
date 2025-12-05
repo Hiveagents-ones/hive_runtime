@@ -8,5 +8,7 @@ export { InteractiveHoverButton } from './InteractiveHoverButton';
 export { RainbowButton } from './RainbowButton';
 export { StarProject } from './StarProject';
 export { StarProjectNot } from './StarProjectNot';
+export { ProjectMonitoring } from './ProjectMonitoring';
+export { ProgressBar } from './ProgressBar';
 export { RequirementsLayout, type RequirementsLayoutProps, type Message, type Requirement } from './RequirementsLayout';
 export { FilePreviewDialog, type FilePreviewDialogProps, type PreviewFile, type FileType } from './FilePreviewDialog';

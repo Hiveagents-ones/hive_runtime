@@ -1,0 +1,418 @@
+/* ========================================
+ * RequirementsLayout - 需求展示页面布局
+ * ======================================== */
+
+.requirements-layout {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+/* ========================================
+ * Chat Section (Left Side)
+ * ======================================== */
+.requirements-layout__chat {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 32px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  transition: flex 0.3s ease;
+}
+
+.requirements-layout__chat-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--color-text-heading);
+  margin: 0 0 24px 0;
+}
+
+/* ========================================
+ * Messages
+ * ======================================== */
+.requirements-layout__messages {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+/* Shadows when there's more content */
+.requirements-layout__chat {
+  position: relative;
+}
+
+/* Shadow when there's more content below */
+.requirements-layout__chat::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.requirements-layout__chat:has(.requirements-layout__messages--has-more-below)::after {
+  opacity: 1;
+}
+
+.theme-dark .requirements-layout__chat::after {
+  background: linear-gradient(to top, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+}
+
+/* Shadow when there's more content above */
+.requirements-layout__chat::before {
+  content: '';
+  position: absolute;
+  top: 60px; /* Below the title */
+  left: 0;
+  right: 0;
+  height: 60px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 1;
+}
+
+.requirements-layout__chat:has(.requirements-layout__messages--has-more-above)::before {
+  opacity: 1;
+}
+
+.theme-dark .requirements-layout__chat::before {
+  background: linear-gradient(to bottom, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+}
+
+.requirements-layout__message-wrapper {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.requirements-layout__message-wrapper--user {
+  justify-content: flex-end;
+}
+
+.requirements-layout__message-wrapper--assistant {
+  justify-content: flex-start;
+}
+
+.requirements-layout__message-avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.requirements-layout__message {
+  max-width: 80%;
+  padding: 16px 20px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-body);
+}
+
+.requirements-layout__message--user {
+  background: var(--color-bg-hover);
+  border: 1px solid var(--color-border-default);
+}
+
+.theme-dark .requirements-layout__message--user {
+  background: var(--color-bg-card-hover);
+}
+
+.requirements-layout__message--assistant {
+  background: var(--color-bg-tag);
+  color: var(--color-text-heading);
+}
+
+.theme-dark .requirements-layout__message--assistant {
+  background: rgba(13, 61, 66, 0.8);
+}
+
+
+/* ========================================
+ * Divider
+ * ======================================== */
+.requirements-layout__divider {
+  width: 1px;
+  background: var(--color-border-divider);
+  margin: 24px 0;
+}
+
+/* ========================================
+ * Requirements Panel (Right Side)
+ * ======================================== */
+.requirements-layout__panel {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 32px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  transition: flex 0.3s ease;
+}
+
+/* When any requirement is expanded, panel gets equal flex */
+.requirements-layout--expanded .requirements-layout__panel {
+  flex: 2;
+}
+
+.requirements-layout__panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.requirements-layout__panel-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--color-text-heading);
+  margin: 0;
+}
+
+.requirements-layout__toggle-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.requirements-layout__toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.requirements-layout__toggle-btn:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text-heading);
+}
+
+.requirements-layout__toggle-btn:disabled {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.theme-dark .requirements-layout__toggle-btn:hover:not(:disabled) {
+  background: var(--color-bg-card-hover);
+}
+
+/* ========================================
+ * Requirements List
+ * ======================================== */
+.requirements-layout__requirements {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+/* Shadow when there's more content below */
+.requirements-layout__panel::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.requirements-layout__panel:has(.requirements-layout__requirements--has-more-below)::after {
+  opacity: 1;
+}
+
+.theme-dark .requirements-layout__panel::after {
+  background: linear-gradient(to top, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+}
+
+/* Shadow when there's more content above */
+.requirements-layout__panel::before {
+  content: '';
+  position: absolute;
+  top: 60px; /* Below the title */
+  left: 0;
+  right: 0;
+  height: 60px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 1;
+}
+
+.requirements-layout__panel:has(.requirements-layout__requirements--has-more-above)::before {
+  opacity: 1;
+}
+
+.theme-dark .requirements-layout__panel::before {
+  background: linear-gradient(to bottom, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+}
+
+.requirements-layout__requirement {
+  display: flex;
+  flex-direction: column;
+}
+
+.requirements-layout__requirement-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 0;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.requirements-layout__requirement-header:hover {
+  opacity: 0.8;
+}
+
+.requirements-layout__requirement-icon {
+  color: var(--color-brand-primary);
+  font-size: 14px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.requirements-layout__requirement-content {
+  flex: 1;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-body);
+}
+
+.requirements-layout__requirement-toggle {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.requirements-layout__requirement-separator {
+  height: 1px;
+  background: var(--color-border-divider);
+}
+
+/* ========================================
+ * Delivery Standards (Expandable)
+ * ======================================== */
+.requirements-layout__delivery-standards {
+  padding: 0 0 16px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: slideDown 0.2s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.requirements-layout__delivery-standard {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.requirements-layout__standard-bullet {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+/* ========================================
+ * Scrollbar Styling - Auto-hide
+ * ======================================== */
+.requirements-layout__messages,
+.requirements-layout__requirements {
+  /* Auto-hide scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.3s ease;
+}
+
+.requirements-layout__messages:hover,
+.requirements-layout__requirements:hover {
+  scrollbar-color: var(--color-scrollbar-thumb, rgba(0, 0, 0, 0.2)) transparent;
+}
+
+.requirements-layout__messages::-webkit-scrollbar,
+.requirements-layout__requirements::-webkit-scrollbar {
+  width: 6px;
+}
+
+.requirements-layout__messages::-webkit-scrollbar-track,
+.requirements-layout__requirements::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.requirements-layout__messages::-webkit-scrollbar-thumb,
+.requirements-layout__requirements::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+  transition: background 0.3s ease;
+}
+
+.requirements-layout__messages:hover::-webkit-scrollbar-thumb,
+.requirements-layout__requirements:hover::-webkit-scrollbar-thumb {
+  background: var(--color-scrollbar-thumb, rgba(0, 0, 0, 0.2));
+}
+
+.requirements-layout__messages::-webkit-scrollbar-thumb:hover,
+.requirements-layout__requirements::-webkit-scrollbar-thumb:hover {
+  background: var(--color-scrollbar-thumb-hover, rgba(0, 0, 0, 0.35));
+}
+
+/* ========================================
+ * Responsive
+ * ======================================== */
+@media (max-width: 900px) {
+  .requirements-layout {
+    flex-direction: column;
+  }
+
+  .requirements-layout__chat,
+  .requirements-layout__panel {
+    flex: none;
+  }
+
+  .requirements-layout__divider {
+    width: 100%;
+    height: 1px;
+    margin: 0;
+  }
+}

@@ -3,6 +3,11 @@ import { ArrowLeftOutlined, ArrowRightOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import "./StarProjectNot.css";
 
+export interface Message {
+  id: string;
+  type: "user" | "assistant";
+  content: string;
+}
 export interface StarProjectNotProps {
   className?: string;
   handleConfirmRequirements: (params: string) => void;
