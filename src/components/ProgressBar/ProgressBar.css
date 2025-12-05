@@ -1,0 +1,64 @@
+.progress-container {
+  width: 100%;
+  height: 100vh;
+  background: linear-gradient(135deg, #f8b5ff, #a5f3fc);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* 圆形进度条样式 */
+.circle-progress {
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 40px;
+}
+
+.circle-progress-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.circle-progress-fill::after {
+  content: '';
+  position: absolute;
+  width: 85%;
+  height: 85%;
+  border-radius: 50%;
+  background: inherit;
+  background-image: linear-gradient(135deg, #f8b5ff, #a5f3fc);
+}
+
+.progress-text {
+  font-size: 24px;
+  font-weight: bold;
+  color: #fff;
+  z-index: 1;
+}
+
+/* 线性进度条样式 */
+.linear-progress {
+  width: 60%;
+  height: 16px;
+  background-color: rgba(255,255,255,0.3);
+  border-radius: 25px;
+  overflow: hidden;
+}
+
+.linear-progress-fill {
+  height: 100%;
+  background-color: #fff;
+  transition: width 0.2s ease;
+}

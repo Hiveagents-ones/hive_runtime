@@ -11,11 +11,13 @@
   },
   "dependencies": {
     "@cyntler/react-doc-viewer": "^1.17.1",
+    "antd": "^5.29.1",
     "liquid-glass-react": "^1.1.1",
     "lucide-react": "^0.554.0",
     "motion": "^12.23.24",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-router-dom": "^7.10.0",
     "react-syntax-highlighter": "^16.1.0"
   },
   "devDependencies": {

@@ -1,0 +1,475 @@
+
+.main-content:has(.StarProject-layout) {
+  justify-content: flex-start;
+  height: 100vh;
+}
+.StarProject-layout-Button{
+  background-color:#D9EBC9;
+  color:#828080;
+  border-radius:20px;
+  border:1px solid #D9EBC9;
+  padding:20px 30px;
+  margin:20px;
+}
+.StarProject-layout-Button:hover{
+  background-color: #ac1d1d; 
+  color: #d82020;
+}
+.custom-table .ant-table-tbody tr:hover td{
+  background-color: rgb(221, 248, 245) !important;
+  cursor: pointer;
+}
+
+.StarProject-layout {
+  position: relative;
+  z-index: 10;
+  width: min(1858px, calc(100% - 48px));
+  flex: 1;
+  min-height: 0;
+  /* display: flex; */
+  animation: fadeIn 0.3s ease;
+  margin: 0 auto;
+}
+.StarProject-layout-span{
+  text-align:center;
+  font-size:15px;
+  margin:0 auto;
+  color:#a8adab;
+  display:flex;
+  width:500px
+}
+.no-border-table .ant-table-tbody > tr > td,
+.no-border-table .ant-table-thead > tr > th{
+  border-right: 1px solid #e8e8e8;
+  border-bottom: 1px solid #e8e8e8;
+}
+.no-border-table tr.last-row{
+  border-bottom: none;
+}
+.no-border-table .ant-table-tbody > tr > td:last-child,
+.no-border-table .ant-table-thead > tr > th:last-child{
+  border-right: none;
+}
+.no-border-table  .ant-table-container{
+  border: none !important;
+}
+/* ========================================
+ * Chat Section (Left Side)
+ * ======================================== */
+.StarProject-layout__chat {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 32px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  transition: flex 0.3s ease;
+}
+
+.StarProject-layout__chat-title {
+  font-size: 24px;
+  font-weight: 600;
+  font-family: cursive;
+  color: var(--color-text-heading);
+  margin: 0 0 24px 0;
+}
+
+.StarProject-layout__Project {
+  font-size: 26px;
+  font-weight: 600;
+  font-family: math;
+  font-weight: bold;
+  color: var(--color-text-heading);
+  margin: 0 0 24px 0;
+}
+.StarProject-layout__Project_title2{
+  font-family:auto;
+  font-size:15px;
+  color:#627187;
+  margin-left: 10px;
+}
+/* ========================================
+ * Messages
+ * ======================================== */
+.StarProject-layout__messages {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+/* Shadows when there's more content */
+.StarProject-layout__chat {
+  position: relative;
+}
+
+/* Shadow when there's more content below */
+.StarProject-layout__chat::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.StarProject-layout__chat:has(.StarProject-layout__messages--has-more-below)::after {
+  opacity: 1;
+}
+
+.theme-dark .StarProject-layout__chat::after {
+  background: linear-gradient(to top, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+}
+
+/* Shadow when there's more content above */
+.StarProject-layout__chat::before {
+  content: '';
+  position: absolute;
+  top: 60px; /* Below the title */
+  left: 0;
+  right: 0;
+  height: 60px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 1;
+}
+
+.StarProject-layout__chat:has(.StarProject-layout__messages--has-more-above)::before {
+  opacity: 1;
+}
+
+.theme-dark .StarProject-layout__chat::before {
+  background: linear-gradient(to bottom, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+}
+
+.StarProject-layout__message-wrapper {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.StarProject-layout__message-wrapper--user {
+  justify-content: flex-end;
+}
+
+.StarProject-layout__message-wrapper--assistant {
+  justify-content: flex-start;
+}
+
+.StarProject-layout__message-avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.StarProject-layout__message {
+  max-width: 80%;
+  padding: 16px 20px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-body);
+}
+
+.StarProject-layout__message--user {
+  background: var(--color-bg-hover);
+  border: 1px solid var(--color-border-default);
+}
+
+.theme-dark .StarProject-layout__message--user {
+  background: var(--color-bg-card-hover);
+}
+
+.StarProject-layout__message--assistant {
+  background: var(--color-bg-tag);
+  color: var(--color-text-heading);
+}
+
+.theme-dark .StarProject-layout__message--assistant {
+  background: rgba(13, 61, 66, 0.8);
+}
+
+
+/* ========================================
+ * Divider
+ * ======================================== */
+.StarProject-layout__divider {
+  width: 1px;
+  background: var(--color-border-divider);
+  margin: 24px 0;
+}
+
+/* ========================================
+ * Requirements Panel (Right Side)
+ * ======================================== */
+.StarProject-layout__panel {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 32px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  transition: flex 0.3s ease;
+}
+
+/* When any requirement is expanded, panel gets equal flex */
+.StarProject-layout--expanded .StarProject-layout__panel {
+  flex: 2;
+}
+
+.StarProject-layout__panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.StarProject-layout__panel-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--color-text-heading);
+  margin: 0;
+}
+
+.StarProject-layout__toggle-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.StarProject-layout__toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.StarProject-layout__toggle-btn:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text-heading);
+}
+
+.StarProject-layout__toggle-btn:disabled {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.theme-dark .StarProject-layout__toggle-btn:hover:not(:disabled) {
+  background: var(--color-bg-card-hover);
+}
+
+/* ========================================
+ * StarProject List
+ * ======================================== */
+.StarProject-layout__StarProject {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+/* Shadow when there's more content below */
+.StarProject-layout__panel::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.StarProject-layout__panel:has(.StarProject-layout__StarProject--has-more-below)::after {
+  opacity: 1;
+}
+
+.theme-dark .StarProject-layout__panel::after {
+  background: linear-gradient(to top, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+}
+
+/* Shadow when there's more content above */
+.StarProject-layout__panel::before {
+  content: '';
+  position: absolute;
+  top: 60px; /* Below the title */
+  left: 0;
+  right: 0;
+  height: 60px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 1;
+}
+
+.StarProject-layout__panel:has(.StarProject-layout__StarProject--has-more-above)::before {
+  opacity: 1;
+}
+
+.theme-dark .StarProject-layout__panel::before {
+  background: linear-gradient(to bottom, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+}
+
+.StarProject-layout__StarProject {
+  display: flex;
+  flex-direction: column;
+}
+
+.StarProject-layout__StarProject-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 0;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.StarProject-layout__StarProject-header:hover {
+  opacity: 0.8;
+}
+
+.StarProject-layout__StarProject-icon {
+  color: var(--color-brand-primary);
+  font-size: 14px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.StarProject-layout__StarProject-content {
+  flex: 1;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-body);
+}
+
+.StarProject-layout__StarProject-toggle {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.StarProject-layout__StarProject-separator {
+  height: 1px;
+  background: var(--color-border-divider);
+}
+
+/* ========================================
+ * Delivery Standards (Expandable)
+ * ======================================== */
+.StarProject-layout__delivery-standards {
+  padding: 0 0 16px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: slideDown 0.2s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.StarProject-layout__delivery-standard {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.StarProject-layout__standard-bullet {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+/* ========================================
+ * Scrollbar Styling - Auto-hide
+ * ======================================== */
+.StarProject-layout__messages,
+.StarProject-layout__StarProject {
+  /* Auto-hide scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.3s ease;
+}
+
+.StarProject-layout__messages:hover,
+.StarProject-layout__StarProject:hover {
+  scrollbar-color: var(--color-scrollbar-thumb, rgba(0, 0, 0, 0.2)) transparent;
+}
+
+.StarProject-layout__messages::-webkit-scrollbar,
+.StarProject-layout__StarProject::-webkit-scrollbar {
+  width: 6px;
+}
+
+.StarProject-layout__messages::-webkit-scrollbar-track,
+.StarProject-layout__StarProject::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.StarProject-layout__messages::-webkit-scrollbar-thumb,
+.StarProject-layout__StarProject::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+  transition: background 0.3s ease;
+}
+
+.StarProject-layout__messages:hover::-webkit-scrollbar-thumb,
+.StarProject-layout__StarProject:hover::-webkit-scrollbar-thumb {
+  background: var(--color-scrollbar-thumb, rgba(0, 0, 0, 0.2));
+}
+
+.StarProject-layout__messages::-webkit-scrollbar-thumb:hover,
+.StarProject-layout__StarProject::-webkit-scrollbar-thumb:hover {
+  background: var(--color-scrollbar-thumb-hover, rgba(0, 0, 0, 0.35));
+}
+
+/* ========================================
+ * Responsive
+ * ======================================== */
+@media (max-width: 900px) {
+  .StarProject-layout {
+    flex-direction: column;
+  }
+
+  .StarProject-layout__chat,
+  .StarProject-layout__panel {
+    flex: none;
+  }
+
+  .StarProject-layout__divider {
+    width: 100%;
+    height: 1px;
+    margin: 0;
+  }
+}

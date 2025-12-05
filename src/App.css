@@ -3,7 +3,7 @@
  * ======================================== */
 .app {
   min-height: 100vh;
-  background-color: var(--color-bg-page);
+  background-color:#ffffff;
   transition: background-color 0.3s ease;
 }
 
