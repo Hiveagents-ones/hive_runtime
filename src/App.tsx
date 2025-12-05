@@ -279,7 +279,7 @@ function App() {
         <ProgressBar projectDisplay={projectDisplay} />
       ) : (
         <main ref={mainContentRef} className="main-content">
-          {showRequirements && (
+          {showRequirements || showProjectMonitoring && (
             <Dock
               draggable
               dragConstraints={mainContentRef}
@@ -310,12 +310,10 @@ function App() {
           />
           {/* 项目监控 */}
           {showProjectMonitoring && (
-            <div className="requirements-container">
-              <ProjectMonitoring
+            <ProjectMonitoring
                 messages={messages}
                 requirements={requirements}
               />
-            </div>
           )}
           
            {!showRequirements && (

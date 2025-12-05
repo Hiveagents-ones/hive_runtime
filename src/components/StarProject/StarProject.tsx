@@ -123,7 +123,7 @@ export function StarProject({
           </p>
           <div style={{ textAlign: "center" }}>
             <Image
-              preview={false}
+              preview={true}
               width={344}
               height={221}
               src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"

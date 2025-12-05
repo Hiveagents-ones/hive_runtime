@@ -58,31 +58,31 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
   };
 
   return (
-    <div style={{ padding: '20px', background: '#f0f2f5' }}>
-      <Title level={4} style={{ marginBottom: '20px' }}>工作页面_项目监控</Title>
+    <div style={{ padding: '20px', width:'1598px' }}>
+      {/* <Title level={4} style={{ marginBottom: '20px' }}>工作页面_项目监控</Title> */}
       
       {/* 顶部统计卡片 */}
-      <Card style={{ marginBottom: '20px' }}>
-        <Row gutter={[32, 16]} align="middle">
-          <Col>
+      <Card style={{ margin: '20px 0',border:'1px solid #e8e4e4',boxShadow:'0 2px 8px rgba(34, 34, 34, 0.1),0 10px 8px rgba(55, 51, 51, 0.1),0 -3px 6px rgba(0,0,0, 0.1)',height:'256px' }}>
+        <Row gutter={[200, 16]} align="middle" style={{height:'200px',textAlign:'center',lineHeight:'70px'}}>
+          <Col >
             <Text strong style={{ fontSize: '16px' }}>Member</Text>
             <div style={{ fontSize: '24px', marginTop: '8px' }}>
-              8 <Tag color="magenta" size="small">M</Tag>
+              8
             </div>
           </Col>
-          <Col>
+          <Col style={{borderLeft:'1px solid #bbb8b8ff'}}>
             <Text strong style={{ fontSize: '16px' }}>Run Time</Text>
             <div style={{ fontSize: '24px', marginTop: '8px' }}>1h16mins</div>
           </Col>
-          <Col>
+          <Col style={{borderLeft:'1px solid #bbb8b8ff'}}>
             <Text strong style={{ fontSize: '16px' }}>Credits Usage</Text>
             <div style={{ fontSize: '24px', marginTop: '8px' }}>13,878</div>
           </Col>
-          <Col>
+          <Col style={{borderLeft:'1px solid #bbb8b8ff'}}>
             <Text strong style={{ fontSize: '16px' }}>Cost</Text>
             <div style={{ fontSize: '24px', marginTop: '8px' }}>$1,788</div>
           </Col>
-          <Col>
+          <Col style={{borderLeft:'1px solid #bbb8b8ff'}}       >
             <Text strong style={{ fontSize: '16px' }}>Progress</Text>
             <div style={{ marginTop: '8px', width: '120px' }}>
               <Progress percent={77} showInfo={false} />
