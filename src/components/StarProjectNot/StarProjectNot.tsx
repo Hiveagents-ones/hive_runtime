@@ -49,7 +49,15 @@ export function StarProjectNot({
     },
   ];
 
-  const AgentCard = ({ agent }) => {
+  interface Agent {
+    id: number;
+    duty: string;
+    detail: string;
+    agentNo: string;
+    avatar: string;
+  }
+
+  const AgentCard = ({ agent }: { agent: Agent }) => {
     return (
       <div className="agent-card">
         <div className="card-header">
