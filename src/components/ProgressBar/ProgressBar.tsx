@@ -48,7 +48,7 @@ export function ProgressBar({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [initialProgress, duration]);
+  }, [initialProgress, duration, projectDisplay]);
 
   return (
     <div className="progress-container">
