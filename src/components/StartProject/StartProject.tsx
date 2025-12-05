@@ -15,7 +15,7 @@ import {
 } from "antd";
 import type { TableColumnsType } from "antd";
 import { Avatar } from "../Avatar";
-import "./StarProject.css";
+import "./StartProject.css";
 const { Text } = Typography;
 
 export interface ExpandedDataType {
@@ -45,7 +45,7 @@ export interface Requirement {
   deliveryStandards?: string[];
 }
 
-export interface StarProjectProps {
+export interface StartProjectProps {
   messages: Message[];
   requirements: Requirement[];
   className?: string;
@@ -54,15 +54,15 @@ export interface StarProjectProps {
 }
 
 /**
- * StarProject - 团队组建页面
+ * StartProject - 团队组建页面
  */
-export function StarProject({
+export function StartProject({
   messages,
   requirements,
   className,
   handleConfirmRequirements,
   ProgressBarFun,
-}: StarProjectProps) {
+}: StartProjectProps) {
   const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(
     new Set()
   );
@@ -146,7 +146,7 @@ export function StarProject({
   const onReplaceRow = useCallback((record: any) => {
     console.log(record);
     console.log(parentData);
-    setPprentData(
+    setParentData(
       parentData.map((item) =>
         item.id === record.id ? record : item
       )
@@ -370,19 +370,19 @@ export function StarProject({
   }
 
   return (
-    // <div ref={containerRef} className={cn('StarProject-layout', isExpanded && 'StarProject-layout--expanded', className)}>
-    <div className="StarProject-layout">
-      <div className="StarProject-layout__chat">
-        <h2 className="StarProject-layout__chat-title">
+    // <div ref={containerRef} className={cn('StartProject-layout', isExpanded && 'StartProject-layout--expanded', className)}>
+    <div className="StartProject-layout">
+      <div className="StartProject-layout__chat">
+        <h2 className="StartProject-layout__chat-title">
           <ArrowLeftOutlined
             style={{ fontSize: "19px", marginRight: "10px" }}
             onClick={menuFun}
           />
           <span style={{ fontSize: "17px" }}>Back to your demands</span>
         </h2>
-        <h2 className="StarProject-layout__Project">
+        <h2 className="StartProject-layout__Project">
           Project 1{" "}
-          <span className="StarProject-layout__Project_title2">ALLOCATION</span>
+          <span className="StartProject-layout__Project_title2">ALLOCATION</span>
         </h2>
         <Table
           columns={columns2}
@@ -402,11 +402,11 @@ export function StarProject({
       <div style={{ textAlign: "center", marginTop: "30px" }}>
         <div>
           {" "}
-          <Button className="StarProject-layout-Button" onClick={()=>ProgressBarFun()}>Start!</Button>{" "}
+          <Button className="StartProject-layout-Button" onClick={()=>ProgressBarFun()}>Start!</Button>{" "}
           <span style={{ color: "#0e282e" }}>≈$50/round</span>
         </div>
         <div>
-          <span className="StarProject-layout-span">
+          <span className="StartProject-layout-span">
             We may add or archive some agents during the working progress for
             less tokens and better results.
           </span>
@@ -417,4 +417,4 @@ export function StarProject({
 }
 
 
-export default StarProject;
+export default StartProject;

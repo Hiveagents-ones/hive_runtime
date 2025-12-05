@@ -1,34 +1,26 @@
-/* ========================================
- * StarProject - 需求展示页面布局
- * ======================================== */
 
-/* .StarProject-layout {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  background: transparent;
-  overflow: hidden;
-  transition: all 0.3s ease;
-} */
-.main-content:has(.StarProject-layout) {
+.main-content:has(.StartProject-layout) {
   justify-content: flex-start;
   height: 100vh;
 }
-.StarProject-layout-Button{
+.StartProject-layout-Button{
   background-color:#D9EBC9;
   color:#828080;
-  border-radius:100px;
+  border-radius:20px;
   border:1px solid #D9EBC9;
   padding:20px 30px;
-  width: 127px;
-  height: 57px;
   margin:20px;
 }
-.StarProject-layout-Button:hover{
-  background-color: #ac1d1d; 
+.StartProject-layout-Button:hover{
+  background-color: #ac1d1d;
   color: #d82020;
 }
-.StarProject-layout {
+.custom-table .ant-table-tbody tr:hover td{
+  background-color: rgb(221, 248, 245) !important;
+  cursor: pointer;
+}
+
+.StartProject-layout {
   position: relative;
   z-index: 10;
   width: min(1858px, calc(100% - 48px));
@@ -38,13 +30,13 @@
   animation: fadeIn 0.3s ease;
   margin: 0 auto;
 }
-.StarProject-layout-span-title{
+.StartProject-layout-span{
   text-align:center;
-  font-size:40px;
+  font-size:15px;
   margin:0 auto;
-  color:#130261;
+  color:#a8adab;
   display:flex;
-  width:80%
+  width:500px
 }
 .no-border-table .ant-table-tbody > tr > td,
 .no-border-table .ant-table-thead > tr > th{
@@ -64,7 +56,7 @@
 /* ========================================
  * Chat Section (Left Side)
  * ======================================== */
-.StarProject-layout__chat {
+.StartProject-layout__chat {
   flex: 2;
   display: flex;
   flex-direction: column;
@@ -75,7 +67,7 @@
   transition: flex 0.3s ease;
 }
 
-.StarProject-layout__chat-title {
+.StartProject-layout__chat-title {
   font-size: 24px;
   font-weight: 600;
   font-family: cursive;
@@ -83,7 +75,7 @@
   margin: 0 0 24px 0;
 }
 
-.StarProject-layout__Project {
+.StartProject-layout__Project {
   font-size: 26px;
   font-weight: 600;
   font-family: math;
@@ -91,11 +83,16 @@
   color: var(--color-text-heading);
   margin: 0 0 24px 0;
 }
-
+.StartProject-layout__Project_title2{
+  font-family:auto;
+  font-size:15px;
+  color:#627187;
+  margin-left: 10px;
+}
 /* ========================================
  * Messages
  * ======================================== */
-.StarProject-layout__messages {
+.StartProject-layout__messages {
   position: relative;
   flex: 1;
   display: flex;
@@ -106,12 +103,12 @@
 }
 
 /* Shadows when there's more content */
-.StarProject-layout__chat {
+.StartProject-layout__chat {
   position: relative;
 }
 
 /* Shadow when there's more content below */
-.StarProject-layout__chat::after {
+.StartProject-layout__chat::after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -124,16 +121,16 @@
   transition: opacity 0.3s ease;
 }
 
-.StarProject-layout__chat:has(.StarProject-layout__messages--has-more-below)::after {
+.StartProject-layout__chat:has(.StartProject-layout__messages--has-more-below)::after {
   opacity: 1;
 }
 
-.theme-dark .StarProject-layout__chat::after {
+.theme-dark .StartProject-layout__chat::after {
   background: linear-gradient(to top, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
 }
 
 /* Shadow when there's more content above */
-.StarProject-layout__chat::before {
+.StartProject-layout__chat::before {
   content: '';
   position: absolute;
   top: 60px; /* Below the title */
@@ -147,35 +144,35 @@
   z-index: 1;
 }
 
-.StarProject-layout__chat:has(.StarProject-layout__messages--has-more-above)::before {
+.StartProject-layout__chat:has(.StartProject-layout__messages--has-more-above)::before {
   opacity: 1;
 }
 
-.theme-dark .StarProject-layout__chat::before {
+.theme-dark .StartProject-layout__chat::before {
   background: linear-gradient(to bottom, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
 }
 
-.StarProject-layout__message-wrapper {
+.StartProject-layout__message-wrapper {
   display: flex;
   gap: 12px;
   align-items: flex-start;
 }
 
-.StarProject-layout__message-wrapper--user {
+.StartProject-layout__message-wrapper--user {
   justify-content: flex-end;
 }
 
-.StarProject-layout__message-wrapper--assistant {
+.StartProject-layout__message-wrapper--assistant {
   justify-content: flex-start;
 }
 
-.StarProject-layout__message-avatar {
+.StartProject-layout__message-avatar {
   width: 32px;
   height: 32px;
   flex-shrink: 0;
 }
 
-.StarProject-layout__message {
+.StartProject-layout__message {
   max-width: 80%;
   padding: 16px 20px;
   border-radius: 16px;
@@ -184,21 +181,21 @@
   color: var(--color-text-body);
 }
 
-.StarProject-layout__message--user {
+.StartProject-layout__message--user {
   background: var(--color-bg-hover);
   border: 1px solid var(--color-border-default);
 }
 
-.theme-dark .StarProject-layout__message--user {
+.theme-dark .StartProject-layout__message--user {
   background: var(--color-bg-card-hover);
 }
 
-.StarProject-layout__message--assistant {
+.StartProject-layout__message--assistant {
   background: var(--color-bg-tag);
   color: var(--color-text-heading);
 }
 
-.theme-dark .StarProject-layout__message--assistant {
+.theme-dark .StartProject-layout__message--assistant {
   background: rgba(13, 61, 66, 0.8);
 }
 
@@ -206,7 +203,7 @@
 /* ========================================
  * Divider
  * ======================================== */
-.StarProject-layout__divider {
+.StartProject-layout__divider {
   width: 1px;
   background: var(--color-border-divider);
   margin: 24px 0;
@@ -215,7 +212,7 @@
 /* ========================================
  * Requirements Panel (Right Side)
  * ======================================== */
-.StarProject-layout__panel {
+.StartProject-layout__panel {
   position: relative;
   flex: 1;
   display: flex;
@@ -228,31 +225,31 @@
 }
 
 /* When any requirement is expanded, panel gets equal flex */
-.StarProject-layout--expanded .StarProject-layout__panel {
+.StartProject-layout--expanded .StartProject-layout__panel {
   flex: 2;
 }
 
-.StarProject-layout__panel-header {
+.StartProject-layout__panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 24px;
 }
 
-.StarProject-layout__panel-title {
+.StartProject-layout__panel-title {
   font-size: 24px;
   font-weight: 600;
   color: var(--color-text-heading);
   margin: 0;
 }
 
-.StarProject-layout__toggle-buttons {
+.StartProject-layout__toggle-buttons {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.StarProject-layout__toggle-btn {
+.StartProject-layout__toggle-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -266,25 +263,25 @@
   transition: all 0.2s ease;
 }
 
-.StarProject-layout__toggle-btn:hover:not(:disabled) {
+.StartProject-layout__toggle-btn:hover:not(:disabled) {
   background: var(--color-bg-hover);
   color: var(--color-text-heading);
 }
 
-.StarProject-layout__toggle-btn:disabled {
+.StartProject-layout__toggle-btn:disabled {
   color: var(--color-text-disabled);
   cursor: not-allowed;
   opacity: 0.4;
 }
 
-.theme-dark .StarProject-layout__toggle-btn:hover:not(:disabled) {
+.theme-dark .StartProject-layout__toggle-btn:hover:not(:disabled) {
   background: var(--color-bg-card-hover);
 }
 
 /* ========================================
- * StarProject List
+ * StartProject List
  * ======================================== */
-.StarProject-layout__StarProject {
+.StartProject-layout__StartProject {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -292,7 +289,7 @@
 }
 
 /* Shadow when there's more content below */
-.StarProject-layout__panel::after {
+.StartProject-layout__panel::after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -305,16 +302,16 @@
   transition: opacity 0.3s ease;
 }
 
-.StarProject-layout__panel:has(.StarProject-layout__StarProject--has-more-below)::after {
+.StartProject-layout__panel:has(.StartProject-layout__StartProject--has-more-below)::after {
   opacity: 1;
 }
 
-.theme-dark .StarProject-layout__panel::after {
+.theme-dark .StartProject-layout__panel::after {
   background: linear-gradient(to top, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
 }
 
 /* Shadow when there's more content above */
-.StarProject-layout__panel::before {
+.StartProject-layout__panel::before {
   content: '';
   position: absolute;
   top: 60px; /* Below the title */
@@ -328,20 +325,20 @@
   z-index: 1;
 }
 
-.StarProject-layout__panel:has(.StarProject-layout__StarProject--has-more-above)::before {
+.StartProject-layout__panel:has(.StartProject-layout__StartProject--has-more-above)::before {
   opacity: 1;
 }
 
-.theme-dark .StarProject-layout__panel::before {
+.theme-dark .StartProject-layout__panel::before {
   background: linear-gradient(to bottom, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
 }
 
-.StarProject-layout__StarProject {
+.StartProject-layout__StartProject {
   display: flex;
   flex-direction: column;
 }
 
-.StarProject-layout__StarProject-header {
+.StartProject-layout__StartProject-header {
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -350,30 +347,30 @@
   transition: background 0.2s ease;
 }
 
-.StarProject-layout__StarProject-header:hover {
+.StartProject-layout__StartProject-header:hover {
   opacity: 0.8;
 }
 
-.StarProject-layout__StarProject-icon {
+.StartProject-layout__StartProject-icon {
   color: var(--color-brand-primary);
   font-size: 14px;
   margin-top: 2px;
   flex-shrink: 0;
 }
 
-.StarProject-layout__StarProject-content {
+.StartProject-layout__StartProject-content {
   flex: 1;
   font-size: 15px;
   line-height: 1.6;
   color: var(--color-text-body);
 }
 
-.StarProject-layout__StarProject-toggle {
+.StartProject-layout__StartProject-toggle {
   color: var(--color-text-secondary);
   flex-shrink: 0;
 }
 
-.StarProject-layout__StarProject-separator {
+.StartProject-layout__StartProject-separator {
   height: 1px;
   background: var(--color-border-divider);
 }
@@ -381,7 +378,7 @@
 /* ========================================
  * Delivery Standards (Expandable)
  * ======================================== */
-.StarProject-layout__delivery-standards {
+.StartProject-layout__delivery-standards {
   padding: 0 0 16px 26px;
   display: flex;
   flex-direction: column;
@@ -400,7 +397,7 @@
   }
 }
 
-.StarProject-layout__delivery-standard {
+.StartProject-layout__delivery-standard {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -409,7 +406,7 @@
   line-height: 1.5;
 }
 
-.StarProject-layout__standard-bullet {
+.StartProject-layout__standard-bullet {
   color: var(--color-text-secondary);
   flex-shrink: 0;
 }
@@ -417,43 +414,43 @@
 /* ========================================
  * Scrollbar Styling - Auto-hide
  * ======================================== */
-.StarProject-layout__messages,
-.StarProject-layout__StarProject {
+.StartProject-layout__messages,
+.StartProject-layout__StartProject {
   /* Auto-hide scrollbar */
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
   transition: scrollbar-color 0.3s ease;
 }
 
-.StarProject-layout__messages:hover,
-.StarProject-layout__StarProject:hover {
+.StartProject-layout__messages:hover,
+.StartProject-layout__StartProject:hover {
   scrollbar-color: var(--color-scrollbar-thumb, rgba(0, 0, 0, 0.2)) transparent;
 }
 
-.StarProject-layout__messages::-webkit-scrollbar,
-.StarProject-layout__StarProject::-webkit-scrollbar {
+.StartProject-layout__messages::-webkit-scrollbar,
+.StartProject-layout__StartProject::-webkit-scrollbar {
   width: 6px;
 }
 
-.StarProject-layout__messages::-webkit-scrollbar-track,
-.StarProject-layout__StarProject::-webkit-scrollbar-track {
+.StartProject-layout__messages::-webkit-scrollbar-track,
+.StartProject-layout__StartProject::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.StarProject-layout__messages::-webkit-scrollbar-thumb,
-.StarProject-layout__StarProject::-webkit-scrollbar-thumb {
+.StartProject-layout__messages::-webkit-scrollbar-thumb,
+.StartProject-layout__StartProject::-webkit-scrollbar-thumb {
   background: transparent;
   border-radius: 3px;
   transition: background 0.3s ease;
 }
 
-.StarProject-layout__messages:hover::-webkit-scrollbar-thumb,
-.StarProject-layout__StarProject:hover::-webkit-scrollbar-thumb {
+.StartProject-layout__messages:hover::-webkit-scrollbar-thumb,
+.StartProject-layout__StartProject:hover::-webkit-scrollbar-thumb {
   background: var(--color-scrollbar-thumb, rgba(0, 0, 0, 0.2));
 }
 
-.StarProject-layout__messages::-webkit-scrollbar-thumb:hover,
-.StarProject-layout__StarProject::-webkit-scrollbar-thumb:hover {
+.StartProject-layout__messages::-webkit-scrollbar-thumb:hover,
+.StartProject-layout__StartProject::-webkit-scrollbar-thumb:hover {
   background: var(--color-scrollbar-thumb-hover, rgba(0, 0, 0, 0.35));
 }
 
@@ -461,136 +458,18 @@
  * Responsive
  * ======================================== */
 @media (max-width: 900px) {
-  .StarProject-layout {
+  .StartProject-layout {
     flex-direction: column;
   }
 
-  .StarProject-layout__chat,
-  .StarProject-layout__panel {
+  .StartProject-layout__chat,
+  .StartProject-layout__panel {
     flex: none;
   }
 
-  .StarProject-layout__divider {
+  .StartProject-layout__divider {
     width: 100%;
     height: 1px;
     margin: 0;
   }
-}
-.project-page {
-  padding: 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-/* 标题区域 */
-.page-title {
-  margin-bottom: 30px;
-}
-.page-title h2 {
-  font-size: 24px;
-  color: #333;
-  margin-bottom: 10px;
-}
-.page-title .desc {
-  font-size: 18px;
-  color: #555;
-  line-height: 1.6;
-}
-
-/* Agent卡片列表：横向排列 */
-.agent-list {
-  display: flex;
-  gap: 60px;
-  flex-wrap: wrap;
-  margin-bottom: 40px;
-}
-
-/* Agent卡片样式 */
-.agent-card {
-  width: 578px;
-  height: 324px;
-  border-radius: 16px;
-  background: linear-gradient(212deg, #4158D0 0%, #C850C0 46%, #FFCC70 100%);
-  color: #fff;
-  padding: 24px;
-  box-sizing: border-box;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-}
-
-/* 卡片头部（信息+头像） */
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-.card-info {
-  flex: 1;
-  margin-right: 20px;
-}
-.card-info .duty {
-  font-size: 18px;
-  margin-bottom: 12px;
-}
-.card-info .detail {
-  font-size: 16px;
-  line-height: 1.5;
-  opacity: 0.9;
-}
-.card-avatar {
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 2px solid rgba(255,255,255,0.3);
-}
-.avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* 卡片底部（ONES标签+Agent编号） */
-.card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-}
-.ones-tag {
-  background-color: rgba(255,255,255,0.3);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 14px;
-}
-.agent-id {
-  text-align: right;
-  font-size: 16px;
-}
-.agent-id small {
-  font-size: 12px;
-  opacity: 0.8;
-}
-
-/* 底部箭头按钮 */
-.next-btn-container {
-  display: flex;
-  justify-content: center;
-}
-.next-btn {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background-color: #b8e0b8;
-  border: none;
-  font-size: 24px;
-  color: #333;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-  transition: background-color 0.2s;
-}
-.next-btn:hover {
-  background-color: #a8d0a8;
 }

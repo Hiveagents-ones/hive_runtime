@@ -15,8 +15,8 @@ import {
   InteractiveHoverButton,
   RainbowButton,
   ProjectMonitoring,
-  StarProject,
-  StarProjectNot,
+  StartProject,
+  StartProjectNot,
   RequirementsLayout,
   Dock,
   DockIcon,
@@ -263,14 +263,14 @@ function App() {
 
       {startProject ? (
         startProjectNot ? (
-          <StarProject
+          <StartProject
             messages={messages}
             requirements={requirements}
             ProgressBarFun={ProgressBarFun}
             handleConfirmRequirements={handleConfirmRequirements}
           />
         ) : (
-          <StarProjectNot
+          <StartProjectNot
             handleConfirmRequirements={handleConfirmRequirements}
             handleConfirmMenu={handleConfirmMenu}
           />

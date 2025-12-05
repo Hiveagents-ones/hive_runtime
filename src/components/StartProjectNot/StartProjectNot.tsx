@@ -1,26 +1,26 @@
 import { useEffect } from "react";
 import { ArrowLeftOutlined, ArrowRightOutlined } from "@ant-design/icons";
 import { Button } from "antd";
-import "./StarProjectNot.css";
+import "./StartProjectNot.css";
 
 export interface Message {
   id: string;
   type: "user" | "assistant";
   content: string;
 }
-export interface StarProjectNotProps {
+export interface StartProjectNotProps {
   className?: string;
   handleConfirmRequirements: (params: string) => void;
   handleConfirmMenu: () => void;
 }
 
 /**
- * StarProjectNot - 团队组建页面
+ * StartProjectNot - 团队组建页面
  */
-export function StarProjectNot({
+export function StartProjectNot({
   handleConfirmRequirements,
   handleConfirmMenu,
-}: StarProjectNotProps) {
+}: StartProjectNotProps) {
   const menuFun = () => {
     handleConfirmRequirements("1");
   };
@@ -89,19 +89,19 @@ export function StarProjectNot({
     );
   };
   return (
-    <div className="StarProject-layout">
-      <div className="StarProject-layout__chat">
-        <h2 className="StarProject-layout__chat-title">
+    <div className="StartProject-layout">
+      <div className="StartProject-layout__chat">
+        <h2 className="StartProject-layout__chat-title">
           <ArrowLeftOutlined
             style={{ fontSize: "19px", marginRight: "10px" }}
             onClick={menuFun}
           />
           <span style={{ fontSize: "17px" }}>Back to your demands</span>
         </h2>
-        <h2 className="StarProject-layout__Project">Project 1 </h2>
+        <h2 className="StartProject-layout__Project">Project 1 </h2>
         <div style={{ textAlign: "center", marginTop: "30px" }}>
           <div style={{ margin: "50px 0" }}>
-            <span className="StarProject-layout-span-title">
+            <span className="StartProject-layout-span-title">
               为了确保高质量的交付水平，我们将xxx part交由专属
               agent.x完成，他能更好的满足您的需求。
             </span>
@@ -119,7 +119,7 @@ export function StarProjectNot({
         {/* 底部箭头按钮 */}
         <div>
           {" "}
-          <Button className="StarProject-layout-Button" onClick={menuFunNot}>
+          <Button className="StartProject-layout-Button" onClick={menuFunNot}>
             <ArrowRightOutlined />
           </Button>{" "}
         </div>
@@ -128,4 +128,4 @@ export function StarProjectNot({
   );
 }
 
-export default StarProjectNot;
+export default StartProjectNot;
