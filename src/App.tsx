@@ -9,7 +9,7 @@ import {
   Dock,
   DockIcon,
 } from "./components";
-import { HomePage, TeamBuildingPage, MonitoringPage } from "./pages";
+import { HomePage, TeamBuildingPage, MonitoringPage, OverviewHistory } from "./pages";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import type { PreviewFile } from "./components";
 import "./App.css";
@@ -34,6 +34,7 @@ function AppContent() {
   const hideHeader = location.pathname === "/team";
   // Hide header actions on monitoring page
   const isMonitoringPage = location.pathname === "/monitoring";
+  const isOverviewHistory = location.pathname === "/overviewHistory";
   // Header should fade out when headerHidden is true (from context)
   const shouldFadeHeader = headerHidden;
 
@@ -105,6 +106,7 @@ function AppContent() {
         <Route path="/" element={<HomePage />} />
         <Route path="/team" element={<TeamBuildingPage />} />
         <Route path="/monitoring" element={<MonitoringPage />} />
+        <Route path="/overviewHistory" element={<OverviewHistory />} />
       </Routes>
 
       {/* File Preview Dialog */}

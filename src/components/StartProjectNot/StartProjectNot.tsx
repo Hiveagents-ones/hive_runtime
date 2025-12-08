@@ -93,10 +93,10 @@ export function StartProjectNot({
       <div className="StartProject-layout__chat">
         <h2 className="StartProject-layout__chat-title">
           <ArrowLeftOutlined
-            style={{ fontSize: "19px", marginRight: "10px" }}
+            style={{ fontSize: "20px", marginRight: "10px" }}
             onClick={menuFun}
           />
-          <span style={{ fontSize: "17px" }}>Back to your demands</span>
+          <span style={{ fontSize: "20px" }}>Back to your demands</span>
         </h2>
         <h2 className="StartProject-layout__Project">Project 1 </h2>
         <div style={{ textAlign: "center", marginTop: "30px" }}>
