@@ -8,7 +8,6 @@ import {
 import {
   Space,
   Table,
-  Image,
   Typography,
   Popover,
   Button,
@@ -122,14 +121,26 @@ export function StartProject({
             Preview:
           </p>
           <div style={{ textAlign: "center" }}>
-            <Image
+            {/* <Image
               preview={true}
               width={344}
               height={221}
               src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
             />
+              <p
+            style={{
+              textDecoration: "underline solid 1px #a3a3a3ff",
+              color:'#a3a3a3ff',
+              fontSize: "18px",
+              lineHeight:'45px',
+            }}
+          >
+           Learn more  →
+          </p> */}
+          <iframe src="./pdf/demo.pdf#page=1&toolbar=1&zoom=200" width="344px" height="221px" frameBorder={0} title="PDF预览"/>
           </div>
         </div>
+        
       </div>
     );
   };
@@ -228,6 +239,7 @@ export function StartProject({
                 placement="leftTop"
                 title={title}
                 content={getContent(text)}
+                style={{width:'900px',padding:'800px'}}
                 trigger="click"
                 overlayStyle={{ width: "550px" }}
               >
@@ -369,13 +381,13 @@ export function StartProject({
       <div className="StartProject-layout__chat">
         <h2 className="StartProject-layout__chat-title">
           <ArrowLeftOutlined
-            style={{ fontSize: "19px", marginRight: "10px" }}
+            style={{ fontSize: "20px", marginRight: "10px" }}
             onClick={menuFun}
           />
-          <span style={{ fontSize: "17px" }}>Back to your demands</span>
+          <span style={{ fontSize: "20px" }}>Back to your demands</span>
         </h2>
-        <h2 className="StartProject-layout__Project">
-          Project 1{" "}
+        <h2 >
+          <span className="StartProject-layout__Project">Project 1</span>
           <span className="StartProject-layout__Project_title2">ALLOCATION</span>
         </h2>
         <Table
