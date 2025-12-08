@@ -41,8 +41,6 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   }, []);
 
    const handleOverview = useCallback(() => {
-    console.log("aaa");
-    
     navigate("/overviewHistory", {
       state: { messages, requirements },
     });
