@@ -253,7 +253,7 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
                   </Text>
                 </div>
                 <div style={{ marginTop: "8px" }}>
-                   <Text
+                  <Text
                     style={{
                       fontSize: "12px",
                       marginTop: "4px",
