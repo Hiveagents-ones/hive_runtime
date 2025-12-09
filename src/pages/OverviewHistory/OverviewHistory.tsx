@@ -1,8 +1,14 @@
-import React, { useEffect, useRef } from "react";
+import  { useEffect, useRef } from "react";
 import * as echarts from "echarts";
-import { Card, Tabs, Progress, Row } from "antd";
+import {  Tabs, Progress, Row } from "antd";
 import "antd/dist/reset.css";
 import "./OverviewHistory.css";
+import {
+  TeamOutlined,
+  HourglassOutlined,
+  ThunderboltOutlined,
+  SyncOutlined,
+} from '@ant-design/icons';
 // 项目数据类型
 interface Project {
   title: string;
@@ -10,7 +16,7 @@ interface Project {
   agents: number;
   workingAgents: number;
   runtime: string;
-  credits: number;
+  credits: string;
   progress: number;
 }
 
@@ -48,7 +54,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
       agents: 7,
       workingAgents: 4,
       runtime: "2h 45 mins",
-      credits: 27455,
+      credits: "27,455",
       progress: 50,
     },
     {
@@ -57,7 +63,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
       agents: 5,
       workingAgents: 2,
       runtime: "1h 2 mins",
-      credits: 1712,
+      credits: "1,712",
       progress: 90,
     },
     {
@@ -66,7 +72,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
       agents: 6,
       workingAgents: 6,
       runtime: "30 mins",
-      credits: 1145,
+      credits: "1,145",
       progress: 50,
     },
   ];
@@ -84,12 +90,23 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
           radius: "80%",
           // radius: ["40%", "70%"],
           data: [
-            { value: taskStats.doing, name: "Doing" },
-            { value: taskStats.done, name: "Done" },
-            { value: taskStats.todo, name: "To Do" },
+            { value: taskStats.doing, name: "doing" },
+            { value: taskStats.done, name: "done" },
+            { value: taskStats.todo, name: "to Do" },
           ],
-          label: { show: false },
+          label: { show: true,position:'inside', },
           labelLine: { show: false },
+          itemStyle:{
+            color:(params:any)=>{
+              if(params.name  === "doing"){
+                return "#6f6f6f"
+              }else if(params.name  === "done"){
+                return "#d4d1d1ff"
+              }else{
+                return '#747996'
+              }
+            }
+          }
         },
       ],
       legend: {
@@ -98,9 +115,9 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
         top: "center",
         formatter: (name: string) =>
           `${name}: ${
-            name === "Doing"
+            name === "doing"
               ? taskStats.doing
-              : name === "Done"
+              : name === "done"
               ? taskStats.done
               : taskStats.todo
           }`,
@@ -111,6 +128,12 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
 
   return (
     <div className="overview">
+       {/* <InteractiveGridPattern
+        width={40}
+        height={40}
+        squares={[50, 30]}
+        className="monitoring-page__grid"
+      /> */}
       {/* 数据概览区域 */}
       <h3 className="overview-h3">My data</h3>
 
@@ -119,8 +142,8 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
           {/* 饼图卡片 */}
           <div className="overview-pie">
             <div className="overview-project">project：</div>
-            <div style={{ height: 200 }}>
-              <div style={{ height: 152 }} ref={pieChartRef} />
+            <div style={{ height: "200px" }}>
+              <div style={{ height: "152px" }} ref={pieChartRef} />
               <div className="overview-total">
                 total: {taskStats.doing + taskStats.done + taskStats.todo}
               </div>
@@ -133,10 +156,12 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
               <div style={{ marginBottom: "15px " }}>Usage Quota</div>
               <div>Run time: {usageQuota.runtime}</div>
               <div>credits usage: {usageQuota.creditsUsed} credits</div>
-              <div style={{ color: "#1890ff" }}>
+              <div>
                 remaining credits: {usageQuota.creditsRemaining} credits
               </div>
+              <Progress percent={30} size="small" showInfo={false}/>
               <button className="overview-button">Add More Credits</button>
+              <div className="overview-Usage-Details">Usage Details</div>
             </div>
           </div>
         </Row>
@@ -168,12 +193,14 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
                 className="overview-project-img"
               />
               <div style={{ padding: "20px" }}>
-                <h4 style={{ margin: "10px 0" }}>{project.title}</h4>
-                <div>{project.workingAgents} agents working currently</div>
+                <h4 className="overview-project-h4">{project.title}</h4>
+                <div className="overview-project-agents">
+                  {project.workingAgents} agents working currently
+                </div>
                 <div className="overview-project-span">
-                  <span>👥 {project.agents}</span>
-                  <span>⏱ {project.runtime}</span>
-                  <span>💎 {project.credits}</span>
+                  <span><TeamOutlined style={{fontSize:"22px"}}/> {project.agents}</span>
+                  <span style={{margin:'0 30px'}}><HourglassOutlined style={{fontSize:"22px"}}/> {project.runtime}</span>
+                  <span><ThunderboltOutlined style={{fontSize:"22px"}}/>{project.credits}  credits</span>
                 </div>
                 <Progress
                   percent={project.progress}
