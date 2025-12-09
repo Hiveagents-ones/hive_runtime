@@ -9,7 +9,7 @@ import {
   Dock,
   DockIcon,
 } from "./components";
-import { HomePage, TeamBuildingPage, MonitoringPage } from "./pages";
+import { HomePage, TeamBuildingPage, MonitoringPage, OverviewHistory } from "./pages";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import type { PreviewFile } from "./components";
 import "./App.css";
@@ -109,6 +109,7 @@ function AppContent() {
         <Route path="/" element={<HomePage />} />
         <Route path="/team" element={<TeamBuildingPage />} />
         <Route path="/monitoring" element={<MonitoringPage />} />
+        <Route path="/overviewHistory" element={<OverviewHistory />} />
       </Routes>
 
       {/* File Preview Dialog */}
