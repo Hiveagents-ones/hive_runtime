@@ -34,7 +34,6 @@ function AppContent() {
   const hideHeader = location.pathname === "/team";
   // Hide header actions on monitoring page
   const isMonitoringPage = location.pathname === "/monitoring";
-  const isOverviewHistory = location.pathname === "/overviewHistory";
   // Header should fade out when headerHidden is true (from context)
   const shouldFadeHeader = headerHidden;
 
