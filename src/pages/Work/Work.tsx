@@ -1,5 +1,5 @@
 // Work.tsx
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Input, Button, Tree, Checkbox, Image } from "antd";
 import {
   SearchOutlined,
@@ -8,8 +8,12 @@ import {
   DoubleLeftOutlined,
 } from "@ant-design/icons";
 import type { GetProps, CheckboxProps } from "antd";
+import { DndContext } from "@dnd-kit/core";
+import type { DragEndEvent } from "@dnd-kit/core";
 import styles from "./Work.module.css";
 import { treeData, docItemList } from "../../data/MockWork";
+import PokeBall from "@/components/PokeBall/Poke";
+import { pokeBallEventManager } from "@/components/PokeBall/Poke";
 
 type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
@@ -33,8 +37,92 @@ const Work = () => {
     console.log(`checked = ${e.target.checked}`);
   };
 
+  const [pokePosition, setPokePosition] = useState({
+    x: 20,
+    y: window.innerHeight - 80,
+  });
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [pageSize, setPageSize] = useState({ width: 0, height: 0 });
+
+  // 监听窗口大小变化
+  useEffect(() => {
+    const updatePageSize = () => {
+      setPageSize({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+    };
+
+    updatePageSize();
+    window.addEventListener("resize", updatePageSize);
+
+    return () => {
+      window.removeEventListener("resize", updatePageSize);
+    };
+  }, []);
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { delta } = event;
+    const ballSize = 60; // PokeBall 的尺寸
+
+    // 计算新位置
+    let newX = pokePosition.x + delta.x;
+    let newY = pokePosition.y + delta.y;
+
+    // 限制在页面范围内
+    // 左侧边界
+    if (newX < 0) newX = 0;
+    // 右侧边界（考虑球本身的宽度）
+    if (newX > pageSize.width - ballSize) newX = pageSize.width - ballSize;
+    // 顶部边界
+    if (newY < 0) newY = 0;
+    // 底部边界（考虑球本身的高度）
+    if (newY > pageSize.height - ballSize) newY = pageSize.height - ballSize;
+
+    setPokePosition({ x: newX, y: newY });
+  };
+
+  // 初始位置在左下角，并随着窗口大小调整
+  useEffect(() => {
+    const ballSize = 60;
+    setPokePosition({
+      x: 20,
+      y: window.innerHeight - ballSize - 20,
+    });
+  }, [pageSize.height]);
+
+  // 精灵球点击事件
+  const handlePokeBallEvent = (eventType: string, data?: any) => {
+    switch (eventType) {
+      case "click":
+        console.log("PokeBall 被点击了！", data);
+        break;
+      case "dragStart":
+        console.log("开始拖动 PokeBall");
+        break;
+      case "dragEnd":
+        console.log("停止拖动 PokeBall", data);
+        break;
+    }
+  };
+  useEffect(() => {
+    // 1. 订阅点击事件
+    const unsubscribe = pokeBallEventManager.subscribe("click", (data: any) => {
+      console.log("HomePage: PokeBall 被点击了", data);
+    });
+    // 清理订阅
+    return () => {
+      unsubscribe();
+    };
+  });
   return (
-    <div className={styles.workContainer}>
+    <div className={styles.workContainer} ref={containerRef}>
+      <DndContext onDragEnd={handleDragEnd}>
+        <PokeBall
+          position={pokePosition}
+          onPokeBallEvent={handlePokeBallEvent}
+        />
+      </DndContext>
       <div className={styles.workBody}>
         {/* sidebar */}
         <div className={styles.sidebar}>

@@ -13,6 +13,7 @@ import { HomePage, TeamBuildingPage, MonitoringPage } from "./pages";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import type { PreviewFile } from "./components";
 import "./App.css";
+import Work from "./pages/Work/Work";
 
 // Demo file for FilePreviewDialog
 const DEMO_FILE: PreviewFile = {
@@ -52,7 +53,11 @@ function AppContent() {
   return (
     <div ref={appRef} className="app">
       {!hideHeader && (
-        <div className={`header-wrapper ${shouldFadeHeader ? 'header-wrapper--hidden' : ''}`}>
+        <div
+          className={`header-wrapper ${
+            shouldFadeHeader ? "header-wrapper--hidden" : ""
+          }`}
+        >
           <Header
             onLogoClick={() => console.log("Logo clicked")}
             hidden={isMonitoringPage}
@@ -124,7 +129,7 @@ function App() {
   return (
     <BrowserRouter>
       <AppProvider>
-        <AppContent />
+        <Work />
       </AppProvider>
     </BrowserRouter>
   );
