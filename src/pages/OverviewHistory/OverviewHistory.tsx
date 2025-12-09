@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import * as echarts from "echarts";
-import { Card, Tabs, Progress, Row, Col } from "antd";
+import { Card, Tabs, Progress, Row } from "antd";
 import "antd/dist/reset.css";
 import "./OverviewHistory.css";
 // 项目数据类型
