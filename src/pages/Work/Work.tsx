@@ -13,7 +13,6 @@ import type { DragEndEvent } from "@dnd-kit/core";
 import styles from "./Work.module.css";
 import { treeData, docItemList } from "../../data/MockWork";
 import PokeBall from "@/components/PokeBall/Poke";
-import { pokeBallEventManager } from "@/components/PokeBall/Poke";
 
 type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
@@ -105,16 +104,7 @@ const Work = () => {
         break;
     }
   };
-  useEffect(() => {
-    // 1. 订阅点击事件
-    const unsubscribe = pokeBallEventManager.subscribe("click", (data: any) => {
-      console.log("HomePage: PokeBall 被点击了", data);
-    });
-    // 清理订阅
-    return () => {
-      unsubscribe();
-    };
-  });
+
   return (
     <div className={styles.workContainer} ref={containerRef}>
       <DndContext onDragEnd={handleDragEnd}>

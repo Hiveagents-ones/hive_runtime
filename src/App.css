@@ -80,6 +80,8 @@
   /* 字体相关颜色 */
   --v-text-primary-color: #000000;
   --v-text-secondary-color: #666666;
+  --v-content-color: #b7b5b5;
+  --v-agent-color: #b6c1fa;
 
   /* 边框相关变量 */
   --v-border-color: #d1d1d6;

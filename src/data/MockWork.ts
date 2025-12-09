@@ -1,5 +1,5 @@
 import type { TreeDataNode } from "antd";
-import type { DocItemProps } from "../type/work";
+import type { DocItemProps, TabItemProps } from "../type/work";
 export const treeData: TreeDataNode[] = [
   {
     title: "parent 0",
@@ -83,5 +83,34 @@ export const docItemList: DocItemProps[] = [
       "系统测试报告，包含功能测试、性能测试和安全测试结果。系统测试报告，包含功能测试、性能测试和安全测试结果。",
     imgSrc:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
+  },
+];
+
+/*
+---------------------------------
+  WorkPreview 预览页面样式
+---------------------------------
+*/
+export const tabData: TabItemProps[] = [
+  {
+    id: 1,
+    label: "项目总策划",
+    avatar:
+      "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
+    status: 0,
+  },
+  {
+    id: 2,
+    label: "资源采购负责人",
+    avatar:
+      "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
+    status: 1,
+  },
+  {
+    id: 3,
+    label: "主持",
+    avatar:
+      "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
+    status: 3,
   },
 ];
