@@ -95,7 +95,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
         orient: "vertical",
         right: 10,
         top: "center",
-        formatter: (name: any) =>
+        formatter: (name: string) =>
           `${name}: ${
             name === "Doing"
               ? taskStats.doing
