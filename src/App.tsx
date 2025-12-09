@@ -13,7 +13,6 @@ import { HomePage, TeamBuildingPage, MonitoringPage } from "./pages";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import type { PreviewFile } from "./components";
 import "./App.css";
-import Work from "./pages/Work/Work";
 
 // Demo file for FilePreviewDialog
 const DEMO_FILE: PreviewFile = {
@@ -129,7 +128,7 @@ function App() {
   return (
     <BrowserRouter>
       <AppProvider>
-        <Work />
+        <AppContent />
       </AppProvider>
     </BrowserRouter>
   );
