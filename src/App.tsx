@@ -52,7 +52,11 @@ function AppContent() {
   return (
     <div ref={appRef} className="app">
       {!hideHeader && (
-        <div className={`header-wrapper ${shouldFadeHeader ? 'header-wrapper--hidden' : ''}`}>
+        <div
+          className={`header-wrapper ${
+            shouldFadeHeader ? "header-wrapper--hidden" : ""
+          }`}
+        >
           <Header
             onLogoClick={() => console.log("Logo clicked")}
             hidden={isMonitoringPage}

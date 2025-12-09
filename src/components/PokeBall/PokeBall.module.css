@@ -1,0 +1,152 @@
+/* components/PokeBall/PokeBall.module.css */
+.pokeBallContainer {
+  width: 80px;
+  height: 80px;
+  cursor: move;
+  z-index: 9999;
+  transition: filter 0.3s ease;
+}
+
+.pokeBallContainer:hover {
+  filter: drop-shadow(0 0 15px rgba(147, 51, 234, 0.6));
+}
+
+.pokeBallContainer:not(:hover) {
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.2));
+}
+
+.glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 140%;
+  height: 140%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(20, 201, 201, 0.15) 0%,
+    /* #14c9c9 */ rgba(42, 217, 217, 0.1) 40%,
+    rgba(64, 233, 233, 0.05) 70%,
+    transparent 100%
+  );
+  animation: pulse 2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-size: 34px;
+  pointer-events: none;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+  transition: all 0.3s ease;
+}
+
+.iconHover {
+  animation: iconFloat 2s ease-in-out infinite;
+}
+
+/* 确保静态时的样式 */
+.pokeBallContainer:not(.hovered) .icon {
+  opacity: 0.9;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* 增强波动动画效果 */
+@keyframes iconFloat {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateY(0) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateY(-6px) scale(1.15);
+    text-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+  }
+}
+
+/* 确保静态时光晕效果减弱 */
+.pokeBallContainer:not(.hovered) .glow {
+  display: none;
+}
+
+/* 波纹动画增强 */
+.ripple {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60%;
+  height: 60%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(20, 201, 201, 0.25) 0%,
+    /* #14c9c9 */ rgba(20, 201, 201, 0.15) 40%,
+    transparent 70%
+  );
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: rippleWave 1.8s ease-out infinite;
+}
+
+@keyframes rippleWave {
+  0% {
+    transform: translate(-50%, -50%) scale(0.7);
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* 背景光晕动画增强 */
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.2;
+    transform: translate(-50%, -50%) scale(1.15);
+    background: radial-gradient(
+      circle,
+      rgba(20, 201, 201, 0.2) 0%,
+      rgba(42, 217, 217, 0.15) 40%,
+      rgba(64, 233, 233, 0.1) 70%,
+      transparent 100%
+    );
+  }
+}
+
+.clicking {
+  animation: clickScale 0.3s ease-in-out;
+}
+
+@keyframes clickScale {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
