@@ -11,7 +11,9 @@
   },
   "dependencies": {
     "@cyntler/react-doc-viewer": "^1.17.1",
+    "@types/echarts": "^5.0.0",
     "antd": "^5.29.1",
+    "echarts": "^6.0.0",
     "liquid-glass-react": "^1.1.1",
     "lucide-react": "^0.554.0",
     "motion": "^12.23.24",
