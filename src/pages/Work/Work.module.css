@@ -245,3 +245,316 @@
 .workContainer .ball {
   flex: 1;
 }
+
+/*
+---------------------------------
+  WorkPreview 预览页面样式
+---------------------------------
+*/
+
+.workPreviewContainer {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background-color: #fff;
+}
+
+.workPreviewContainer .leftBody {
+  position: relative;
+  flex: 1;
+  height: 100%;
+}
+
+.workPreviewContainer .previewWrapper {
+  width: 90%;
+  margin: 17px 12px;
+  margin-left: 0;
+  margin-bottom: 0;
+  overflow: hidden;
+}
+
+/* 修改预览区域样式 */
+.workPreviewContainer .previewBody {
+  width: 100%;
+}
+
+/* 自定义Tabs容器 */
+.customTabsContainer {
+  width: 100%;
+}
+
+/* 自定义标签栏 */
+.customTabsHeader {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+/* 自定义标签页 */
+.customTab {
+  border: var(--v-border);
+  border-bottom: var(--v-border);
+  border-radius: 8px 8px 0 0;
+  margin-right: 4px;
+  height: 56px;
+  padding: 0 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  position: relative;
+  z-index: 1;
+  min-width: fit-content;
+}
+
+/* 激活的自定义标签页 */
+.customTabActive {
+  background-color: #fff !important;
+  border-bottom: 1px solid transparent !important;
+  margin-bottom: -1px;
+  z-index: 2;
+  box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.05);
+}
+
+/* Tab标签内部内容样式 */
+.tabLabelContent {
+  display: flex;
+  align-items: center;
+  position: relative;
+  padding-left: 46px;
+  height: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 头像样式 - 34px */
+.tabAvatar {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: 1;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* 小圆点样式 */
+.tabDot {
+  position: absolute;
+  left: -2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  z-index: 2;
+}
+
+/* Tab文字样式 */
+.tabText {
+  margin-left: 8px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+/* 标签内容区域 */
+.tabsContent {
+  width: 100%;
+  margin-top: -1px;
+  position: relative;
+  z-index: 1;
+}
+
+.tabPane {
+  width: 100%;
+}
+
+/* 内容区域样式 */
+.previewContainer {
+  width: 100%;
+  height: 90vh;
+  background-color: #fff;
+  border: var(--v-border);
+  /* border-top: 1px solid transparent !important; */
+  border-radius: 0 8px 8px 8px;
+  /* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); */
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+}
+
+/* 预览详情区域 */
+.previewDetailBody {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  margin-top: 50px;
+  border-top: var(--v-border);
+}
+
+.previewChat {
+  flex: 1;
+  height: calc(100% - 50px);
+  border-right: var(--v-border);
+}
+
+.currentBody {
+  flex: 2;
+  height: calc(100% - 50px);
+}
+
+.customTab:hover:not(.customTabActive) .tabText {
+  color: #3d5af1 !important;
+}
+
+.chatItemBody {
+  width: 100%;
+  height: 33.33%;
+  overflow-y: auto;
+}
+
+.chatItemBody:not(:last-child) {
+  border-bottom: var(--v-border);
+}
+
+.chatItemTitle {
+  font-size: 16px;
+  font-weight: 500;
+  color: #3d5af1;
+  padding: 12px 16px;
+}
+
+.thinkBody {
+  width: 90%;
+  margin: 0 auto;
+  padding: 20px 0;
+}
+
+.thinkItem {
+  width: 100%;
+}
+
+.thinkIcon {
+  color: var(--v-content-color);
+}
+
+.thinkText {
+  width: 100%;
+  padding: 10px 0;
+  margin: 4px 6px;
+  border-left: 2px solid #e5e5e5;
+  font-size: 12px;
+  color: var(--v-content-color);
+}
+
+.thinkDesc {
+  width: 94%;
+  margin: 0 auto;
+}
+
+.taskList {
+  width: 95%;
+  margin-left: 20px;
+}
+
+.taskUserInfo {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.userAvatar {
+  margin-right: 12px;
+}
+
+.userName,
+.userNo {
+  font-size: 16px;
+  color: var(--v-text-secondary-color);
+}
+
+/* 在两者之间添加分隔符 */
+.userName:not(:last-child)::after {
+  content: "|";
+  margin: 0 8px;
+}
+
+.taskDetail {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 20px 0 71px;
+  border-left: 2px solid #e5e5e5;
+}
+
+.taskDeyalItem {
+  width: 90%;
+  padding: 4px;
+  font-size: 14px;
+  color: var(--v-content-color);
+  margin-right: 8px;
+  margin-left: 10px;
+}
+
+.collaborationBody {
+  width: 90%;
+  margin: 10px auto;
+}
+
+.collaborationItem {
+  display: flex;
+  margin-bottom: 15px;
+  /* align-items: center; */
+}
+
+.collabInfo {
+  display: flex;
+  align-items: center;
+}
+
+.collabAvatar {
+  margin-right: 12px;
+}
+
+.collabJob,
+.collabName {
+  font-size: 12px;
+  color: var(--v-agent-color);
+}
+
+.collabJob:not(:last-child)::after {
+  content: "|";
+  margin: 0 8px;
+}
+
+.chatMessage {
+  width: 90%;
+  font-size: 14px;
+  color: var(--v-text-secondary-color);
+  margin-top: 10px;
+}
+
+.previewSidebar {
+  position: absolute;
+  right: 0px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 51px;
+  height: 110px;
+  background: #898de94f;
+  border: 1px solid #ececec;
+  border-top-left-radius: 12px;
+  border-bottom-left-radius: 12px;
+  font-size: 30px;
+  text-align: center;
+  line-height: 110px;
+  /* color: var(--v-text-primary-color); */
+  /* z-index: 10; */
+}
