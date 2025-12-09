@@ -81,7 +81,8 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
         {
           name: "Project Tasks",
           type: "pie",
-          radius: ["40%", "70%"],
+          radius: "80%",
+          // radius: ["40%", "70%"],
           data: [
             { value: taskStats.doing, name: "Doing" },
             { value: taskStats.done, name: "Done" },
@@ -109,78 +110,41 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
   }, [taskStats]);
 
   return (
-    <div style={{ padding: "20px 30px", width: "1408px", margin: "0 auto" }}>
+    <div className="overview">
       {/* 数据概览区域 */}
-      <h3 style={{ fontSize: "40px", fontFamily: "math", color: "#343C6A" }}>
-        My data
-      </h3>
+      <h3 className="overview-h3">My data</h3>
+
       <div style={{ margin: "20px auto", width: "1280px" }}>
         <Row>
           {/* 饼图卡片 */}
-          <div
-            style={{
-              width: "431px",
-              height: "256px",
-              borderRadius: "15px",
-              marginLeft: "50px",
-              border: "1px solid #b7b6b6ff",
-              boxShadow:
-                "0 2px 8px 10px rgba(34, 34, 34, 0.1),0 10px 8px rgba(55, 51, 51, 0.1),0 -3px 6px rgba(0,0,0, 0.1)",
-            }}
-          >
-            <Card style={{ height: 200 }}>
-              <div style={{ height: 180 }} ref={pieChartRef} />
-              <div style={{ textAlign: "center", marginTop: 10 }}>
+          <div className="overview-pie">
+            <div className="overview-project">project：</div>
+            <div style={{ height: 200 }}>
+              <div style={{ height: 152 }} ref={pieChartRef} />
+              <div className="overview-total">
                 total: {taskStats.doing + taskStats.done + taskStats.todo}
               </div>
-            </Card>
+            </div>
           </div>
 
           {/* 配额卡片 */}
-          <div
-            style={{
-              width: "572px",
-              height: "256px",
-              borderRadius: "15px",
-              border: "1px solid #b7b6b6ff",
-              marginLeft: "100px",
-              boxShadow:
-                "0 2px 8px 10px rgba(34, 34, 34, 0.1),0 10px 8px rgba(55, 51, 51, 0.1),0 -3px 6px rgba(0,0,0, 0.1)",
-            }}
-          >
-            <Card title="Usage Quota" style={{ height: 200 }}>
+          <div className="overview-card">
+            <div className="overview-Usage">
+              <div style={{ marginBottom: "15px " }}>Usage Quota</div>
               <div>Run time: {usageQuota.runtime}</div>
               <div>credits usage: {usageQuota.creditsUsed} credits</div>
               <div style={{ color: "#1890ff" }}>
                 remaining credits: {usageQuota.creditsRemaining} credits
               </div>
-              <button
-                style={{
-                  marginTop: 10,
-                  padding: "4px 12px",
-                  border: "1px solid #1890ff",
-                  color: "#1890ff",
-                  backgroundColor: "transparent",
-                  borderRadius: 4,
-                }}
-              >
-                Add More Credits
-              </button>
-            </Card>
+              <button className="overview-button">Add More Credits</button>
+            </div>
           </div>
         </Row>
       </div>
 
       {/* 项目列表区域 */}
       <div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            width: "1270px",
-            marginBottom: 10,
-          }}
-        >
+        <div className="overview-project-list">
           <div>
             Sort by:{" "}
             <select defaultValue="default">
@@ -197,29 +161,25 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
 
         <Row>
           {projects.map((project, idx) => (
-            <div
-              key={idx}
-              style={{
-                width: "424px",
-                height: "462px",
-                margin: "10px",
-                boxShadow: "0 2px 8px 10px rgba(142, 140, 140, 0.1)",
-              }}
-            >
-                <img
-                  src={project.cover}
-                  alt={project.title}
-                  style={{ width: "100%", height: 240, objectFit: "cover" }}
-                />
+            <div key={idx} className="overview-project-content">
+              <img
+                src={project.cover}
+                alt={project.title}
+                className="overview-project-img"
+              />
               <div style={{ padding: "20px" }}>
                 <h4 style={{ margin: "10px 0" }}>{project.title}</h4>
                 <div>{project.workingAgents} agents working currently</div>
-                <div style={{ display: "flex", gap: 10, margin: "8px 0" }}>
+                <div className="overview-project-span">
                   <span>👥 {project.agents}</span>
                   <span>⏱ {project.runtime}</span>
                   <span>💎 {project.credits}</span>
                 </div>
-                 <Progress percent={project.progress} size="small"  style={{borderTop:'1px solid #e0dbdbff',paddingTop:'30px'}}/>
+                <Progress
+                  percent={project.progress}
+                  size="small"
+                  className="overview-project-Progress"
+                />
               </div>
             </div>
           ))}
