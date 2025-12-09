@@ -72,3 +72,19 @@
 .dock-avatar {
   cursor: pointer;
 }
+
+:root {
+  /* 主题色 */
+  --v-main-color: #14c9c9;
+
+  /* 字体相关颜色 */
+  --v-text-primary-color: #000000;
+  --v-text-secondary-color: #666666;
+
+  /* 边框相关变量 */
+  --v-border-color: #d1d1d6;
+  --v-border: 1px solid var(--v-border-color);
+
+  /* 阴影相关变量 */
+  --v-focus-shadow-color: rgba(20, 201, 201, 0.2);
+}

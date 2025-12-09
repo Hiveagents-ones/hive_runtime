@@ -1,0 +1,247 @@
+.workContainer {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+}
+
+.workBody {
+  position: relative;
+  width: 90%;
+  height: 90%;
+  margin: 65px 12px;
+  border: var(--v-border);
+  border-radius: 7px;
+  z-index: 10;
+}
+
+.sidebar {
+  position: absolute;
+  right: -50px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 51px;
+  height: 110px;
+  background: #898de94f;
+  border: 1px solid #ececec;
+  border-top-right-radius: 12px;
+  border-bottom-right-radius: 12px;
+  font-size: 30px;
+  text-align: center;
+  line-height: 110px;
+  /* color: var(--v-text-primary-color); */
+  z-index: 9;
+}
+
+.search {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+  height: 49px;
+  border-bottom: var(--v-border);
+}
+
+/* Work.module.css 补充样式 */
+.inputBody {
+  width: 300px;
+  margin-right: 40px;
+  /* border-bottom: var(--v-border); */
+}
+
+.customInput {
+  width: 100%;
+  border-radius: 20px !important;
+  border: var(--v-border) !important;
+  height: 30px !important;
+  padding-left: 15px !important;
+  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.1), -5px -5px 10px rgba(0, 0, 0, 0.1),
+    5px -5px 10px rgba(0, 0, 0, 0.1), -5px 5px 10px rgba(0, 0, 0, 0.1);
+}
+
+.customInput:hover,
+.customInput:focus {
+  border-color: var(--v-main-color) !important;
+  box-shadow: 0 0 0 2px var(--v-focus-shadow-color) !important;
+}
+
+.filesDocBody {
+  display: flex;
+  width: 100%;
+  height: calc(100% - 49px);
+}
+
+.filesBody {
+  flex: 1;
+  border-right: var(--v-border);
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 105px;
+  border-bottom: var(--v-border);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  margin-left: 28px;
+  flex: 1;
+}
+
+.name {
+  font-size: 34px;
+  font-weight: 500;
+  color: var(--v-text-primary-color);
+}
+
+.count {
+  font-size: 14px;
+  color: var(--v-text-secondary-color);
+  margin-left: 23px;
+}
+
+.downAllBtn {
+  margin-right: 16px;
+  padding: 2px 2px;
+  height: fit-content;
+}
+
+.filesList {
+  height: calc(100% - 105px);
+  overflow-y: auto;
+  background-color: #f8fafc;
+}
+
+/* 自定义Tree组件样式 - 清除背景色 */
+.workContainer .customTree {
+  background: transparent !important;
+}
+
+.docBody {
+  flex: 2;
+}
+
+.docHeader {
+  padding: 0 42px;
+  height: 105px;
+  border-bottom: var(--v-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.docTitle {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+}
+
+.name {
+  font-size: 34px;
+  font-weight: 500;
+  color: var(--v-text-primary-color);
+  margin: 0 13px;
+}
+
+.docCount {
+  font-size: 14px;
+  color: var(--v-text-secondary-color);
+}
+
+.docHeadCheckbox {
+  width: 16px;
+  height: 16px;
+}
+
+.docAllBtn {
+  padding: 2px 2px;
+  height: fit-content;
+}
+
+.docList {
+  display: flex;
+  flex-wrap: wrap;
+  height: calc(100% - 105px);
+  overflow-y: auto;
+}
+
+.docItem {
+  display: flex;
+  width: 50%;
+  padding: 16px;
+  height: 300px;
+  border-right: var(--v-border);
+  border-bottom: var(--v-border);
+}
+
+.dcItemCheckboxBody {
+  position: relative;
+  width: 16px;
+  height: 100%;
+}
+
+.dcItemCheckbox {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.docInfo {
+  width: 250px;
+  margin-left: 20px;
+}
+
+.docImg {
+  width: 100%;
+  height: 240px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.docName {
+  font-size: 12px;
+  color: var(--v-text-secondary-color);
+  text-align: center;
+}
+
+.docDetailBody {
+  flex: 1;
+  margin: 12px;
+}
+
+.docIntroduction {
+  width: 100%;
+  height: 170px;
+  font-size: 14px;
+  color: var(--v-text-secondary-color);
+  margin-bottom: 12px;
+}
+
+.docIntroductionText {
+  width: 100%;
+  line-height: 1.5;
+
+  /* 多行文本溢出省略号 */
+  display: -webkit-box;
+  -webkit-line-clamp: 8; /* 限制显示行数 */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.docOptions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--v-text-secondary-color);
+}
+
+.workContainer .ball {
+  flex: 1;
+}
