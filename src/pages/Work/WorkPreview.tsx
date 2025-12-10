@@ -1,15 +1,19 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Loading3QuartersOutlined,
   UserOutlined,
   DoubleRightOutlined,
 } from "@ant-design/icons";
-import { Avatar, Progress } from "antd";
+import { Avatar as AvataAnt, Progress } from "antd";
 import { DndContext } from "@dnd-kit/core";
 import { tabData } from "../../data/MockWork";
 import styles from "./Work.module.css";
 import Poke from "@/components/PokeBall/Poke";
 import PokeChat from "@/components/PokeChat/PokeChat";
+import { Dock, DockIcon } from "../../components/Dock/index";
+import { AnimatedThemeToggler } from "../../components/AnimatedThemeToggler/index";
+import { Avatar } from "../../components/Avatar/index";
+import { ChevronRight, ChevronLeft } from "lucide-react";
 
 const PreviewContainer = () => {
   return (
@@ -43,7 +47,7 @@ const PreviewContainer = () => {
               <div className={styles.taskItem}>
                 <div className={styles.taskUserInfo}>
                   <div className={styles.userAvatar}>
-                    <Avatar
+                    <AvataAnt
                       style={{ backgroundColor: "#87d068" }}
                       icon={<UserOutlined />}
                     />
@@ -72,7 +76,7 @@ const PreviewContainer = () => {
             <div className={styles.collaborationBody}>
               <div className={styles.collaborationItem}>
                 <div className={styles.collabAvatar}>
-                  <Avatar
+                  <AvataAnt
                     style={{ backgroundColor: "#87d068" }}
                     icon={<UserOutlined />}
                     size={45}
@@ -88,7 +92,7 @@ const PreviewContainer = () => {
               </div>
               <div className={styles.collaborationItem}>
                 <div className={styles.collabAvatar}>
-                  <Avatar
+                  <AvataAnt
                     style={{ backgroundColor: "#87d068" }}
                     icon={<UserOutlined />}
                     size={45}
@@ -142,6 +146,7 @@ const onChange = (key: string) => {
 };
 
 const WorkPreview = () => {
+  const appRef = useRef<HTMLDivElement>(null);
   const [activeKey, setActiveKey] = useState("1");
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
   const [pokeChatKey, setPokeChatKey] = useState(0);
@@ -189,7 +194,7 @@ const WorkPreview = () => {
 
   return (
     <DndContext>
-      <div className={styles.workPreviewContainer}>
+      <div className={styles.workPreviewContainer} ref={appRef}>
         {/* sidebar */}
         <div className={styles.leftBody}>
           <Poke onClick={handleTogglePokeChat} />
@@ -270,6 +275,27 @@ const WorkPreview = () => {
           />
         )}
       </div>
+      <Dock
+        className="app-dock"
+        draggable
+        dragConstraints={appRef}
+        collapsible
+        defaultCollapsed
+        collapsedIcon={<Avatar fallback="M" />}
+        expandIcon={<ChevronRight size={18} />}
+        collapseIcon={<ChevronLeft size={18} />}
+        initialPosition={{ x: 20, y: 20 }}
+        iconSize={40}
+        iconMagnification={52}
+        iconDistance={100}
+      >
+        <DockIcon>
+          <Avatar fallback="M" className="dock-avatar" />
+        </DockIcon>
+        <DockIcon>
+          <AnimatedThemeToggler />
+        </DockIcon>
+      </Dock>
     </DndContext>
   );
 };
