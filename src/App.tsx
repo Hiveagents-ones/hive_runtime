@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { FileSearch, ChevronRight, ChevronLeft } from "lucide-react";
+import { Badge, Avatar as AvataAnt, notification, Input } from "antd";
+import type { GetProps } from "antd";
 import {
   Header,
   AnimatedThemeToggler,
@@ -9,11 +11,18 @@ import {
   Dock,
   DockIcon,
 } from "./components";
-import { HomePage, TeamBuildingPage, MonitoringPage, OverviewHistory } from "./pages";
+import {
+  HomePage,
+  TeamBuildingPage,
+  MonitoringPage,
+  OverviewHistory,
+} from "./pages";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import type { PreviewFile } from "./components";
 import "./App.css";
-
+import { BellOutlined, SearchOutlined } from "@ant-design/icons";
+const { Search } = Input;
+type SearchProps = GetProps<typeof Input.Search>;
 // Demo file for FilePreviewDialog
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
@@ -29,6 +38,7 @@ function AppContent() {
   const [showFilePreview, setShowFilePreview] = useState(false);
   const [showDock, setShowDock] = useState(false);
   const appRef = useRef<HTMLDivElement>(null);
+  const [api, contextHolder] = notification.useNotification();
 
   // Hide header on team building page (has its own navigation)
   const hideHeader = location.pathname === "/team";
@@ -49,8 +59,28 @@ function AppContent() {
     }
   }, [headerHidden]);
 
+  const openNotification = () => {
+    api.open({
+      message: "Notification Title",
+      description:
+        "This is the content of the notification. This is the content of the notification. This is the content of the notification.",
+      icon: (
+        <div style={{ marginTop: "30px" }}>
+          <Badge dot={true}>
+            <BellOutlined style={{ fontSize: "22px" }} />
+          </Badge>
+        </div>
+      ),
+      onClick: () => {
+        // 点击消息  跳转对应界面。
+        console.log("Notification Clicked!");
+      },
+    });
+  };
+  //全局搜索
   return (
     <div ref={appRef} className="app">
+      {contextHolder}
       {!hideHeader && (
         <div
           className={`header-wrapper ${
@@ -62,6 +92,17 @@ function AppContent() {
             hidden={isMonitoringPage}
             right={
               <>
+                <Input
+                  placeholder="Search for sth"
+                  allowClear
+                  style={{
+                    width: "261px",
+                    borderRadius: "50px",
+                    height: "42px",
+                    paddingLeft: "20px",
+                  }}
+                  suffix={<SearchOutlined style={{ fontSize: "25px",color:"#d9d9d9" }} />}
+                ></Input>
                 <button
                   className="demo-link-btn"
                   onClick={() => setShowFilePreview(true)}
@@ -70,6 +111,13 @@ function AppContent() {
                   <FileSearch size={20} />
                 </button>
                 <AnimatedThemeToggler />
+                <Badge dot={true}>
+                  <AvataAnt
+                    size={43}
+                    icon={<BellOutlined />}
+                    onClick={openNotification}
+                  />
+                </Badge>
                 <Avatar
                   fallback="Meiko"
                   onClick={() => console.log("Avatar clicked")}
