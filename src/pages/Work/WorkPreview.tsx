@@ -6,6 +6,7 @@ import {
 } from "@ant-design/icons";
 import { Avatar as AvataAnt, Progress } from "antd";
 import { DndContext } from "@dnd-kit/core";
+import type { WorkerPopupProps } from "@/type/work";
 import { tabData } from "../../data/MockWork";
 import styles from "./Work.module.css";
 import Poke from "@/components/PokeBall/Poke";
@@ -114,7 +115,60 @@ const PreviewContainer = () => {
     </div>
   );
 };
+const WorkerPopup: React.FC<WorkerPopupProps> = ({
+  visible,
+  position,
+  workerInfo,
+  onMouseEnter,
+  onMouseLeave,
+}) => {
+  if (!visible || !workerInfo) return null;
 
+  return (
+    <div
+      className={styles.workerPopup}
+      style={{
+        left: `${position.x}px`,
+        top: `${position.y}px`,
+      }}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    >
+      {/* 小三角 */}
+      <div className={styles.popupArrow} />
+
+      {/* 弹出框内容 */}
+      <div className={styles.popupContent}>
+        <div className={styles.workerHeader}>
+          <div className={styles.workerAvatar}>
+            {workerInfo.avatar ? (
+              <img src={workerInfo.avatar} alt={workerInfo.name} />
+            ) : (
+              <AvataAnt
+                style={{ backgroundColor: "#3d5af1" }}
+                icon={<UserOutlined />}
+                size={48}
+              />
+            )}
+          </div>
+          <div className={styles.workerInfo}>
+            <div className={styles.workerName}>
+              {workerInfo.name}
+              <span className={styles.workerPosition}>
+                ({workerInfo.position})
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className={styles.workerDescription}>
+          <div className={styles.descriptionText}>{workerInfo.description}</div>
+        </div>
+        {/* 添加分割线 */}
+        <div className={styles.dividerLine} />
+      </div>
+    </div>
+  );
+};
 // 根据status获取样式配置
 const getTabStyleByStatus = (status: number) => {
   switch (status) {
@@ -150,12 +204,35 @@ const WorkPreview = () => {
   const [activeKey, setActiveKey] = useState("1");
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
   const [pokeChatKey, setPokeChatKey] = useState(0);
+  // 添加悬停状态
+  const [hoveredTab, setHoveredTab] = useState<string | null>(null);
+  // 添加弹出框位置状态
+  const [popupPosition, setPopupPosition] = useState({ x: 0, y: 0 });
+  const tabRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const handleChange = (key: string) => {
     setActiveKey(key);
     onChange(key);
   };
 
+  // 鼠标悬停事件处理
+  const handleMouseEnter = (key: string, event: React.MouseEvent) => {
+    setHoveredTab(key);
+    const tabElement = tabRefs.current[key];
+    if (tabElement) {
+      const rect = tabElement.getBoundingClientRect();
+      setPopupPosition({
+        x: rect.left + rect.width / 2,
+        y: rect.bottom,
+      });
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setHoveredTab(null);
+  };
+
+  // 获取tab数据时添加worker信息
   const tabItems = tabData.map((item) => {
     const style = getTabStyleByStatus(item.status);
     const isActive = activeKey === item.id.toString();
@@ -168,8 +245,17 @@ const WorkPreview = () => {
       avatar: item.avatar,
       style,
       isActive,
+      // 添加worker详细信息
+      workerInfo: {
+        name: item.workerName || `Worker ${item.id}`,
+        position: item.workerPosition || "Frontend Developer",
+        description:
+          item.workerDescription || "This is a worker description...",
+        department: item.workerDepartment || "Engineering",
+      },
     };
   });
+
   const handleTogglePokeChat = () => {
     if (!pokeChatVisible) {
       // 打开时重置key，强制重新挂载组件
@@ -210,6 +296,9 @@ const WorkPreview = () => {
                 {tabItems.map((item) => (
                   <div
                     key={item.key}
+                    ref={(el) => {
+                      tabRefs.current[item.key] = el;
+                    }}
                     className={`${styles.customTab} ${
                       item.isActive ? styles.customTabActive : ""
                     }`}
@@ -219,6 +308,8 @@ const WorkPreview = () => {
                         : item.style.bgColor,
                     }}
                     onClick={() => handleChange(item.key)}
+                    onMouseEnter={(e) => handleMouseEnter(item.key, e)}
+                    onMouseLeave={handleMouseLeave}
                   >
                     <div className={styles.tabLabelContent}>
                       <div
@@ -275,6 +366,16 @@ const WorkPreview = () => {
           />
         )}
       </div>
+      {/* Tab弹出框 */}
+      <WorkerPopup
+        visible={!!hoveredTab}
+        position={popupPosition}
+        workerInfo={
+          tabItems.find((item) => item.key === hoveredTab)?.workerInfo
+        }
+        onMouseEnter={() => setHoveredTab(hoveredTab)}
+        onMouseLeave={() => setHoveredTab(null)}
+      />
       <Dock
         className="app-dock"
         draggable
