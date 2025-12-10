@@ -88,7 +88,7 @@ export const docItemList: DocItemProps[] = [
 
 /*
 ---------------------------------
-  WorkPreview 预览页面样式
+  WorkPreview 预览页面
 ---------------------------------
 */
 export const tabData: TabItemProps[] = [
