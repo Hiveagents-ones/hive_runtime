@@ -1,152 +1,172 @@
-/* components/PokeBall/PokeBall.module.css */
-.pokeBallContainer {
-  width: 80px;
-  height: 80px;
-  cursor: move;
-  z-index: 9999;
-  transition: filter 0.3s ease;
-}
-
-.pokeBallContainer:hover {
-  filter: drop-shadow(0 0 15px rgba(147, 51, 234, 0.6));
-}
-
-.pokeBallContainer:not(:hover) {
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.2));
-}
-
-.glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 140%;
-  height: 140%;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(20, 201, 201, 0.15) 0%,
-    /* #14c9c9 */ rgba(42, 217, 217, 0.1) 40%,
-    rgba(64, 233, 233, 0.05) 70%,
-    transparent 100%
-  );
-  animation: pulse 2s ease-in-out infinite;
-  pointer-events: none;
-}
-
-.canvas {
-  position: absolute;
+/* Poke.modules.css */
+.pokeContainer {
+  position: fixed;
   top: 0;
   left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 9998;
+}
+
+.pokeBall {
+  position: fixed;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 2px 10px rgba(255, 255, 255, 0.2);
+  transition: box-shadow 0.3s ease, transform 0.2s ease;
+  z-index: 9999;
+  transform-origin: center;
+  will-change: transform, left, top;
+}
+
+.pokeBall:hover:not(.dragging) {
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4),
+    0 0 0 2px rgba(255, 255, 255, 0.15),
+    inset 0 2px 15px rgba(255, 255, 255, 0.3);
+  transform: scale(1.05);
+}
+
+.dragging {
+  cursor: grabbing !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(255, 255, 255, 0.2),
+    inset 0 2px 20px rgba(255, 255, 255, 0.4) !important;
+  transition: none !important;
+}
+
+.pokeInner {
+  position: relative;
   width: 100%;
   height: 100%;
   border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.icon {
+/* 彩色渐变背景 */
+.pokeInner::before {
+  content: "";
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: #fff;
-  font-size: 34px;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    135deg,
+    #9c27b0 0%,
+    #2196f3 25%,
+    #ff4081 50%,
+    #2196f3 75%,
+    #9c27b0 100%
+  );
+  background-size: 400% 400%;
+  animation: gradientShift 8s ease infinite;
+  border-radius: 50%;
+}
+
+/* 水波动画 */
+.waterWave {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  animation: waterRipple 3s infinite ease-in-out;
   pointer-events: none;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
-  transition: all 0.3s ease;
 }
 
-.iconHover {
-  animation: iconFloat 2s ease-in-out infinite;
+.waterWave1 {
+  width: 90px;
+  height: 90px;
+  animation-delay: 0s;
 }
 
-/* 确保静态时的样式 */
-.pokeBallContainer:not(.hovered) .icon {
-  opacity: 0.9;
-  transform: translate(-50%, -50%) scale(1);
+.waterWave2 {
+  width: 110px;
+  height: 110px;
+  animation-delay: 1s;
 }
 
-/* 增强波动动画效果 */
-@keyframes iconFloat {
-  0%,
-  100% {
-    transform: translate(-50%, -50%) translateY(0) scale(1);
+.waterWave3 {
+  width: 130px;
+  height: 130px;
+  animation-delay: 2s;
+}
+
+.pokeContent {
+  position: relative;
+  z-index: 2;
+  width: 60px;
+  height: 60px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.1),
+    0 0 30px rgba(255, 255, 255, 0.2);
+  font-size: 32px;
+  color: #fff;
+}
+
+.pokeIcon {
+  font-size: 28px;
+  color: white;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.8),
+    0 0 20px rgba(156, 39, 176, 0.6), 0 0 30px rgba(33, 150, 243, 0.4);
+  animation: iconFloat 3s ease-in-out infinite;
+}
+
+/* 动画定义 */
+@keyframes gradientShift {
+  0% {
+    background-position: 0% 50%;
   }
   50% {
-    transform: translate(-50%, -50%) translateY(-6px) scale(1.15);
-    text-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
-  }
-}
-
-/* 确保静态时光晕效果减弱 */
-.pokeBallContainer:not(.hovered) .glow {
-  display: none;
-}
-
-/* 波纹动画增强 */
-.ripple {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 60%;
-  height: 60%;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(20, 201, 201, 0.25) 0%,
-    /* #14c9c9 */ rgba(20, 201, 201, 0.15) 40%,
-    transparent 70%
-  );
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  animation: rippleWave 1.8s ease-out infinite;
-}
-
-@keyframes rippleWave {
-  0% {
-    transform: translate(-50%, -50%) scale(0.7);
-    opacity: 1;
-  }
-  70% {
-    opacity: 0.5;
+    background-position: 100% 50%;
   }
   100% {
-    transform: translate(-50%, -50%) scale(1.6);
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes waterRipple {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.2;
+  }
+  100% {
+    transform: scale(1.5);
     opacity: 0;
   }
 }
 
-/* 背景光晕动画增强 */
-@keyframes pulse {
+@keyframes iconFloat {
   0%,
   100% {
-    opacity: 0.5;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translateY(0) scale(1);
   }
   50% {
-    opacity: 0.2;
-    transform: translate(-50%, -50%) scale(1.15);
-    background: radial-gradient(
-      circle,
-      rgba(20, 201, 201, 0.2) 0%,
-      rgba(42, 217, 217, 0.15) 40%,
-      rgba(64, 233, 233, 0.1) 70%,
-      transparent 100%
-    );
+    transform: translateY(-5px) scale(1.1);
   }
 }
 
-.clicking {
-  animation: clickScale 0.3s ease-in-out;
-}
-
-@keyframes clickScale {
-  0% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(0.9);
-  }
-  100% {
-    transform: scale(1);
-  }
+/* 点击效果 */
+.pokeBall:active:not(.dragging) .pokeContent {
+  transform: scale(0.9);
+  transition: transform 0.1s ease;
 }
