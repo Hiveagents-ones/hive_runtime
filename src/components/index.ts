@@ -9,6 +9,7 @@ export { RainbowButton } from './RainbowButton';
 export { StartProject } from './StartProject';
 export { StartProjectNot } from './StartProjectNot';
 export { ProjectMonitoring } from './ProjectMonitoring';
+export { PDFViewer } from './PDFViewer';
 export { ProgressBar } from './ProgressBar';
 export { RequirementsLayout, type RequirementsLayoutProps, type Message, type Requirement } from './RequirementsLayout';
 export { FilePreviewDialog, type FilePreviewDialogProps, type PreviewFile, type FileType } from './FilePreviewDialog';

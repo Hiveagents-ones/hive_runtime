@@ -144,7 +144,9 @@
   transition: opacity 0.3s ease;
   z-index: 1;
 }
-
+.StartProject-layout-Button-span{
+  color: var(--color-text-heading);
+}
 .StartProject-layout__chat:has(.StartProject-layout__messages--has-more-above)::before {
   opacity: 1;
 }
