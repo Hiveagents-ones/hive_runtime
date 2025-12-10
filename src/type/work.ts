@@ -7,7 +7,7 @@ export interface DocItemProps {
 
 /*
 ---------------------------------
-  WorkPreview 预览页面样式
+  WorkPreview 预览页面
 ---------------------------------
 */
 

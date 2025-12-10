@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import {
   Loading3QuartersOutlined,
   UserOutlined,
@@ -9,6 +9,7 @@ import { DndContext } from "@dnd-kit/core";
 import { tabData } from "../../data/MockWork";
 import styles from "./Work.module.css";
 import Poke from "@/components/PokeBall/Poke";
+import PokeChat from "@/components/PokeChat/PokeChat";
 
 const PreviewContainer = () => {
   return (
@@ -142,6 +143,8 @@ const onChange = (key: string) => {
 
 const WorkPreview = () => {
   const [activeKey, setActiveKey] = useState("1");
+  const [pokeChatVisible, setPokeChatVisible] = useState(false);
+  const [pokeChatKey, setPokeChatKey] = useState(0);
 
   const handleChange = (key: string) => {
     setActiveKey(key);
@@ -162,21 +165,38 @@ const WorkPreview = () => {
       isActive,
     };
   });
-
-  const handlePokeClick = () => {
-    console.log("悬浮球被点击了！");
+  const handleTogglePokeChat = () => {
+    if (!pokeChatVisible) {
+      // 打开时重置key，强制重新挂载组件
+      setPokeChatKey((prev) => prev + 1);
+    }
+    setPokeChatVisible(!pokeChatVisible);
   };
+
+  // 可选的事件处理函数
+  const handlePokeChatClose = () => {
+    console.log("PokeChat关闭了");
+    setPokeChatVisible(false);
+  };
+
+  const handleMessageSend = (content: string) => {
+    console.log("发送消息:", content);
+  };
+
+  const handleConfirmClick = () => {
+    console.log("确认需求按钮被点击");
+  };
+
   return (
     <DndContext>
       <div className={styles.workPreviewContainer}>
+        {/* sidebar */}
         <div className={styles.leftBody}>
-          <Poke onClick={handlePokeClick} />
+          <Poke onClick={handleTogglePokeChat} />
           <div className={styles.previewSidebar}>
             <DoubleRightOutlined />
           </div>
         </div>
-        {/* sidebar */}
-
         <div className={styles.previewWrapper}>
           <div className={styles.previewBody}>
             <div className={styles.customTabsContainer}>
@@ -237,6 +257,18 @@ const WorkPreview = () => {
             </div>
           </div>
         </div>
+        {/* chat  */}
+        {pokeChatVisible && (
+          <PokeChat
+            key={pokeChatKey}
+            visible={true}
+            showChat={true}
+            showRecord={false}
+            onClose={handlePokeChatClose}
+            onMessageSend={handleMessageSend}
+            onConfirmClick={handleConfirmClick}
+          />
+        )}
       </div>
     </DndContext>
   );
