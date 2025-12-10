@@ -1,14 +1,19 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import {
   Loading3QuartersOutlined,
   UserOutlined,
   DoubleRightOutlined,
 } from "@ant-design/icons";
-import { Avatar, Progress } from "antd";
+import { Avatar as AvataAnt, Progress } from "antd";
 import { DndContext } from "@dnd-kit/core";
 import { tabData } from "../../data/MockWork";
 import styles from "./Work.module.css";
 import Poke from "@/components/PokeBall/Poke";
+import PokeChat from "@/components/PokeChat/PokeChat";
+import { Dock, DockIcon } from "../../components/Dock/index";
+import { AnimatedThemeToggler } from "../../components/AnimatedThemeToggler/index";
+import { Avatar } from "../../components/Avatar/index";
+import { ChevronRight, ChevronLeft } from "lucide-react";
 
 const PreviewContainer = () => {
   return (
@@ -42,7 +47,7 @@ const PreviewContainer = () => {
               <div className={styles.taskItem}>
                 <div className={styles.taskUserInfo}>
                   <div className={styles.userAvatar}>
-                    <Avatar
+                    <AvataAnt
                       style={{ backgroundColor: "#87d068" }}
                       icon={<UserOutlined />}
                     />
@@ -71,7 +76,7 @@ const PreviewContainer = () => {
             <div className={styles.collaborationBody}>
               <div className={styles.collaborationItem}>
                 <div className={styles.collabAvatar}>
-                  <Avatar
+                  <AvataAnt
                     style={{ backgroundColor: "#87d068" }}
                     icon={<UserOutlined />}
                     size={45}
@@ -87,7 +92,7 @@ const PreviewContainer = () => {
               </div>
               <div className={styles.collaborationItem}>
                 <div className={styles.collabAvatar}>
-                  <Avatar
+                  <AvataAnt
                     style={{ backgroundColor: "#87d068" }}
                     icon={<UserOutlined />}
                     size={45}
@@ -141,7 +146,10 @@ const onChange = (key: string) => {
 };
 
 const WorkPreview = () => {
+  const appRef = useRef<HTMLDivElement>(null);
   const [activeKey, setActiveKey] = useState("1");
+  const [pokeChatVisible, setPokeChatVisible] = useState(false);
+  const [pokeChatKey, setPokeChatKey] = useState(0);
 
   const handleChange = (key: string) => {
     setActiveKey(key);
@@ -162,21 +170,38 @@ const WorkPreview = () => {
       isActive,
     };
   });
-
-  const handlePokeClick = () => {
-    console.log("悬浮球被点击了！");
+  const handleTogglePokeChat = () => {
+    if (!pokeChatVisible) {
+      // 打开时重置key，强制重新挂载组件
+      setPokeChatKey((prev) => prev + 1);
+    }
+    setPokeChatVisible(!pokeChatVisible);
   };
+
+  // 可选的事件处理函数
+  const handlePokeChatClose = () => {
+    console.log("PokeChat关闭了");
+    setPokeChatVisible(false);
+  };
+
+  const handleMessageSend = (content: string) => {
+    console.log("发送消息:", content);
+  };
+
+  const handleConfirmClick = () => {
+    console.log("确认需求按钮被点击");
+  };
+
   return (
     <DndContext>
-      <div className={styles.workPreviewContainer}>
+      <div className={styles.workPreviewContainer} ref={appRef}>
+        {/* sidebar */}
         <div className={styles.leftBody}>
-          <Poke onClick={handlePokeClick} />
+          <Poke onClick={handleTogglePokeChat} />
           <div className={styles.previewSidebar}>
             <DoubleRightOutlined />
           </div>
         </div>
-        {/* sidebar */}
-
         <div className={styles.previewWrapper}>
           <div className={styles.previewBody}>
             <div className={styles.customTabsContainer}>
@@ -237,7 +262,40 @@ const WorkPreview = () => {
             </div>
           </div>
         </div>
+        {/* chat  */}
+        {pokeChatVisible && (
+          <PokeChat
+            key={pokeChatKey}
+            visible={true}
+            showChat={true}
+            showRecord={false}
+            onClose={handlePokeChatClose}
+            onMessageSend={handleMessageSend}
+            onConfirmClick={handleConfirmClick}
+          />
+        )}
       </div>
+      <Dock
+        className="app-dock"
+        draggable
+        dragConstraints={appRef}
+        collapsible
+        defaultCollapsed
+        collapsedIcon={<Avatar fallback="M" />}
+        expandIcon={<ChevronRight size={18} />}
+        collapseIcon={<ChevronLeft size={18} />}
+        initialPosition={{ x: 20, y: 20 }}
+        iconSize={40}
+        iconMagnification={52}
+        iconDistance={100}
+      >
+        <DockIcon>
+          <Avatar fallback="M" className="dock-avatar" />
+        </DockIcon>
+        <DockIcon>
+          <AnimatedThemeToggler />
+        </DockIcon>
+      </Dock>
     </DndContext>
   );
 };

@@ -12,6 +12,7 @@ import { DndContext } from "@dnd-kit/core";
 import styles from "./Work.module.css";
 import { treeData, docItemList } from "../../data/MockWork";
 import Poke from "@/components/PokeBall/Poke";
+import PokeChat from "@/components/PokeChat/PokeChat";
 
 type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
@@ -19,6 +20,8 @@ const { DirectoryTree } = Tree;
 
 const Work = () => {
   const [searchText, setSearchText] = useState("");
+  const [pokeChatVisible, setPokeChatVisible] = useState(false);
+  const [pokeChatKey, setPokeChatKey] = useState(0);
 
   const onSearch = (value: string) => {
     console.log("搜索内容:", value);
@@ -35,14 +38,30 @@ const Work = () => {
     console.log(`checked = ${e.target.checked}`);
   };
 
-  const handlePokeClick = () => {
-    console.log("悬浮球被点击了！");
-    // alert("悬浮球被点击了！");
-    // 在这里添加你的点击处理逻辑
+  const handleTogglePokeChat = () => {
+    if (!pokeChatVisible) {
+      // 打开时重置key，强制重新挂载组件
+      setPokeChatKey((prev) => prev + 1);
+    }
+    setPokeChatVisible(!pokeChatVisible);
+  };
+
+  // 可选的事件处理函数
+  const handlePokeChatClose = () => {
+    console.log("PokeChat关闭了");
+    setPokeChatVisible(false);
+  };
+
+  const handleMessageSend = (content: string) => {
+    console.log("发送消息:", content);
+  };
+
+  const handleConfirmClick = () => {
+    console.log("确认需求按钮被点击");
   };
   return (
     <DndContext>
-      <Poke onClick={handlePokeClick} />
+      <Poke onClick={handleTogglePokeChat} />
 
       <div className={styles.workContainer}>
         <div className={styles.workBody}>
@@ -139,8 +158,18 @@ const Work = () => {
             </div>
           </div>
         </div>
-        {/* ball */}
-        <div className={styles.ball}></div>
+        {/* chat  */}
+        {pokeChatVisible && (
+          <PokeChat
+            key={pokeChatKey}
+            visible={true}
+            showChat={true}
+            showRecord={false}
+            onClose={handlePokeChatClose}
+            onMessageSend={handleMessageSend}
+            onConfirmClick={handleConfirmClick}
+          />
+        )}
       </div>
     </DndContext>
   );
