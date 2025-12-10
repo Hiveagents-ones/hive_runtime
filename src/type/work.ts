@@ -16,10 +16,10 @@ export interface TabItemProps {
   label: string;
   avatar: string;
   status: number;
-  workerName: string;
-  workerPosition: string;
-  workerDescription: string;
-  workerDepartment: string;
+  workerName?: string;
+  workerPosition?: string;
+  workerDescription?: string;
+  workerDepartment?: string;
 }
 
 export interface WorkerPopupProps {
