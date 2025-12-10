@@ -103,13 +103,13 @@ function AppContent() {
                   }}
                   suffix={<SearchOutlined style={{ fontSize: "25px",color:"#d9d9d9" }} />}
                 ></Input>
-                <button
+                {/* <button
                   className="demo-link-btn"
                   onClick={() => setShowFilePreview(true)}
                   title="文件预览演示"
                 >
                   <FileSearch size={20} />
-                </button>
+                </button> */}
                 <AnimatedThemeToggler />
                 <Badge dot={true}>
                   <AvataAnt

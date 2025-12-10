@@ -1,11 +1,8 @@
-import { Card, Row, Col, Progress, Typography, Tag } from "antd";
-import {
-  ClockCircleOutlined,
-  RightOutlined,
-  DollarOutlined,
-} from "@ant-design/icons";
+import { Card, Row, Col, Progress, Typography, Tag, Space } from "antd";
+import { RightOutlined } from "@ant-design/icons";
+import { Avatar } from "../Avatar";
 import "./ProjectMonitoring.css";
-const {  Text } = Typography;
+const { Text } = Typography;
 import { cn } from "@/lib/utils";
 // 定义任务项类型
 interface TaskItem {
@@ -13,6 +10,8 @@ interface TaskItem {
   title: string;
   start: string;
   time: string;
+  avatar: string;
+  agen: string;
   cost: string;
   progress: number;
   progressTotal: number;
@@ -23,7 +22,9 @@ const taskData: TaskItem[] = [
   {
     type: "Complete",
     start: "Complete",
-    title: "FE_1 Agent No.2",
+    title: "FE",
+    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
+    agen: "Agent No.2",
     time: "Time: 1h",
     cost: "Cost: $ 5",
     progress: 1,
@@ -32,8 +33,10 @@ const taskData: TaskItem[] = [
   {
     type: "Error",
     start: "Error",
-    title: "BE_1 Agent No.3",
+    title: "BE",
+    agen: "Agent No.3",
     time: "Time: 1h 30mins",
+    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
     cost: "Cost: $ 55",
     progress: 15,
     progressTotal: 60,
@@ -41,8 +44,10 @@ const taskData: TaskItem[] = [
   {
     type: "Working",
     start: "Working",
-    title: "PM_1 Agent No.5",
+    title: "PM",
+    agen: "Agent No.5",
     time: "Time: 5mins",
+    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
     cost: "Cost: $ 27",
     progress: 2,
     progressTotal: 4,
@@ -50,8 +55,10 @@ const taskData: TaskItem[] = [
   {
     type: "Await",
     start: "Await",
-    title: "QA_1 Agent No.4",
+    title: "QA",
+    agen: "Agent No.4",
     time: "Time: 40mins",
+    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
     cost: "Cost: $ 46",
     progress: 0,
     progressTotal: 10,
@@ -59,16 +66,20 @@ const taskData: TaskItem[] = [
   {
     type: "Complete",
     start: "Complete",
-    title: "FE_1 Agent No.6",
+    title: "FE",
+    agen: "Agent No.6",
     time: "Time: 20mins",
     cost: "Cost: $ 5",
+    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
     progress: 2,
     progressTotal: 6,
   },
   {
     type: "Error",
     start: "Error",
-    title: "BE_1 Agent No.7",
+    title: "BE",
+    agen: "Agent No.7",
+    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
     time: "Time: 50mins",
     cost: "Cost: $ 155",
     progress: 10,
@@ -77,7 +88,9 @@ const taskData: TaskItem[] = [
   {
     type: "Working",
     start: "Working",
-    title: "PM_1 Agent No.8",
+    title: "PM",
+    agen: "Agent No.8",
+    avatar: "https://via.placeholder.com/120/FFCC70/FFFFFF?text=X", // 头像占位图（可替换实际图片）
     time: "Time: 2mins",
     cost: "Cost: $ 15",
     progress: 2,
@@ -86,8 +99,10 @@ const taskData: TaskItem[] = [
   {
     type: "Await",
     start: "Await",
-    title: "QA_1 Agent No.9",
+    title: "QA",
+    agen: "Agent No.9",
     time: "Time: 20mins",
+    avatar: "https://via.placeholder.com/120/FFCC70/FFFFFF?text=X", // 头像占位图（可替换实际图片）
     cost: "Cost: $ 1",
     progress: 2,
     progressTotal: 4,
@@ -126,24 +141,13 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
   };
 
   return (
-    <div style={{ padding: "20px", width: "1598px",margin:'0px auto',marginTop:'50px' }}>
-      {/* <Title level={4} style={{ marginBottom: '20px' }}>工作页面_项目监控</Title> */}
-
+    <div className={cn("project-linear")}>
       {/* 顶部统计卡片 */}
-      <Card
-        style={{
-          margin: "20px 0",
-          border: "1px solid #d1cfcfff",
-          borderRadius: "20px",
-          boxShadow:
-            "0 2px 8px 10px rgba(34, 34, 34, 0.1),0 10px 8px rgba(55, 51, 51, 0.1),0 -3px 6px rgba(0,0,0, 0.1)",
-          height: "256px",
-        }}
-      >
+      <Card className={cn("project-linear-Card")}>
         <Row
+          className={cn("project-linear-Row")}
           gutter={[20, 16]}
           align="middle"
-          style={{ height: "200px", textAlign: "center", lineHeight: "70px" }}
         >
           <div style={{ padding: "0 20px", width: "300px" }}>
             <Text strong style={{ fontSize: "30px" }}>
@@ -151,13 +155,7 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
             </Text>
             <div style={{ fontSize: "64px", marginTop: "8px" }}>8</div>
           </div>
-          <div
-            style={{
-              padding: "0 20px",
-              width: "300px",
-              borderLeft: "1px solid #bbb8b8ff",
-            }}
-          >
+          <div className={cn("project-linear-Text")}>
             <Text strong style={{ fontSize: "30px" }}>
               Run Time
             </Text>
@@ -166,25 +164,13 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
               <span style={{ fontSize: "30px" }}>mins</span>
             </div>
           </div>
-          <div
-            style={{
-              padding: "0 20px",
-              width: "300px",
-              borderLeft: "1px solid #bbb8b8ff",
-            }}
-          >
+          <div className={cn("project-linear-Text")}>
             <Text strong style={{ fontSize: "30px" }}>
               Credits Usage
             </Text>
             <div style={{ fontSize: "64px", marginTop: "8px" }}>13,878</div>
           </div>
-          <div
-            style={{
-              padding: "0 20px",
-              width: "300px",
-              borderLeft: "1px solid #bbb8b8ff",
-            }}
-          >
+          <div className={cn("project-linear-Text")}>
             <Text strong style={{ fontSize: "30px" }}>
               Cost
             </Text>
@@ -192,17 +178,11 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
               <span style={{ fontSize: "22px", color: "#bfbdbd" }}>$</span>1,788
             </div>
           </div>
-          <div
-            style={{
-              padding: "0 20px",
-              width: "300px",
-              borderLeft: "1px solid #bbb8b8ff",
-            }}
-          >
+          <div className={cn("project-linear-Text")}>
             <Text strong style={{ fontSize: "30px" }}>
               Progress
             </Text>
-            <Progress percent={77} showInfo={false} />
+            <Progress percent={77} strokeWidth={5} showInfo={false} />
             {/* <span style={{ fontSize: '20px', marginTop: '4px', display: 'block' }}>(77/100)</span> */}
           </div>
         </Row>
@@ -211,16 +191,7 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
       {/* 任务列表卡片 */}
       <Row>
         {taskData.map((task, index) => (
-          <Col
-            key={index}
-            style={{
-              width: "340px",
-              margin: "24px",
-              borderRadius: "10px",
-              boxShadow:
-                "0 2px 8px 10px rgba(34, 34, 34, 0.1),0 10px 8px rgba(55, 51, 51, 0.1),0 -3px 6px rgba(0,0,0, 0.1)",
-            }}
-          >
+          <Col className={cn("project-linear-Col")} key={index}>
             <div>
               <div
                 className={cn(
@@ -237,25 +208,27 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
               >
                 {/* {getTaskTag(task.type)} */}
                 {task.start}
-                <RightOutlined  />
+                <RightOutlined />
               </div>
-              <div style={{ padding: "30px" }}>
-                <Text strong>{task.title}</Text>
-                <div style={{ marginTop: "8px", fontSize: "12px" }}>
-                  <Text>
-                    <ClockCircleOutlined style={{ fontSize: "12px" }} />{" "}
-                    {task.time}
-                  </Text>
+              <div className={cn("project-linear-Space")} >
+                <div style={{ marginTop: "8px", fontSize: "14px" }}>
+                  <Space align="center">
+                    <span style={{ height: "40px", width: "40px" }}>
+                      <Avatar src={task?.avatar} alt={task?.avatar} />
+                    </span>
+                    <Text className={cn("project-linear-task")}>{task.title}</Text>|<Text className={cn("project-linear-task")}>{task.agen}</Text>
+                  </Space>
                 </div>
-                <div style={{ marginTop: "4px", fontSize: "12px" }}>
-                  <Text>
-                    <DollarOutlined style={{ fontSize: "12px" }} /> {task.cost}
-                  </Text>
+                <div style={{ marginTop: "8px", fontSize: "14px" }}>
+                  <Text  className={cn("project-linear-task")}>{task.time}</Text>
                 </div>
-                <div style={{ marginTop: "8px" }}>
-                  <Text
+                <div style={{ marginTop: "4px", fontSize: "14px" }}>
+                  <Text className={cn("project-linear-task")}>{task.cost}</Text>
+                </div>
+                <div className={cn("project-linear-div")}>
+                  <Text  className={cn("project-linear-task")}
                     style={{
-                      fontSize: "12px",
+                      fontSize: "14px",
                       marginTop: "4px",
                       display: "block",
                     }}
@@ -265,18 +238,10 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
                   <Progress
                     percent={(task.progress / task.progressTotal) * 100}
                     // showInfo={false}
+                    style={{ width: "200px" }}
                     size="small"
-                    strokeWidth={6}
+                    strokeWidth={5}
                   />
-                  {/* <Text
-                    style={{
-                      fontSize: "12px",
-                      marginTop: "4px",
-                      display: "block",
-                    }}
-                  >
-                   {task.progress}/{task.progressTotal}
-                  </Text> */}
                 </div>
               </div>
             </div>

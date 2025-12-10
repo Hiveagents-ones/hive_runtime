@@ -7,7 +7,6 @@ import {
   TeamOutlined,
   HourglassOutlined,
   ThunderboltOutlined,
-  SyncOutlined,
 } from '@ant-design/icons';
 // 项目数据类型
 interface Project {
@@ -137,7 +136,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
       {/* 数据概览区域 */}
       <h3 className="overview-h3">My data</h3>
 
-      <div style={{ margin: "20px auto", width: "1280px" }}>
+      <div style={{ margin: "20px auto", width: "1380px" }}>
         <Row>
           {/* 饼图卡片 */}
           <div className="overview-pie">
@@ -176,7 +175,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
               <option value="default">Default Order</option>
             </select>
           </div>
-          <Tabs defaultActiveKey="all" size="small">
+          <Tabs defaultActiveKey="all" size="small"  className="overview-project-Tabs">
             <Tabs.TabPane tab="All Projects" key="all" />
             <Tabs.TabPane tab="To Do" key="todo" />
             <Tabs.TabPane tab="Doing" key="doing" />

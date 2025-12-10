@@ -1,0 +1,10 @@
+.pdf-viewer {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.pdf-viewer-button {
+  margin: 10px 0;
+  display: flex;
+  gap: 10px;
+}

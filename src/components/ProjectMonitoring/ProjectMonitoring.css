@@ -1,5 +1,32 @@
-
-.project-linear-progress{
+.project-linear {
+  padding: 20px;
+  width: 1598px;
+  margin: 0px auto;
+  margin-top: 50px;
+}
+.project-linear-Card {
+  margin: 20px 0;
+  /* background: var( --color-brand-secondary-dark); */
+  border: 1px solid #d1cfcfff;
+  border-radius: 20px;
+  margin-left: 30px;
+  width: 1500px;
+  box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
+    0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
+  height: 256px;
+}
+.project-linear-Row {
+  height: 200px;
+  text-align: center;
+  line-height: 70px;
+}
+.project-linear-Text {
+  padding: 0 20px;
+  width: 290px;
+  font-size: 30px;
+  border-left: 1px solid #bbb8b8ff;
+}
+.project-linear-progress {
   display: flex;
   justify-content: space-between;
   margin-bottom: 8px;
@@ -8,18 +35,45 @@
   padding: 15px 25px;
   cursor: pointer;
 }
-.project-linear-progress-complete{
-  background: linear-gradient(to right, #BBE1B1,#CBDB9D, #D6DB98);
+.project-linear-Space{
+  padding: 30px;
+  color: var(--color-text-secondary);
 }
-.project-linear-progress-error{
-  background: linear-gradient(to right, #eb6b7c, #ef866e,#FFC1B6);
+.project-linear-task{
+  color: var(--color-text-secondary);
+}
+.project-linear-Col {
+  width: 340px;
+  margin: 24px;
+  background: var( --color-bg-project);
+  color: var(--color-text-secondary);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
+    0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
+}
+.project-linear-div {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.project-linear-progress-complete {
+  background: linear-gradient(to right, #bbe1b1, #cbdb9d, #d6db98);
+}
+.project-linear-progress-error {
+  background: linear-gradient(to right, #eb6b7c, #ef866e, #ffc1b6);
 }
 
-.project-linear-progress-working{
-  background: linear-gradient(to right, #9FB6D9,#7FBCD4, #C2ECFF);
+.project-linear-progress-working {
+  background: linear-gradient(to right, #9fb6d9, #7fbcd4, #c2ecff);
 }
 
-.project-linear-progress-await{
-  background: linear-gradient(to right, #F5E6C8,#D4A373, #E7B8B2);
+.project-linear-progress-await {
+  background: linear-gradient(to right, #f5e6c8, #d4a373, #e7b8b2);
 }
-
+.avatar-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50px;
+  object-fit: cover;
+}

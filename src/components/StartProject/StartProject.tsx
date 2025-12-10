@@ -5,13 +5,8 @@ import {
   SwapOutlined,
   CheckCircleOutlined,
 } from "@ant-design/icons";
-import {
-  Space,
-  Table,
-  Typography,
-  Popover,
-  Button,
-} from "antd";
+import { Space, Table, Typography, Popover, Button } from "antd";
+import { PDFViewer } from "../../components";
 import type { TableColumnsType } from "antd";
 import { Avatar } from "../Avatar";
 import "./StartProject.css";
@@ -137,10 +132,10 @@ export function StartProject({
           >
            Learn more  →
           </p> */}
-          <iframe src="./pdf/demo.pdf#page=1&toolbar=1&zoom=200" width="344px" height="221px" frameBorder={0} title="PDF预览"/>
+            <PDFViewer 
+            />
           </div>
         </div>
-        
       </div>
     );
   };
@@ -148,8 +143,6 @@ export function StartProject({
     handleConfirmRequirements("1");
   };
   const onExpandun = (record: any, e: any, onExpand: any) => {
-    console.log("record", record);
-
     // setPprentData(record)
     onExpand(record, e);
   };
@@ -158,9 +151,7 @@ export function StartProject({
     console.log(record);
     console.log(parentData);
     setParentData(
-      parentData.map((item) =>
-        item.id === record.id ? record : item
-      )
+      parentData.map((item) => (item.id === record.id ? record : item))
     );
   }, []);
 
@@ -239,7 +230,7 @@ export function StartProject({
                 placement="leftTop"
                 title={title}
                 content={getContent(text)}
-                style={{width:'900px',padding:'800px'}}
+                style={{ width: "900px", padding: "800px" }}
                 trigger="click"
                 overlayStyle={{ width: "550px" }}
               >
@@ -355,7 +346,6 @@ export function StartProject({
                 ... More
               </span>
             </Popover>
-
           </div>
         </div>
       ),
@@ -386,9 +376,11 @@ export function StartProject({
           />
           <span style={{ fontSize: "20px" }}>Back to your demands</span>
         </h2>
-        <h2 >
+        <h2>
           <span className="StartProject-layout__Project">Project 1</span>
-          <span className="StartProject-layout__Project_title2">ALLOCATION</span>
+          <span className="StartProject-layout__Project_title2">
+            ALLOCATION
+          </span>
         </h2>
         <Table
           columns={columns2}
@@ -408,8 +400,13 @@ export function StartProject({
       <div style={{ textAlign: "center", marginTop: "30px" }}>
         <div>
           {" "}
-          <Button className="StartProject-layout-Button" onClick={()=>ProgressBarFun()}>Start!</Button>{" "}
-          <span style={{ color: "#0e282e" }}>≈$50/round</span>
+          <Button
+            className="StartProject-layout-Button"
+            onClick={() => ProgressBarFun()}
+          >
+            Start!
+          </Button>{" "}
+          <span className="StartProject-layout-Button-span">≈$50/round</span>
         </div>
         <div>
           <span className="StartProject-layout-span">
@@ -421,6 +418,5 @@ export function StartProject({
     </div>
   );
 }
-
 
 export default StartProject;
