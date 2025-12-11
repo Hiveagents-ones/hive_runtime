@@ -1,11 +1,18 @@
-import { useState } from "react";
-import { Input, Button, Radio, Typography, Space, message } from "antd";
+import { useState, useEffect } from "react";
+import {
+  Input,
+  Button,
+  Radio,
+  Typography,
+  Space,
+  message as messageAnt,
+} from "antd";
 import {
   UserOutlined,
   LockOutlined,
   AppleOutlined,
   WechatOutlined,
-  ReloadOutlined,
+  GithubOutlined,
 } from "@ant-design/icons";
 import "./LoginPage.css";
 import logoDay from "../../assets/logo-day.png";
@@ -23,21 +30,37 @@ export function LoginPage({}: LoginPageProps) {
   // 状态管理：手机号、验证码、错误提示
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [, setCodeError] = useState(false);
-  const [isDark] = useState(false);
+  const [codeError, setCodeError] = useState(false);
+  const [isDark, setIsDark] = useState(false);
   const defaultLogo = isDark ? logoNight : logoDay;
   const theme = isDark ? "dark" : "light";
   const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
   };
+  const [messageApi, contextHolder] = messageAnt.useMessage();
+  useEffect(() => {
+    const updateTheme = () => {
+      setIsDark(document.documentElement.classList.contains("theme-dark"));
+    };
+
+    updateTheme();
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    return () => observer.disconnect();
+  }, []);
   // 获取验证码（模拟）
   const handleGetCode = () => {
     if (!phone) {
-      message.warning("请先输入手机号");
+      messageApi.warning("请先输入手机号");
+      // messageAnt.warning("请先输入手机号");
       return;
     }
-    message.success("验证码已发送（模拟）");
+    messageApi.success("验证码已发送（模拟）");
   };
 
   // 登录/激活逻辑
@@ -46,7 +69,7 @@ export function LoginPage({}: LoginPageProps) {
       state: { messages, requirements },
     });
     if (!phone || !code) {
-      message.warning("请填写手机号和验证码");
+      messageApi.warning("请填写手机号和验证码");
       return;
     }
     // 模拟验证码错误的情况（实际应调用接口）
@@ -54,12 +77,13 @@ export function LoginPage({}: LoginPageProps) {
       setCodeError(true);
     } else {
       setCodeError(false);
-      message.success("账号激活成功！");
+      messageApi.success("账号激活成功！");
     }
   };
 
   return (
     <div className="activate-container">
+      {contextHolder}
       {/* 顶部图标 */}
       <div className="start-image-login">
         <img src={defaultLogo} alt="Logo" className="login-image" />
@@ -114,7 +138,7 @@ export function LoginPage({}: LoginPageProps) {
         <Space className="third-party">
           <AppleOutlined className="third-icon" />
           <WechatOutlined className="third-icon" />
-          <ReloadOutlined className="third-icon" />
+          <GithubOutlined className="third-icon" />
         </Space>
       </div>
 

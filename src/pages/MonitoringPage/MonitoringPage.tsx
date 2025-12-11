@@ -3,7 +3,6 @@ import { ChevronRight, ChevronLeft } from "lucide-react";
 import {
   Avatar,
   AnimatedThemeToggler,
-  InteractiveGridPattern,
   ProjectMonitoring,
   ProgressBar,
   Dock,
@@ -50,14 +49,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       ref={mainContentRef}
       className={`monitoring-page ${className || ""}`}
     >
-      {/* <InteractiveGridPattern
-        width={40}
-        height={40}
-        squares={[50, 30]}
-        className="monitoring-page__grid"
-      /> */}
-
-      {/* Floating Dock */}
+      
       <Dock
         draggable
         dragConstraints={mainContentRef}
