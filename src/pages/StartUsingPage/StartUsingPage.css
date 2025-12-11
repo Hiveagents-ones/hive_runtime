@@ -1,0 +1,87 @@
+.page-container {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* 左侧区域样式 */
+.left-section {
+  width: 60%;
+  background-color: #f9e8d2;
+  padding: 2rem;
+  color: var(--color-text-start);
+  position: relative;
+}
+
+.logo {
+  font-size: 2.5rem;
+  font-weight: bold;
+  margin-bottom: 4rem;
+}
+
+.debug-text {
+  font-size: 1.875rem;
+  line-height: 1;
+  position: absolute;
+  top: 40%;
+  bottom: 4rem;
+  left: 2rem;
+}
+
+/* 右侧区域样式 */
+.right-section {
+  width: 40%;
+  /* background-color: #f5f5f5; */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+}
+
+.content-wrapper {
+  text-align: center;
+  margin-bottom: 8rem;
+}
+.start-image-page {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  margin-left: 40px;
+  transition: opacity 0.2s ease;
+}
+.start-image {
+  height: 68px;
+  width: auto;
+  object-fit: contain;
+}
+.content-wrapper h2 {
+  font-size: 1.5rem;
+  color: #333;
+  margin-bottom: 1rem;
+}
+
+.start-btn {
+  background-color: #0088ff;
+  color: white;
+  border: none;
+  width: 166px;
+  height: 41px;
+  padding: 0.5rem 1.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.footer {
+  position: absolute;
+  bottom: 2rem;
+  font-size: 0.8rem;
+  color: #999;
+}
+
+.footer span {
+  margin: 0 0.5rem;
+  border-bottom: 1px solid #c4c2c2ff;
+}

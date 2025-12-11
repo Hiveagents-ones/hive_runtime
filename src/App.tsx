@@ -14,8 +14,10 @@ import {
 import {
   HomePage,
   TeamBuildingPage,
+  LoginPage,
   MonitoringPage,
   OverviewHistory,
+  StartUsingPage,
 } from "./pages";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import type { PreviewFile } from "./components";
@@ -41,7 +43,9 @@ function AppContent() {
   const [api, contextHolder] = notification.useNotification();
 
   // Hide header on team building page (has its own navigation)
-  const hideHeader = location.pathname === "/team";
+  const hideHeader = location.pathname === "/team" || location.pathname === "/" || location.pathname === "/login";
+  const hideHeaderPage = location.pathname;
+
   // Hide header actions on monitoring page
   const isMonitoringPage = location.pathname === "/monitoring";
   // Header should fade out when headerHidden is true (from context)
@@ -82,6 +86,7 @@ function AppContent() {
     <div ref={appRef} className="app">
       {contextHolder}
       {!hideHeader && (
+        // {hideHeader && (
         <div
           className={`header-wrapper ${
             shouldFadeHeader ? "header-wrapper--hidden" : ""
@@ -101,7 +106,11 @@ function AppContent() {
                     height: "42px",
                     paddingLeft: "20px",
                   }}
-                  suffix={<SearchOutlined style={{ fontSize: "25px",color:"#d9d9d9" }} />}
+                  suffix={
+                    <SearchOutlined
+                      style={{ fontSize: "25px", color: "#d9d9d9" }}
+                    />
+                  }
                 ></Input>
                 {/* <button
                   className="demo-link-btn"
@@ -154,8 +163,11 @@ function AppContent() {
       )}
 
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        
+        <Route path="/" element={<StartUsingPage />} /> {/* 首页Ones */}
         <Route path="/team" element={<TeamBuildingPage />} />
+        <Route path="/homePage" element={<HomePage />} />
+        <Route path="/login" element={<LoginPage />} />{/* 登录页 */}
         <Route path="/monitoring" element={<MonitoringPage />} />
         <Route path="/overviewHistory" element={<OverviewHistory />} />
       </Routes>

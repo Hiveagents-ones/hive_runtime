@@ -52,12 +52,10 @@ export function TeamBuildingPage({ className }: TeamBuildingPageProps) {
         <StartProject
           messages={messages}
           requirements={requirements}
-          handleConfirmRequirements={handleBackToRecommendation}
           ProgressBarFun={handleStartProject}
         />
       ) : (
         <StartProjectNot
-          handleConfirmRequirements={handleBackToRequirements}
           handleConfirmMenu={handleConfirmRecommendation}
         />
       )}
