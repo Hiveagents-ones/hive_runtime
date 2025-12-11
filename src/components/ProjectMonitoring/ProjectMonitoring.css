@@ -118,7 +118,7 @@
     transform: translateY(-50%);
   }
   50% {
-    transform: translateY(-53%);
+    transform: translateY(-55%);
   }
 }
 
@@ -347,7 +347,7 @@
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-3px);
+    transform: translateY(-10px);
   }
 }
 
