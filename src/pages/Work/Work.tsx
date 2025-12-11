@@ -18,6 +18,50 @@ type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
 const { DirectoryTree } = Tree;
 
+// 自定义树节点渲染
+const renderTreeNodes = (data: any[]) => {
+  return data.map((item) => {
+    const nodeProps = {
+      ...item,
+      title: (
+        <div className={styles.treeNode}>
+          <span className={styles.treeNodeContent}>
+            {/* 原有的图标和标题容器，确保不换行 */}
+            <span className={styles.treeNodeIconTitle}>
+              {item.icon && (
+                <span className={styles.treeNodeIcon}>{item.icon}</span>
+              )}
+              <span className={styles.treeNodeTitle}>{item.title}</span>
+            </span>
+            {/* 下载按钮容器，默认隐藏 */}
+            <span className={styles.treeNodeActions}>
+              <Button
+                type="text"
+                size="small"
+                icon={<DownloadOutlined />}
+                className={styles.downloadBtn}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  console.log("下载文件:", item.title);
+                }}
+              />
+            </span>
+          </span>
+        </div>
+      ),
+    };
+
+    if (item.children) {
+      nodeProps.children = renderTreeNodes(item.children);
+    }
+
+    return nodeProps;
+  });
+};
+
+// 处理treeData，添加自定义渲染
+const customTreeData = renderTreeNodes(treeData);
+
 const Work = () => {
   const [searchText, setSearchText] = useState("");
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
@@ -101,7 +145,7 @@ const Work = () => {
                   defaultExpandAll
                   onSelect={onSelect}
                   onExpand={onExpand}
-                  treeData={treeData}
+                  treeData={customTreeData}
                   className={styles.customTree}
                 />
               </div>
