@@ -1,9 +1,15 @@
+import { useState } from "react";
 import { Card, Row, Col, Progress, Typography, Tag, Space } from "antd";
 import { RightOutlined } from "@ant-design/icons";
 import { Avatar } from "../Avatar";
 import "./ProjectMonitoring.css";
 const { Text } = Typography;
 import { cn } from "@/lib/utils";
+import projectIcon from "../../assets/project-right-icon.png";
+import folderPart1 from "../../assets/folder-part1.png";
+import folderPart2 from "../../assets/folder-part2.png";
+import file from "../../assets/file.png";
+import { use } from "react";
 // 定义任务项类型
 interface TaskItem {
   type: "Complete" | "Error" | "Working" | "Await";
@@ -125,6 +131,34 @@ export interface ProjectMonitoringProps {
 }
 // 项目监控页面组件
 export function ProjectMonitoring({}: ProjectMonitoringProps) {
+  const [isFolderHovered, setIsFolderHovered] = useState(false);
+  const [isFolderClicked, setIsFolderClicked] = useState(false);
+  const [isRightHovered, setIsRightHovered] = useState(false);
+
+  const handleRightMouseEnter = () => {
+    setIsRightHovered(true);
+  };
+
+  const handleRightMouseLeave = () => {
+    setIsRightHovered(false);
+  };
+
+  const handleRightClick = () => {
+    // 这里可以添加其他点击逻辑，比如跳转页面等
+    console.log("右侧图标被点击");
+  };
+
+  const handleFolderClick = () => {
+    console.log("左侧图标被点击");
+  };
+
+  const handleMouseEnter = () => {
+    setIsFolderHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsFolderHovered(false);
+  };
   const getTaskTag = (type: TaskItem["type"]) => {
     switch (type) {
       case "Complete":
@@ -142,6 +176,51 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
 
   return (
     <div className={cn("project-linear")}>
+      {/* 右侧固定部分 */}
+      <div
+        className={cn(
+          "progject-right-fixed-body",
+          isRightHovered ? "right-hovered" : ""
+        )}
+        onMouseEnter={handleRightMouseEnter}
+        onMouseLeave={handleRightMouseLeave}
+        onClick={handleRightClick}
+      >
+        <div className={cn("project-right-icon")}>
+          <img src={projectIcon} className={cn("project-icon-img")} />
+        </div>
+      </div>
+      {/* 左侧固定部分 */}
+      {/* <div
+        className={cn("progect-left-fixed-body")}
+        onMouseEnter={() => setIsShowFolder(true)}
+        onMouseLeave={() => setIsShowFolder(false)}
+      >
+        <div className={cn("project-left-arrow")}>
+          <div className={cn("project-left-part1")}></div>
+          <div className={cn("project-left-part2")}></div>
+        </div>
+      </div> */}
+      {/* 文件夹部分 */}
+      <div
+        className={cn(
+          "project-folder-body",
+          isFolderHovered ? "folder-hovered" : "",
+          isFolderClicked ? "folder-clicked" : ""
+        )}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        onClick={handleFolderClick}
+      >
+        <div className={cn("project-folder-detail")}>
+          <img src={folderPart2} className={cn("folder-bottom-img")} />
+          <img src={file} className={cn("folder-file-img")} />
+          <img src={file} className={cn("folder-file-img")} />
+          <img src={file} className={cn("folder-file-img")} />
+          <img src={folderPart1} className={cn("folder-top-img")} />
+        </div>
+      </div>
+
       {/* 顶部统计卡片 */}
       <Card className={cn("project-linear-Card")}>
         <Row
@@ -210,23 +289,30 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
                 {task.start}
                 <RightOutlined />
               </div>
-              <div className={cn("project-linear-Space")} >
+              <div className={cn("project-linear-Space")}>
                 <div style={{ marginTop: "8px", fontSize: "14px" }}>
                   <Space align="center">
                     <span style={{ height: "40px", width: "40px" }}>
                       <Avatar src={task?.avatar} alt={task?.avatar} />
                     </span>
-                    <Text className={cn("project-linear-task")}>{task.title}</Text>|<Text className={cn("project-linear-task")}>{task.agen}</Text>
+                    <Text className={cn("project-linear-task")}>
+                      {task.title}
+                    </Text>
+                    |
+                    <Text className={cn("project-linear-task")}>
+                      {task.agen}
+                    </Text>
                   </Space>
                 </div>
                 <div style={{ marginTop: "8px", fontSize: "14px" }}>
-                  <Text  className={cn("project-linear-task")}>{task.time}</Text>
+                  <Text className={cn("project-linear-task")}>{task.time}</Text>
                 </div>
                 <div style={{ marginTop: "4px", fontSize: "14px" }}>
                   <Text className={cn("project-linear-task")}>{task.cost}</Text>
                 </div>
                 <div className={cn("project-linear-div")}>
-                  <Text  className={cn("project-linear-task")}
+                  <Text
+                    className={cn("project-linear-task")}
                     style={{
                       fontSize: "14px",
                       marginTop: "4px",
