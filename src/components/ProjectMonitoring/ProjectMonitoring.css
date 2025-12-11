@@ -35,17 +35,17 @@
   padding: 15px 25px;
   cursor: pointer;
 }
-.project-linear-Space{
+.project-linear-Space {
   padding: 30px;
   color: var(--color-text-secondary);
 }
-.project-linear-task{
+.project-linear-task {
   color: var(--color-text-secondary);
 }
 .project-linear-Col {
   width: 340px;
   margin: 24px;
-  background: var( --color-bg-project);
+  background: var(--color-bg-project);
   color: var(--color-text-secondary);
   border-radius: 10px;
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
@@ -76,4 +76,296 @@
   height: 40px;
   border-radius: 50px;
   object-fit: cover;
+}
+
+/* 右侧固定部分样式 */
+.progject-right-fixed-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: fixed;
+  right: -40px; /* 初始位置：部分隐藏在屏幕外 */
+  top: 50%;
+  transform: translateY(-50%);
+  width: 76px;
+  height: 164px;
+  border-top-left-radius: 12px;
+  border-bottom-left-radius: 12px;
+  background: linear-gradient(180deg, #c7fffe 0%, #00a8a8 100%);
+  z-index: 9999;
+  cursor: pointer;
+  transition: right 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* 鼠标移入时的状态 */
+.progject-right-fixed-body.right-hovered {
+  right: 0; /* 完全显示 */
+}
+
+/* 添加悬停时的动画效果 */
+.progject-right-fixed-body.right-hovered {
+  animation: rightFloat 3s ease-in-out infinite;
+}
+
+.progject-right-fixed-body.right-hovered {
+  filter: drop-shadow(0 0 8px rgba(163, 240, 238, 0.6));
+}
+
+@keyframes rightFloat {
+  0%,
+  100% {
+    transform: translateY(-50%);
+  }
+  50% {
+    transform: translateY(-53%);
+  }
+}
+
+/* 图标样式 */
+.project-right-icon {
+  width: 37px;
+  height: 23px;
+  transition: transform 0.3s ease;
+}
+
+.project-icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: drop-shadow(1px 1px 2px rgba(0, 0, 0, 0.2));
+  transition: transform 0.3s ease, filter 0.3s ease;
+}
+
+/* 鼠标悬停时的图标效果 */
+.progject-right-fixed-body.right-hovered .project-icon-img {
+  transform: scale(1.1);
+  filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+.progject-right-fixed-body.right-hovered::before {
+  opacity: 0.8;
+}
+
+@keyframes borderGlow {
+  0%,
+  100% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 添加内部高光效果 */
+.progject-right-fixed-body::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  right: 2px;
+  height: 30%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.4) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  border-top-left-radius: 10px;
+  z-index: 1;
+}
+
+.progect-left-fixed-body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 60px;
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 200px;
+  height: 220px;
+  z-index: 9999;
+  cursor: pointer;
+}
+
+.project-left-arrow {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.project-left-part1 {
+  position: absolute;
+  left: -100px;
+  width: 150px;
+  height: 150px;
+  transform: translateX(0px) rotate(50deg);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px #a3f0ee;
+  z-index: 9;
+}
+
+.project-left-part2 {
+  position: absolute;
+  left: -200px;
+  bottom: 0;
+  width: 300px;
+  height: 300px;
+  transform: translateX(0px) rotate(50deg);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px #c3ffcb, inset 0 0 0 2px rgba(124, 252, 0, 0.6);
+  z-index: 1;
+}
+
+/* 文件夹样式 */
+/* 文件夹样式 - 初始状态 */
+.project-folder-body {
+  position: fixed;
+  left: -40px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 100px;
+  height: 120px;
+  z-index: 9999;
+  transition: left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  cursor: pointer;
+}
+
+/* 鼠标悬浮在左侧区域时的状态 */
+.project-folder-body.folder-hovered {
+  left: 0px !important;
+}
+
+.project-folder-detail {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.folder-bottom-img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 80px;
+  height: 79px;
+  z-index: 1;
+  transition: transform 0.3s ease;
+}
+
+/* 文件图片样式 - 初始状态（叠放） */
+.folder-file-img {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  width: 90px;
+  height: 110px;
+  transform-origin: bottom left;
+  z-index: 2;
+  opacity: 1;
+  filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.15));
+  border-radius: 2px;
+  transform: translateX(0) rotate(0deg) !important; /* 初始叠放状态 */
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 鼠标悬浮时的展开效果 */
+.project-folder-body.folder-hovered .folder-file-img:nth-child(2) {
+  transform: translateX(4px) rotate(8deg) !important;
+  transition-delay: 0.1s;
+}
+
+.project-folder-body.folder-hovered .folder-file-img:nth-child(3) {
+  transform: translateX(1px) rotate(3deg) !important;
+  transition-delay: 0.15s;
+}
+
+.project-folder-body.folder-hovered .folder-file-img:nth-child(4) {
+  transform: translateX(0) rotate(-2deg) !important;
+  transition-delay: 0.2s;
+}
+
+/* 点击后的展开状态（保持展开） */
+.project-folder-body.folder-clicked .folder-file-img:nth-child(2) {
+  transform: translateX(4px) rotate(8deg) !important;
+}
+
+.project-folder-body.folder-clicked .folder-file-img:nth-child(3) {
+  transform: translateX(1px) rotate(3deg) !important;
+}
+
+.project-folder-body.folder-clicked .folder-file-img:nth-child(4) {
+  transform: translateX(0) rotate(-2deg) !important;
+}
+
+@keyframes fastFileSpread1 {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  100% {
+    transform: translateX(4px) rotate(8deg);
+  }
+}
+
+@keyframes fastFileSpread2 {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  100% {
+    transform: translateX(1px) rotate(3deg);
+  }
+}
+
+@keyframes fastFileSpread3 {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  100% {
+    transform: translateX(0) rotate(-2deg);
+  }
+}
+
+.folder-top-img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 60px;
+  height: 80px;
+  z-index: 5;
+  transition: transform 0.3s ease;
+}
+
+/* 文件夹文件夹轻微浮动效果 */
+.project-folder-body.folder-hovered .project-folder-detail {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* 添加悬停时的放大效果 */
+.project-folder-body:hover .folder-top-img {
+  transform: translateY(-2px);
+}
+
+.project-folder-body:hover .folder-bottom-img {
+  transform: translateY(-1px);
+}
+
+/* 添加一个微妙的发光效果表示可交互 */
+.project-folder-body {
+  filter: drop-shadow(0 0 0 rgba(163, 240, 238, 0));
+  transition: filter 0.3s ease, left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.project-folder-body.folder-hovered {
+  filter: drop-shadow(0 0 8px rgba(163, 240, 238, 0.6));
 }
