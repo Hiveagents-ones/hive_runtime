@@ -83,6 +83,12 @@
   --v-content-color: #b7b5b5;
   --v-agent-color: #b6c1fa;
 
+  /*  文件相关颜色 */
+  --v-pdf-color: #d92d20;
+  --v-csv-color: #2e9454;
+  --v-pptx-color: #e62e06;
+  --v-jpg-color: #7f56d9;
+
   /* 边框相关变量 */
   --v-border-color: #d1d1d6;
   --v-border: 1px solid var(--v-border-color);
