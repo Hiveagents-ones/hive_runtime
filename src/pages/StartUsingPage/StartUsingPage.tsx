@@ -1,5 +1,5 @@
 import { Button } from "antd";
-import { useState, useCallback } from "react";
+import { useState, useCallback,useEffect } from "react";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -9,7 +9,8 @@ import "./StartUsingPage.css"; // 样式文件
 /**
  * StartUsingPage - 首页
  */
-export interface StartUsingPageProps {}
+export interface StartUsingPageProps {
+}
 export function StartUsingPage({}: StartUsingPageProps) {
 
   const navigate = useNavigate();
@@ -21,6 +22,21 @@ export function StartUsingPage({}: StartUsingPageProps) {
     messages?: Message[];
     requirements?: Requirement[];
   };
+    useEffect(() => {
+      const updateTheme = () => {
+        setIsDark(document.documentElement.classList.contains('theme-dark'));
+      };
+  
+      updateTheme();
+  
+      const observer = new MutationObserver(updateTheme);
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+  
+      return () => observer.disconnect();
+    }, []);
   const handleLogin = useCallback(() => {
     navigate("/login", {
       state: { messages, requirements },
@@ -28,7 +44,9 @@ export function StartUsingPage({}: StartUsingPageProps) {
   }, [navigate, messages, requirements]);
 
   return (
-    <div className="page-container">
+    <div className="page-container" >
+    {/* // <div className={`header header--${theme} ${hidden ? 'header--hidden' : ''} ${className}`} > */}
+      
       {/* 左侧区域 */}
       <div className="left-section">
         <div className="logo">ONCS</div>
@@ -41,7 +59,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       {/* 右侧区域 */}
       <div className="right-section">
         <div className="content-wrapper">
-          <h2 style={{ fontWeight: "bold", fontSize: "30px" }}>开始使用</h2>
+          <h2 style={{ fontWeight: "bold", fontSize: "30px",color: "var(--color-text-heading)" }}>开始使用</h2>
           <Button
             type="primary"
             className="start-btn"

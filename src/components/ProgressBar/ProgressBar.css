@@ -2,6 +2,7 @@
   width: 100%;
   height: 100vh;
   background: linear-gradient(135deg, #f8b5ff, #a5f3fc);
+  /* background: linear-gradient(135deg, var(--color-brand-accent-lighter),var(--color-brand-primary-dark), var(--color-brand-accent-lighter)); */
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -38,7 +39,9 @@
   height: 85%;
   border-radius: 50%;
   background: inherit;
+  /* background-image: linear-gradient(135deg, var(--color-brand-accent-lighter),var(--color-brand-primary-dark), var(--color-brand-accent-lighter)); */
   background-image: linear-gradient(135deg, #f8b5ff, #a5f3fc);
+  
 }
 
 .progress-text {
