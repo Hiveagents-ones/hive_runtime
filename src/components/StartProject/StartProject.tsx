@@ -9,6 +9,7 @@ import { Space, Table, Typography, Popover, Button } from "antd";
 import { PDFViewer } from "../../components";
 import type { TableColumnsType } from "antd";
 import { Avatar } from "../Avatar";
+import { useNavigate, useLocation } from "react-router-dom";
 import "./StartProject.css";
 const { Text } = Typography;
 
@@ -43,7 +44,6 @@ export interface StartProjectProps {
   messages: Message[];
   requirements: Requirement[];
   className?: string;
-  handleConfirmRequirements: (params: string) => void;
   ProgressBarFun: () => void;
 }
 
@@ -51,16 +51,22 @@ export interface StartProjectProps {
  * StartProject - 团队组建页面
  */
 export function StartProject({
-  messages,
-  requirements,
+  // messages,
+  // requirements,
   className: _className,
-  handleConfirmRequirements,
   ProgressBarFun,
 }: StartProjectProps) {
   const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(
     new Set()
   );
   const initialParentData: DataType[] = []; //一级表格的数据
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const { messages = [], requirements = [] } = (location.state || {}) as {
+    messages?: Message[];
+    requirements?: Requirement[];
+  };
   const p = [
     {
       key: 1,
@@ -132,15 +138,16 @@ export function StartProject({
           >
            Learn more  →
           </p> */}
-            <PDFViewer 
-            />
+            <PDFViewer />
           </div>
         </div>
       </div>
     );
   };
   const menuFun = () => {
-    handleConfirmRequirements("1");
+    navigate("/homePage", {
+      state: { messages, requirements },
+    });
   };
   const onExpandun = (record: any, e: any, onExpand: any) => {
     // setPprentData(record)

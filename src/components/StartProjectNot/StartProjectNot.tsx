@@ -1,28 +1,31 @@
 import { useEffect } from "react";
 import { ArrowLeftOutlined, ArrowRightOutlined } from "@ant-design/icons";
 import { Button } from "antd";
+import { useNavigate, useLocation } from "react-router-dom";
+import type { Message, Requirement } from "../../components";
 import "./StartProjectNot.css";
 
-export interface Message {
-  id: string;
-  type: "user" | "assistant";
-  content: string;
-}
+
 export interface StartProjectNotProps {
   className?: string;
-  handleConfirmRequirements: (params: string) => void;
   handleConfirmMenu: () => void;
 }
 
 /**
  * StartProjectNot - 团队组建页面
  */
-export function StartProjectNot({
-  handleConfirmRequirements,
-  handleConfirmMenu,
-}: StartProjectNotProps) {
+export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const { messages = [], requirements = [] } = (location.state || {}) as {
+    messages?: Message[];
+    requirements?: Requirement[];
+  };
   const menuFun = () => {
-    handleConfirmRequirements("1");
+    navigate("/homePage", {
+      state: { messages, requirements },
+    });
   };
   const menuFunNot = () => {
     handleConfirmMenu();

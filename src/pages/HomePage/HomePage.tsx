@@ -8,11 +8,11 @@ import {
   RainbowButton,
   RequirementsLayout,
 } from "../../components";
+import { Button } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
 import "./HomePage.css";
 
-// TODO: Replace with actual API call
 const MOCK_MESSAGES: Message[] = [
   {
     id: "1",
@@ -189,16 +189,12 @@ export function HomePage({ className }: HomePageProps) {
     setMessages((prev) => [...prev, userMessage]);
     setInputValue("");
 
-    // After fade-out animation, show requirements layout
     setTimeout(() => {
       setShowRequirements(true);
 
-      // TODO: Call API to get formatted requirements
-      // Simulating API response with mock data
       setMessages(MOCK_MESSAGES);
       setRequirements(MOCK_REQUIREMENTS);
 
-      // Add assistant response
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: "assistant",
@@ -220,14 +216,18 @@ export function HomePage({ className }: HomePageProps) {
   );
 
   const handleConfirmRequirements = useCallback(() => {
-    // Navigate to team building page with requirements data
     navigate("/team", {
       state: { messages, requirements },
     });
   }, [navigate, messages, requirements]);
 
   return (
-    <main ref={mainContentRef} className={`home-page ${showRequirements ? 'home-page--full-height' : ''} ${className || ""}`}>
+    <main
+      ref={mainContentRef}
+      className={`home-page ${
+        showRequirements ? "home-page--full-height" : ""
+      } ${className || ""}`}
+    >
       <InteractiveGridPattern
         width={40}
         height={40}
@@ -238,23 +238,35 @@ export function HomePage({ className }: HomePageProps) {
       {/* Welcome Message */}
       {!showRequirements && (
         <div
-          className={`welcome-message ${isWelcomeFading ? "welcome-message--fading" : ""}`}
+          className={`welcome-message ${
+            isWelcomeFading ? "welcome-message--fading" : ""
+          }`}
         >
           <h1 className="welcome-message__greeting">你好，meiko</h1>
-          <p className="welcome-message__subtitle">今天需要我帮你做点什么吗？</p>
+          <p className="welcome-message__subtitle">
+            今天需要我帮你做点什么吗？
+          </p>
         </div>
       )}
 
       {/* Requirements Layout - 等header渐隐后再渐现 */}
       {showRequirements && (
-        <div className={`requirements-container ${requirementsVisible ? 'requirements-container--visible' : ''}`}>
+        <div
+          className={`requirements-container ${
+            requirementsVisible ? "requirements-container--visible" : ""
+          }`}
+        >
           <RequirementsLayout messages={messages} requirements={requirements} />
         </div>
       )}
 
       {/* Confirm Button - appears above input when requirements are shown */}
       {showRequirements && (
-        <div className={`confirm-button-container ${requirementsVisible ? 'confirm-button-container--visible' : ''}`}>
+        <div
+          className={`confirm-button-container ${
+            requirementsVisible ? "confirm-button-container--visible" : ""
+          }`}
+        >
           <InteractiveHoverButton onClick={handleConfirmRequirements}>
             需求确认
           </InteractiveHoverButton>
@@ -263,6 +275,15 @@ export function HomePage({ className }: HomePageProps) {
 
       {/* Input Area */}
       <div className="input-container">
+        {!showRequirements && (
+          <div style={{ margin: "15px 60px" }}>
+            <Button className="HomePage-button">上传文档</Button>
+            <Button className="HomePage-button">读取记忆</Button>
+            <Button className="HomePage-button">社区论坛</Button>
+            <Button className="HomePage-button">无数据来源</Button>
+          </div>
+        )}
+
         <MagicCard
           className="input-card"
           gradientSize={300}
