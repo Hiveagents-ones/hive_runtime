@@ -72,7 +72,14 @@
 .dock-avatar {
   cursor: pointer;
 }
-
+.app-search {
+  width: 261px;
+  border-radius: 50px;
+  height: 42px;
+  padding-left: 20px;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-input);
+}
 :root {
   /* 主题色 */
   --v-main-color: #14c9c9;
