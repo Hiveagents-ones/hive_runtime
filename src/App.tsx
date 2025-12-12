@@ -100,18 +100,13 @@ function AppContent() {
                 <Input
                   placeholder="Search for sth"
                   allowClear
-                  style={{
-                    width: "261px",
-                    borderRadius: "50px",
-                    height: "42px",
-                    paddingLeft: "20px",
-                  }}
+                  className="app-search"
                   suffix={
                     <SearchOutlined
                       style={{ fontSize: "25px", color: "#d9d9d9" }}
                     />
                   }
-                ></Input>
+                />
                 {/* <button
                   className="demo-link-btn"
                   onClick={() => setShowFilePreview(true)}

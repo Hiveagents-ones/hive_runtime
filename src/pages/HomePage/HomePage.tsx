@@ -8,11 +8,21 @@ import {
   RainbowButton,
   RequirementsLayout,
 } from "../../components";
-import { Button } from "antd";
+import { Button, Upload, Image } from "antd";
+import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
-import "./HomePage.css";
 
+type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
+const getBase64 = (file: FileType): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = (error) => reject(error);
+  });
+
+import "./HomePage.css";
 const MOCK_MESSAGES: Message[] = [
   {
     id: "1",
@@ -153,6 +163,9 @@ export function HomePage({ className }: HomePageProps) {
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const mainContentRef = useRef<HTMLElement>(null);
 
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewImage, setPreviewImage] = useState("");
+  const [fileList, setFileList] = useState<UploadFile[]>([]);
   // 当显示需求时，先隐藏header，等渐隐完成后再显示需求内容
   useEffect(() => {
     if (showRequirements) {
@@ -169,6 +182,17 @@ export function HomePage({ className }: HomePageProps) {
     }
   }, [showRequirements, setHeaderHidden]);
 
+  const handlePreview = async (file: UploadFile) => {
+    if (!file.url && !file.preview) {
+      file.preview = await getBase64(file.originFileObj as FileType);
+    }
+
+    setPreviewImage(file.url || (file.preview as string));
+    setPreviewOpen(true);
+  };
+
+  const handleChange: UploadProps["onChange"] = ({ fileList: newFileList }) =>
+    setFileList(newFileList);
   // 组件卸载时恢复header
   useEffect(() => {
     return () => setHeaderHidden(false);
@@ -284,6 +308,17 @@ export function HomePage({ className }: HomePageProps) {
           </div>
         )}
 
+        {previewImage && (
+          <Image
+            wrapperStyle={{ display: "none" }}
+            preview={{
+              visible: previewOpen,
+              onVisibleChange: (visible) => setPreviewOpen(visible),
+              afterOpenChange: (visible) => !visible && setPreviewImage(""),
+            }}
+            src={previewImage}
+          />
+        )}
         <MagicCard
           className="input-card"
           gradientSize={300}
@@ -302,9 +337,20 @@ export function HomePage({ className }: HomePageProps) {
               onKeyDown={handleKeyDown}
             />
             <div className="input-card__actions">
-              <button className="input-card__add-btn">
-                <Plus size={20} />
-              </button>
+              <Upload
+                // action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
+                listType="picture"
+                fileList={fileList}
+                onPreview={handlePreview}
+                onChange={handleChange}
+                style={{ border: "none" }}
+              >
+                <div>
+                  <button className="input-card__add-btn">
+                    <Plus size={20} />
+                  </button>
+                </div>
+              </Upload>
               <div className="input-card__dots">
                 <span className="dot" />
                 <span className="dot" />
