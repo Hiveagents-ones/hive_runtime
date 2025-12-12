@@ -6,7 +6,7 @@ import {
 } from "@ant-design/icons";
 import { Avatar as AvataAnt, Progress } from "antd";
 import { DndContext } from "@dnd-kit/core";
-import type { WorkerPopupProps } from "@/type/work";
+import type { WorkPreviewProps, WorkerPopupProps } from "@/type/work";
 import { tabData } from "../../data/MockWork";
 import styles from "./Work.module.css";
 import Poke from "@/components/PokeBall/Poke";
@@ -199,7 +199,7 @@ const onChange = (key: string) => {
   console.log(key);
 };
 
-const WorkPreview = () => {
+const WorkPreview: React.FC<WorkPreviewProps> = ({ onClosePage }) => {
   const appRef = useRef<HTMLDivElement>(null);
   const [activeKey, setActiveKey] = useState("1");
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
@@ -278,13 +278,19 @@ const WorkPreview = () => {
     console.log("确认需求按钮被点击");
   };
 
+  const handlePageClose = () => {
+    if (onClosePage) {
+      onClosePage();
+    }
+  };
+
   return (
     <DndContext>
       <div className={styles.workPreviewContainer} ref={appRef}>
         {/* sidebar */}
         <div className={styles.leftBody}>
           <Poke onClick={handleTogglePokeChat} />
-          <div className={styles.previewSidebar}>
+          <div className={styles.previewSidebar} onClick={handlePageClose}>
             <DoubleRightOutlined />
           </div>
         </div>
