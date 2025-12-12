@@ -238,6 +238,10 @@
   left: 0px !important;
 }
 
+.project-folder-body.folder-clicked {
+  left: -40px !important;
+}
+
 .project-folder-detail {
   position: relative;
   width: 100%;
@@ -368,4 +372,10 @@
 
 .project-folder-body.folder-hovered {
   filter: drop-shadow(0 0 8px rgba(163, 240, 238, 0.6));
+}
+
+.ant-drawer-content-wrapper {
+  width: 100vw !important;
+  height: 100vh !important;
+  overflow: hidden !important;
 }

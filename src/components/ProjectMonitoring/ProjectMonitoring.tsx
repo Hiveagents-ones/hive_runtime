@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Card, Row, Col, Progress, Typography, Tag, Space } from "antd";
+import { Card, Row, Col, Progress, Typography, Tag, Space, Drawer } from "antd";
 import { RightOutlined } from "@ant-design/icons";
 import { Avatar } from "../Avatar";
 import "./ProjectMonitoring.css";
@@ -9,7 +9,8 @@ import projectIcon from "../../assets/project-right-icon.png";
 import folderPart1 from "../../assets/folder-part1.png";
 import folderPart2 from "../../assets/folder-part2.png";
 import file from "../../assets/file.png";
-import { use } from "react";
+import Work from "@/pages/Work/Work";
+import WorkPreview from "@/pages/Work/WorkPreview";
 // 定义任务项类型
 interface TaskItem {
   type: "Complete" | "Error" | "Working" | "Await";
@@ -131,9 +132,11 @@ export interface ProjectMonitoringProps {
 }
 // 项目监控页面组件
 export function ProjectMonitoring({}: ProjectMonitoringProps) {
-  const [isFolderHovered, setIsFolderHovered] = useState(false);
-  const [isFolderClicked, setIsFolderClicked] = useState(false);
-  const [isRightHovered, setIsRightHovered] = useState(false);
+  const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
+  const [isFolderClicked, setIsFolderClicked] = useState<boolean>(false);
+  const [isRightHovered, setIsRightHovered] = useState<boolean>(false);
+  const [isWorkOpen, setIsWorkOpen] = useState<boolean>(false);
+  const [isWorkPreviewOpen, setIsWorkPreviewOpen] = useState<boolean>(false);
 
   const handleRightMouseEnter = () => {
     setIsRightHovered(true);
@@ -146,9 +149,11 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
   const handleRightClick = () => {
     // 这里可以添加其他点击逻辑，比如跳转页面等
     console.log("右侧图标被点击");
+    handleOpenWork();
   };
 
   const handleFolderClick = () => {
+    setIsWorkPreviewOpen(true);
     console.log("左侧图标被点击");
   };
 
@@ -158,6 +163,26 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
 
   const handleMouseLeave = () => {
     setIsFolderHovered(false);
+  };
+
+  // 关闭Work
+  const handleCloseWork = () => {
+    setIsWorkOpen(false);
+    handleRightMouseLeave();
+  };
+
+  // 打开 Work
+  const handleOpenWork = () => {
+    console.log("true");
+
+    setIsWorkOpen(true);
+  };
+
+  // 关闭WorkPreview
+  const handleCloseWorkPreview = () => {
+    setIsWorkPreviewOpen(false);
+    setIsFolderClicked(false);
+    handleMouseLeave();
   };
   const getTaskTag = (type: TaskItem["type"]) => {
     switch (type) {
@@ -177,19 +202,22 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
   return (
     <div className={cn("project-linear")}>
       {/* 右侧固定部分 */}
-      <div
-        className={cn(
-          "progject-right-fixed-body",
-          isRightHovered ? "right-hovered" : ""
-        )}
-        onMouseEnter={handleRightMouseEnter}
-        onMouseLeave={handleRightMouseLeave}
-        onClick={handleRightClick}
-      >
-        <div className={cn("project-right-icon")}>
-          <img src={projectIcon} className={cn("project-icon-img")} />
+      {!isWorkOpen && !isWorkPreviewOpen && (
+        <div
+          className={cn(
+            "progject-right-fixed-body",
+            isRightHovered ? "right-hovered" : ""
+          )}
+          onMouseEnter={handleRightMouseEnter}
+          onMouseLeave={handleRightMouseLeave}
+          onClick={handleRightClick}
+        >
+          <div className={cn("project-right-icon")}>
+            <img src={projectIcon} className={cn("project-icon-img")} />
+          </div>
         </div>
-      </div>
+      )}
+
       {/* 左侧固定部分 */}
       {/* <div
         className={cn("progect-left-fixed-body")}
@@ -202,24 +230,26 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
         </div>
       </div> */}
       {/* 文件夹部分 */}
-      <div
-        className={cn(
-          "project-folder-body",
-          isFolderHovered ? "folder-hovered" : "",
-          isFolderClicked ? "folder-clicked" : ""
-        )}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        onClick={handleFolderClick}
-      >
-        <div className={cn("project-folder-detail")}>
-          <img src={folderPart2} className={cn("folder-bottom-img")} />
-          <img src={file} className={cn("folder-file-img")} />
-          <img src={file} className={cn("folder-file-img")} />
-          <img src={file} className={cn("folder-file-img")} />
-          <img src={folderPart1} className={cn("folder-top-img")} />
+      {!isWorkOpen && !isWorkPreviewOpen && (
+        <div
+          className={cn(
+            "project-folder-body",
+            isFolderHovered ? "folder-hovered" : "",
+            isFolderClicked ? "folder-clicked" : ""
+          )}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          onClick={handleFolderClick}
+        >
+          <div className={cn("project-folder-detail")}>
+            <img src={folderPart2} className={cn("folder-bottom-img")} />
+            <img src={file} className={cn("folder-file-img")} />
+            <img src={file} className={cn("folder-file-img")} />
+            <img src={file} className={cn("folder-file-img")} />
+            <img src={folderPart1} className={cn("folder-top-img")} />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 顶部统计卡片 */}
       <Card className={cn("project-linear-Card")}>
@@ -284,6 +314,7 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
                     : "project-linear-progress-await"
                 )}
                 // onClick={() => onReplaceRow(record)}
+                onClick={handleOpenWork}
               >
                 {/* {getTaskTag(task.type)} */}
                 {task.start}
@@ -334,6 +365,18 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
           </Col>
         ))}
       </Row>
+      {/* 工作页面 右侧滑出 */}
+      <Drawer open={isWorkOpen} onClose={handleCloseWork}>
+        <Work />
+      </Drawer>
+      {/* 工作预览页面 右侧滑出 */}
+      <Drawer
+        open={isWorkPreviewOpen}
+        onClose={handleCloseWorkPreview}
+        placement="left"
+      >
+        <WorkPreview />
+      </Drawer>
     </div>
   );
 }
