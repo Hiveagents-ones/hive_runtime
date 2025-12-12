@@ -1,8 +1,13 @@
+export interface WorkProps {
+  onClosePage: () => void;
+}
+
 export interface DocItemProps {
   id: number;
   name: string;
   introduction: string;
   imgSrc: string;
+  checked: boolean;
 }
 
 /*
@@ -10,6 +15,9 @@ export interface DocItemProps {
   WorkPreview 预览页面
 ---------------------------------
 */
+export interface WorkPreviewProps {
+  onClosePage: () => void;
+}
 
 export interface TabItemProps {
   id: number;

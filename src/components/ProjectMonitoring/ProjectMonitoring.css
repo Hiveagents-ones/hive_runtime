@@ -374,8 +374,13 @@
   filter: drop-shadow(0 0 8px rgba(163, 240, 238, 0.6));
 }
 
-.ant-drawer-content-wrapper {
+.project-drawer-custom .ant-drawer-content-wrapper {
   width: 100vw !important;
   height: 100vh !important;
+  overflow: hidden !important;
+}
+
+.project-drawer-custom .ant-drawer-body {
+  padding: 0 !important;
   overflow: hidden !important;
 }

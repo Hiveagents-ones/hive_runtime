@@ -366,16 +366,23 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
         ))}
       </Row>
       {/* 工作页面 右侧滑出 */}
-      <Drawer open={isWorkOpen} onClose={handleCloseWork}>
-        <Work />
+      <Drawer
+        rootClassName={cn("project-drawer-custom")}
+        open={isWorkOpen}
+        closable={false}
+        onClose={handleCloseWork}
+      >
+        <Work onClosePage={handleCloseWork} />
       </Drawer>
       {/* 工作预览页面 右侧滑出 */}
       <Drawer
         open={isWorkPreviewOpen}
         onClose={handleCloseWorkPreview}
         placement="left"
+        closable={false}
+        rootClassName={cn("project-drawer-custom")}
       >
-        <WorkPreview />
+        <WorkPreview onClosePage={handleCloseWorkPreview} />
       </Drawer>
     </div>
   );

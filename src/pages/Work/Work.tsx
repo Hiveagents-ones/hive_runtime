@@ -1,5 +1,5 @@
 // Work.tsx
-import { useState } from "react";
+import { use, useEffect, useState } from "react";
 import { Input, Button, Tree, Checkbox, Image } from "antd";
 import {
   SearchOutlined,
@@ -7,9 +7,11 @@ import {
   EyeOutlined,
   DoubleLeftOutlined,
 } from "@ant-design/icons";
-import type { GetProps, CheckboxProps } from "antd";
+import type { GetProps } from "antd";
 import { DndContext } from "@dnd-kit/core";
 import styles from "./Work.module.css";
+import type { CheckboxChangeEvent } from "antd/es/checkbox";
+import type { WorkProps, DocItemProps } from "@/type/work";
 import { treeData, docItemList } from "../../data/MockWork";
 import Poke from "@/components/PokeBall/Poke";
 import PokeChat from "@/components/PokeChat/PokeChat";
@@ -62,25 +64,44 @@ const renderTreeNodes = (data: any[]) => {
 // 处理treeData，添加自定义渲染
 const customTreeData = renderTreeNodes(treeData);
 
-const Work = () => {
+const Work: React.FC<WorkProps> = ({ onClosePage }) => {
   const [searchText, setSearchText] = useState("");
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
   const [pokeChatKey, setPokeChatKey] = useState(0);
+  const [docAllDownload, setDocAllDownload] = useState<boolean>(false);
+  const [docItems, setDocItems] = useState<DocItemProps[]>(docItemList);
 
   const onSearch = (value: string) => {
     console.log("搜索内容:", value);
   };
 
-  const onSelect: DirectoryTreeProps["onSelect"] = (keys, info) => {
-    console.log("Trigger Select", keys, info);
-  };
-
   const onExpand: DirectoryTreeProps["onExpand"] = (keys, info) => {
     console.log("Trigger Expand", keys, info);
   };
-  const onChange: CheckboxProps["onChange"] = (e) => {
-    console.log(`checked = ${e.target.checked}`);
+
+  const onSelectAllDoc = (e: CheckboxChangeEvent) => {
+    const checked = e.target.checked;
+    setDocAllDownload(checked);
+    setDocItems((prevItems) => prevItems.map((item) => ({ ...item, checked })));
   };
+  const onSelectDocItem = (itemId: number) => {
+    return (e: CheckboxChangeEvent) => {
+      const checked = e.target.checked;
+      console.log("checked value:", checked);
+
+      setDocItems((prevItems) =>
+        prevItems.map((item) =>
+          item.id === itemId ? { ...item, checked: checked } : item
+        )
+      );
+    };
+  };
+
+  useEffect(() => {
+    // 监听docItems变化，并更新docAllDownload状态
+    const allChecked = docItems.every((item) => item.checked);
+    setDocAllDownload(allChecked);
+  }, [docItems]);
 
   const handleTogglePokeChat = () => {
     if (!pokeChatVisible) {
@@ -103,6 +124,13 @@ const Work = () => {
   const handleConfirmClick = () => {
     console.log("确认需求按钮被点击");
   };
+
+  const handleClose = () => {
+    if (onClosePage) {
+      onClosePage();
+    }
+  };
+
   return (
     <DndContext>
       <Poke onClick={handleTogglePokeChat} />
@@ -110,7 +138,7 @@ const Work = () => {
       <div className={styles.workContainer}>
         <div className={styles.workBody}>
           {/* sidebar */}
-          <div className={styles.sidebar}>
+          <div className={styles.sidebar} onClick={handleClose}>
             <DoubleLeftOutlined />
           </div>
           {/* search */}
@@ -143,7 +171,7 @@ const Work = () => {
                 <DirectoryTree
                   multiple
                   defaultExpandAll
-                  onSelect={onSelect}
+                  selectable={false}
                   onExpand={onExpand}
                   treeData={customTreeData}
                   className={styles.customTree}
@@ -155,7 +183,8 @@ const Work = () => {
               <div className={styles.docHeader}>
                 <div className={styles.docTitle}>
                   <Checkbox
-                    onChange={onChange}
+                    onChange={onSelectAllDoc}
+                    checked={docAllDownload}
                     className={styles.docHeadCheckbox}
                   ></Checkbox>
                   <div className={styles.name}>documents</div>
@@ -166,11 +195,12 @@ const Work = () => {
                 </Button>
               </div>
               <div className={styles.docList}>
-                {docItemList.map((item) => (
+                {docItems.map((item) => (
                   <div className={styles.docItem} key={item.id}>
                     <div className={styles.dcItemCheckboxBody}>
                       <Checkbox
-                        onChange={onChange}
+                        onChange={onSelectDocItem(item.id)}
+                        checked={item.checked}
                         className={styles.dcItemCheckbox}
                       ></Checkbox>
                     </div>

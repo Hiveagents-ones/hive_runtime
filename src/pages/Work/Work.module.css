@@ -30,6 +30,7 @@
   line-height: 110px;
   /* color: var(--v-text-primary-color); */
   z-index: 9;
+  cursor: pointer;
 }
 
 .search {
@@ -240,19 +241,23 @@
 }
 
 .docList {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: 100%; /* 确保父容器有宽度 */
   height: calc(100% - 105px);
   overflow-y: auto;
 }
 
 .docItem {
   display: flex;
-  width: 50%;
   padding: 16px;
-  height: 300px;
   border-right: var(--v-border);
   border-bottom: var(--v-border);
+}
+
+/* 移除最后一个项目的右边框 */
+.docItem:nth-child(2n) {
+  border-right: none;
 }
 
 .dcItemCheckboxBody {
@@ -635,6 +640,7 @@
   font-size: 30px;
   text-align: center;
   line-height: 110px;
+  cursor: pointer;
   /* color: var(--v-text-primary-color); */
   /* z-index: 10; */
 }
