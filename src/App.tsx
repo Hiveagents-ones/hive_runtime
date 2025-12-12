@@ -23,6 +23,7 @@ import { AppProvider, useAppContext } from "./contexts/AppContext";
 import type { PreviewFile } from "./components";
 import "./App.css";
 import { BellOutlined, SearchOutlined } from "@ant-design/icons";
+import Delivery from "./pages/Delivery/Delivery";
 const { Search } = Input;
 type SearchProps = GetProps<typeof Input.Search>;
 // Demo file for FilePreviewDialog
@@ -43,7 +44,10 @@ function AppContent() {
   const [api, contextHolder] = notification.useNotification();
 
   // Hide header on team building page (has its own navigation)
-  const hideHeader = location.pathname === "/team" || location.pathname === "/" || location.pathname === "/login";
+  const hideHeader =
+    location.pathname === "/team" ||
+    location.pathname === "/" ||
+    location.pathname === "/login";
   const hideHeaderPage = location.pathname;
 
   // Hide header actions on monitoring page
@@ -163,13 +167,15 @@ function AppContent() {
       )}
 
       <Routes>
-        
         <Route path="/" element={<StartUsingPage />} /> {/* 首页Ones */}
         <Route path="/team" element={<TeamBuildingPage />} />
         <Route path="/homePage" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />{/* 登录页 */}
+        <Route path="/login" element={<LoginPage />} />
+        {/* 登录页 */}
         <Route path="/monitoring" element={<MonitoringPage />} />
         <Route path="/overviewHistory" element={<OverviewHistory />} />
+        {/* 交付页面 */}
+        <Route path="/delivery" element={<Delivery />} />
       </Routes>
 
       {/* File Preview Dialog */}
