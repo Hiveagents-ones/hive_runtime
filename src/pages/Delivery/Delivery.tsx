@@ -1,5 +1,5 @@
-import { useState, useRef } from "react";
-import { Statistic, Tree } from "antd";
+import { useState, useRef, useEffect } from "react";
+import { Statistic, Tree, Spin } from "antd";
 import {
   DownloadOutlined,
   DownOutlined,
@@ -8,15 +8,15 @@ import {
   FileExcelFilled,
 } from "@ant-design/icons";
 import CountUp from "react-countup";
-import type { StatisticProps } from "antd";
+import type { StatisticProps, TreeDataNode } from "antd";
 import type { GetProps } from "antd";
 import styles from "./Delivery.module.css";
-import { treeData } from "../../data/MockWork";
-import { filesList } from "../../data/MockDelivery";
 import { Dock, DockIcon } from "../../components/Dock/index";
 import { AnimatedThemeToggler } from "../../components/AnimatedThemeToggler/index";
 import { Avatar } from "../../components/Avatar/index";
 import { ChevronRight, ChevronLeft } from "lucide-react";
+import { projectApi, fileApi } from "@/api";
+import type { ProjectStats, FileTree, Folder, File as ApiFile } from "@/api";
 
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
@@ -26,9 +26,132 @@ type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
 const { DirectoryTree } = Tree;
 
-const Delivery = () => {
-  const [fileItems, setFileItems] = useState(filesList);
+// 文件类型分组显示
+interface FileGroup {
+  id: number;
+  type: "pdf" | "excel" | "other";
+  name: string;
+  expanded: boolean;
+  files: { id: number; name: string }[];
+}
+
+// 将 API 文件树转换为 antd TreeDataNode 格式
+function convertToTreeData(folders: Folder[], rootFiles: ApiFile[]): TreeDataNode[] {
+  const result: TreeDataNode[] = [];
+
+  // 处理文件夹
+  folders.forEach((folder) => {
+    const folderNode: TreeDataNode = {
+      title: folder.name,
+      key: `folder-${folder.id}`,
+      children: [],
+    };
+
+    // 添加子文件夹
+    if (folder.children && folder.children.length > 0) {
+      const childNodes = convertToTreeData(folder.children, []);
+      folderNode.children = [...(folderNode.children || []), ...childNodes];
+    }
+
+    // 添加文件夹内的文件
+    if (folder.files && folder.files.length > 0) {
+      folder.files.forEach((file) => {
+        (folderNode.children as TreeDataNode[]).push({
+          title: file.name,
+          key: `file-${file.id}`,
+          isLeaf: true,
+        });
+      });
+    }
+
+    result.push(folderNode);
+  });
+
+  // 添加根目录文件
+  rootFiles.forEach((file) => {
+    result.push({
+      title: file.name,
+      key: `file-${file.id}`,
+      isLeaf: true,
+    });
+  });
+
+  return result;
+}
+
+// 根据文件扩展名判断类型
+function getFileTypeGroup(fileName: string): "pdf" | "excel" | "other" {
+  const ext = fileName.split(".").pop()?.toLowerCase();
+  if (ext === "pdf") return "pdf";
+  if (["xlsx", "xls", "csv"].includes(ext || "")) return "excel";
+  return "other";
+}
+
+// 将文件列表按类型分组
+function groupFilesByType(files: ApiFile[]): FileGroup[] {
+  const groups: Record<string, FileGroup> = {
+    pdf: { id: 1, type: "pdf", name: "Pdf Type", expanded: true, files: [] },
+    excel: { id: 2, type: "excel", name: "Excel Type", expanded: true, files: [] },
+  };
+
+  files.forEach((file) => {
+    const typeGroup = getFileTypeGroup(file.name);
+    if (typeGroup !== "other" && groups[typeGroup]) {
+      groups[typeGroup].files.push({ id: file.id, name: file.name });
+    }
+  });
+
+  // 只返回有文件的分组
+  return Object.values(groups).filter((g) => g.files.length > 0);
+}
+
+interface DeliveryProps {
+  projectId?: number;
+}
+
+const Delivery = ({ projectId = 3 }: DeliveryProps) => {
   const appRef = useRef<HTMLDivElement>(null);
+
+  // API 数据状态
+  const [stats, setStats] = useState<ProjectStats | null>(null);
+  const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
+  const [fileItems, setFileItems] = useState<FileGroup[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // 加载数据
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setLoading(true);
+
+        const [statsData, fileTreeData, filesData] = await Promise.all([
+          projectApi.getProjectStats(projectId),
+          fileApi.getFileTree(projectId),
+          fileApi.getFiles({ project: projectId }),
+        ]);
+
+        setStats(statsData);
+
+        // 转换文件树为 antd TreeDataNode 格式
+        const convertedTree = convertToTreeData(
+          fileTreeData.folders,
+          fileTreeData.rootFiles
+        );
+        setTreeData(convertedTree);
+
+        // 按类型分组文件
+        const groupedFiles = groupFilesByType(filesData);
+        setFileItems(groupedFiles);
+      } catch (err) {
+        console.error("Failed to fetch delivery data:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchData();
+  }, [projectId]);
+
   const onSelect: DirectoryTreeProps["onSelect"] = (keys, info) => {
     console.log("Trigger Select", keys, info);
   };
@@ -44,6 +167,30 @@ const Delivery = () => {
       )
     );
   };
+
+  // 解析 runTime 字符串
+  const parseRunTime = (runTime: string) => {
+    const match = runTime.match(/(\d+)h(\d+)mins?/);
+    if (match) {
+      return { hours: parseInt(match[1]), minutes: parseInt(match[2]) };
+    }
+    const hoursMatch = runTime.match(/(\d+)\s*h/);
+    const minsMatch = runTime.match(/(\d+)\s*min/);
+    return {
+      hours: hoursMatch ? parseInt(hoursMatch[1]) : 0,
+      minutes: minsMatch ? parseInt(minsMatch[1]) : 0,
+    };
+  };
+
+  if (loading) {
+    return (
+      <div className={styles.deliveryContainer} style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  const runTimeData = stats ? parseRunTime(stats.runTime) : { hours: 0, minutes: 0 };
   return (
     <div className={styles.deliveryContainer} ref={appRef}>
       {/* header */}
@@ -51,7 +198,7 @@ const Delivery = () => {
         <div className={styles.headerItem}>
           <div className={styles.headerItemNumber}>
             <Statistic
-              value={8}
+              value={stats?.memberCount ?? 0}
               valueStyle={{
                 fontSize: "50px",
                 fontWeight: "600",
@@ -65,7 +212,7 @@ const Delivery = () => {
           <div className={styles.headerItemBody}>
             <div className={styles.headerItemNumber}>
               <Statistic
-                value={1}
+                value={runTimeData.hours}
                 valueStyle={{
                   fontSize: "50px",
                   fontWeight: "600",
@@ -76,7 +223,7 @@ const Delivery = () => {
             <div className={styles.headerItemTime}>h</div>
             <div className={styles.headerItemNumber}>
               <Statistic
-                value={16}
+                value={runTimeData.minutes}
                 valueStyle={{
                   fontSize: "50px",
                   fontWeight: "600",
@@ -87,11 +234,11 @@ const Delivery = () => {
             <div className={styles.headerItemTime}>mins</div>
           </div>
 
-          <div className={styles.headerItemText}>Run Timne</div>
+          <div className={styles.headerItemText}>Run Time</div>
         </div>
         <div className={styles.headerItem}>
           <Statistic
-            value={11288}
+            value={stats?.creditsUsage ?? 0}
             valueStyle={{
               fontSize: "50px",
               fontWeight: "600",
@@ -104,7 +251,7 @@ const Delivery = () => {
           <div className={styles.headerItemBody}>
             <div className={styles.headerItemUnit}>$</div>
             <Statistic
-              value={1128}
+              value={stats?.totalCost ?? 0}
               valueStyle={{
                 fontSize: "50px",
                 fontWeight: "600",
@@ -113,7 +260,7 @@ const Delivery = () => {
             />
           </div>
 
-          <div className={styles.headerItemText}>cost</div>
+          <div className={styles.headerItemText}>Cost</div>
         </div>
       </div>
       <div className={styles.deliveryBody}>
