@@ -12,7 +12,7 @@ import type {
   AgentCollaboration,
   PaginatedResponse,
 } from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString } from './utils';
+import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
 
 // ============ Agent CRUD ============
 
@@ -21,7 +21,8 @@ import { keysToCamelCase, keysToSnakeCase, buildQueryString } from './utils';
  */
 export async function getAgents(): Promise<AgentListItem[]> {
   const response = await apiClient.get('/agents/');
-  return keysToCamelCase<AgentListItem[]>(response.data);
+  const results = extractResults<AgentListItem>(response.data);
+  return keysToCamelCase<AgentListItem[]>(results);
 }
 
 /**
@@ -85,7 +86,8 @@ export async function getAgentThinkings(
 ): Promise<AgentThinking[]> {
   const queryString = filters ? buildQueryString(filters) : '';
   const response = await apiClient.get(`/agent-thinkings/${queryString}`);
-  return keysToCamelCase<AgentThinking[]>(response.data);
+  const results = extractResults<AgentThinking>(response.data);
+  return keysToCamelCase<AgentThinking[]>(results);
 }
 
 /**
@@ -126,7 +128,8 @@ export async function getAgentTaskItems(
 ): Promise<AgentTaskItem[]> {
   const queryString = filters ? buildQueryString(filters) : '';
   const response = await apiClient.get(`/agent-task-items/${queryString}`);
-  return keysToCamelCase<AgentTaskItem[]>(response.data);
+  const results = extractResults<AgentTaskItem>(response.data);
+  return keysToCamelCase<AgentTaskItem[]>(results);
 }
 
 /**
@@ -175,7 +178,8 @@ export async function getAgentCollaborations(
 ): Promise<AgentCollaboration[]> {
   const queryString = filters ? buildQueryString(filters) : '';
   const response = await apiClient.get(`/agent-collaborations/${queryString}`);
-  return keysToCamelCase<AgentCollaboration[]>(response.data);
+  const results = extractResults<AgentCollaboration>(response.data);
+  return keysToCamelCase<AgentCollaboration[]>(results);
 }
 
 /**

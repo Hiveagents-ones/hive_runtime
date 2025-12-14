@@ -4,7 +4,7 @@
 
 import apiClient from './client';
 import type { Task, TaskCreate, TaskStatus, AgentType } from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString } from './utils';
+import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
 
 // ============ Task CRUD ============
 
@@ -21,7 +21,8 @@ interface TaskFilters {
 export async function getTasks(filters?: TaskFilters): Promise<Task[]> {
   const queryString = filters ? buildQueryString(filters) : '';
   const response = await apiClient.get(`/tasks/${queryString}`);
-  return keysToCamelCase<Task[]>(response.data);
+  const results = extractResults<Task>(response.data);
+  return keysToCamelCase<Task[]>(results);
 }
 
 /**

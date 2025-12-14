@@ -79,3 +79,32 @@ export function buildQueryString(params: Record<string, unknown>): string {
   const queryString = searchParams.toString();
   return queryString ? `?${queryString}` : '';
 }
+
+/**
+ * DRF paginated response structure
+ */
+interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+/**
+ * Extract results from DRF paginated response
+ * If the response is already an array, return it as-is
+ */
+export function extractResults<T>(data: unknown): T[] {
+  // If it's already an array, return as-is
+  if (Array.isArray(data)) {
+    return data as T[];
+  }
+
+  // If it's a paginated response, extract results
+  if (data && typeof data === 'object' && 'results' in data) {
+    return (data as PaginatedResponse<T>).results;
+  }
+
+  // Fallback: return empty array
+  return [];
+}

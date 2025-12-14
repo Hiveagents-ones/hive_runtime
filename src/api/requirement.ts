@@ -9,7 +9,7 @@ import type {
   DeliveryStandard,
   RequirementType,
 } from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString } from './utils';
+import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
 
 // ============ Requirement CRUD ============
 
@@ -26,7 +26,8 @@ export async function getRequirements(
 ): Promise<Requirement[]> {
   const queryString = filters ? buildQueryString(filters) : '';
   const response = await apiClient.get(`/requirements/${queryString}`);
-  return keysToCamelCase<Requirement[]>(response.data);
+  const results = extractResults<Requirement>(response.data);
+  return keysToCamelCase<Requirement[]>(results);
 }
 
 /**
@@ -91,7 +92,8 @@ export async function getDeliveryStandards(
 ): Promise<DeliveryStandard[]> {
   const queryString = filters ? buildQueryString(filters) : '';
   const response = await apiClient.get(`/delivery-standards/${queryString}`);
-  return keysToCamelCase<DeliveryStandard[]>(response.data);
+  const results = extractResults<DeliveryStandard>(response.data);
+  return keysToCamelCase<DeliveryStandard[]>(results);
 }
 
 /**

@@ -12,7 +12,7 @@ import type {
   FolderListItem,
   FileTree,
 } from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString } from './utils';
+import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
 
 // ============ Folder CRUD ============
 
@@ -27,7 +27,8 @@ interface FolderFilters {
 export async function getFolders(filters?: FolderFilters): Promise<FolderListItem[]> {
   const queryString = filters ? buildQueryString(filters) : '';
   const response = await apiClient.get(`/folders/${queryString}`);
-  return keysToCamelCase<FolderListItem[]>(response.data);
+  const results = extractResults<FolderListItem>(response.data);
+  return keysToCamelCase<FolderListItem[]>(results);
 }
 
 /**
@@ -87,7 +88,8 @@ interface FileFilters {
 export async function getFiles(filters?: FileFilters): Promise<File[]> {
   const queryString = filters ? buildQueryString(filters) : '';
   const response = await apiClient.get(`/files/${queryString}`);
-  return keysToCamelCase<File[]>(response.data);
+  const results = extractResults<File>(response.data);
+  return keysToCamelCase<File[]>(results);
 }
 
 /**
@@ -160,7 +162,8 @@ export async function searchFiles(
 
   const queryString = buildQueryString(params);
   const response = await apiClient.get(`/files/search/${queryString}`);
-  return keysToCamelCase<File[]>(response.data);
+  const results = extractResults<File>(response.data);
+  return keysToCamelCase<File[]>(results);
 }
 
 // ============ File Tree ============

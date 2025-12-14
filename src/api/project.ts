@@ -12,7 +12,7 @@ import type {
   Task,
   FileTree,
 } from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString } from './utils';
+import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
 
 // ============ Project CRUD ============
 
@@ -26,7 +26,8 @@ interface ProjectFilters {
 export async function getProjects(filters?: ProjectFilters): Promise<ProjectListItem[]> {
   const queryString = filters ? buildQueryString(filters) : '';
   const response = await apiClient.get(`/projects/${queryString}`);
-  return keysToCamelCase<ProjectListItem[]>(response.data);
+  const results = extractResults<ProjectListItem>(response.data);
+  return keysToCamelCase<ProjectListItem[]>(results);
 }
 
 /**

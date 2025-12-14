@@ -12,7 +12,7 @@ import type {
   Requirement,
   RequirementCreate,
 } from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString } from './utils';
+import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
 
 // ============ Conversation CRUD ============
 
@@ -28,7 +28,8 @@ export async function getConversations(
 ): Promise<ConversationListItem[]> {
   const queryString = filters ? buildQueryString(filters) : '';
   const response = await apiClient.get(`/conversations/${queryString}`);
-  return keysToCamelCase<ConversationListItem[]>(response.data);
+  const results = extractResults<ConversationListItem>(response.data);
+  return keysToCamelCase<ConversationListItem[]>(results);
 }
 
 /**
@@ -114,7 +115,8 @@ interface MessageFilters {
 export async function getMessages(filters?: MessageFilters): Promise<Message[]> {
   const queryString = filters ? buildQueryString(filters) : '';
   const response = await apiClient.get(`/messages/${queryString}`);
-  return keysToCamelCase<Message[]>(response.data);
+  const results = extractResults<Message>(response.data);
+  return keysToCamelCase<Message[]>(results);
 }
 
 /**
