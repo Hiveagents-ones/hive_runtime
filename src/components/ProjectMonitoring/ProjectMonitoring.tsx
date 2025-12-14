@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Card, Row, Col, Progress, Typography, Tag, Space, Drawer } from "antd";
+import { useState, useEffect } from "react";
+import { Card, Row, Col, Progress, Typography, Space, Drawer, Spin } from "antd";
 import { RightOutlined } from "@ant-design/icons";
 import { Avatar } from "../Avatar";
 import "./ProjectMonitoring.css";
@@ -11,110 +11,9 @@ import folderPart2 from "../../assets/folder-part2.png";
 import file from "../../assets/file.png";
 import Work from "@/pages/Work/Work";
 import WorkPreview from "@/pages/Work/WorkPreview";
-// 定义任务项类型
-interface TaskItem {
-  type: "Complete" | "Error" | "Working" | "Await";
-  title: string;
-  start: string;
-  time: string;
-  avatar: string;
-  agen: string;
-  cost: string;
-  progress: number;
-  progressTotal: number;
-}
+import { projectApi } from "@/api";
+import type { Task, ProjectStats } from "@/api";
 
-// 模拟数据
-const taskData: TaskItem[] = [
-  {
-    type: "Complete",
-    start: "Complete",
-    title: "FE",
-    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
-    agen: "Agent No.2",
-    time: "Time: 1h",
-    cost: "Cost: $ 5",
-    progress: 1,
-    progressTotal: 4,
-  },
-  {
-    type: "Error",
-    start: "Error",
-    title: "BE",
-    agen: "Agent No.3",
-    time: "Time: 1h 30mins",
-    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
-    cost: "Cost: $ 55",
-    progress: 15,
-    progressTotal: 60,
-  },
-  {
-    type: "Working",
-    start: "Working",
-    title: "PM",
-    agen: "Agent No.5",
-    time: "Time: 5mins",
-    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
-    cost: "Cost: $ 27",
-    progress: 2,
-    progressTotal: 4,
-  },
-  {
-    type: "Await",
-    start: "Await",
-    title: "QA",
-    agen: "Agent No.4",
-    time: "Time: 40mins",
-    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
-    cost: "Cost: $ 46",
-    progress: 0,
-    progressTotal: 10,
-  },
-  {
-    type: "Complete",
-    start: "Complete",
-    title: "FE",
-    agen: "Agent No.6",
-    time: "Time: 20mins",
-    cost: "Cost: $ 5",
-    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
-    progress: 2,
-    progressTotal: 6,
-  },
-  {
-    type: "Error",
-    start: "Error",
-    title: "BE",
-    agen: "Agent No.7",
-    avatar: "https://picsum.photos/id/2/300/200", // 头像占位图（可替换实际图片）
-    time: "Time: 50mins",
-    cost: "Cost: $ 155",
-    progress: 10,
-    progressTotal: 20,
-  },
-  {
-    type: "Working",
-    start: "Working",
-    title: "PM",
-    agen: "Agent No.8",
-    avatar: "https://via.placeholder.com/120/FFCC70/FFFFFF?text=X", // 头像占位图（可替换实际图片）
-    time: "Time: 2mins",
-    cost: "Cost: $ 15",
-    progress: 2,
-    progressTotal: 4,
-  },
-  {
-    type: "Await",
-    start: "Await",
-    title: "QA",
-    agen: "Agent No.9",
-    time: "Time: 20mins",
-    avatar: "https://via.placeholder.com/120/FFCC70/FFFFFF?text=X", // 头像占位图（可替换实际图片）
-    cost: "Cost: $ 1",
-    progress: 2,
-    progressTotal: 4,
-  },
-];
 export interface Message {
   id: string;
   type: "user" | "assistant";
@@ -127,16 +26,49 @@ export interface Requirement {
   type: "需求" | "交付标准";
   deliveryStandards?: string[];
 }
+
 export interface ProjectMonitoringProps {
-  // No props currently required
+  projectId?: number;
 }
+
 // 项目监控页面组件
-export function ProjectMonitoring({}: ProjectMonitoringProps) {
+export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
   const [isFolderClicked, setIsFolderClicked] = useState<boolean>(false);
   const [isRightHovered, setIsRightHovered] = useState<boolean>(false);
   const [isWorkOpen, setIsWorkOpen] = useState<boolean>(false);
   const [isWorkPreviewOpen, setIsWorkPreviewOpen] = useState<boolean>(false);
+
+  // API 数据状态
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [stats, setStats] = useState<ProjectStats | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // 加载数据
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const [tasksData, statsData] = await Promise.all([
+          projectApi.getProjectTasks(projectId),
+          projectApi.getProjectStats(projectId),
+        ]);
+
+        setTasks(tasksData);
+        setStats(statsData);
+      } catch (err) {
+        console.error("Failed to fetch project data:", err);
+        setError("加载数据失败");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchData();
+  }, [projectId]);
 
   const handleRightMouseEnter = () => {
     setIsRightHovered(true);
@@ -147,7 +79,6 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
   };
 
   const handleRightClick = () => {
-    // 这里可以添加其他点击逻辑，比如跳转页面等
     console.log("右侧图标被点击");
     handleOpenWork();
   };
@@ -165,39 +96,60 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
     setIsFolderHovered(false);
   };
 
-  // 关闭Work
   const handleCloseWork = () => {
     setIsWorkOpen(false);
     handleRightMouseLeave();
   };
 
-  // 打开 Work
   const handleOpenWork = () => {
-    console.log("true");
-
     setIsWorkOpen(true);
   };
 
-  // 关闭WorkPreview
   const handleCloseWorkPreview = () => {
     setIsWorkPreviewOpen(false);
     setIsFolderClicked(false);
     handleMouseLeave();
   };
-  const getTaskTag = (type: TaskItem["type"]) => {
-    switch (type) {
-      case "Complete":
-        return <Tag color="success">{type}</Tag>;
-      case "Error":
-        return <Tag color="error">{type}</Tag>;
-      case "Working":
-        return <Tag color="info">{type}</Tag>;
-      case "Await":
-        return <Tag color="warning">{type}</Tag>;
-      default:
-        return <Tag>{type}</Tag>;
+
+  // 解析 runTime 字符串为显示格式
+  const parseRunTime = (runTime: string) => {
+    // 格式如 "1h16mins"
+    const match = runTime.match(/(\d+)h(\d+)mins?/);
+    if (match) {
+      return { hours: match[1], minutes: match[2] };
     }
+    // 尝试其他格式
+    const hoursMatch = runTime.match(/(\d+)\s*h/);
+    const minsMatch = runTime.match(/(\d+)\s*min/);
+    return {
+      hours: hoursMatch ? hoursMatch[1] : "0",
+      minutes: minsMatch ? minsMatch[1] : "0",
+    };
   };
+
+  // 格式化数字为千分位
+  const formatNumber = (num: number) => {
+    return num.toLocaleString();
+  };
+
+  if (loading) {
+    return (
+      <div className={cn("project-linear")} style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+        <Spin size="large" tip="加载中..." />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className={cn("project-linear")} style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+        <Text type="danger">{error}</Text>
+      </div>
+    );
+  }
+
+  const runTimeData = stats ? parseRunTime(stats.runTime) : { hours: "0", minutes: "0" };
+  const progressPercent = stats ? Math.round((stats.progress / stats.progressTotal) * 100) : 0;
 
   return (
     <div className={cn("project-linear")}>
@@ -218,17 +170,6 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
         </div>
       )}
 
-      {/* 左侧固定部分 */}
-      {/* <div
-        className={cn("progect-left-fixed-body")}
-        onMouseEnter={() => setIsShowFolder(true)}
-        onMouseLeave={() => setIsShowFolder(false)}
-      >
-        <div className={cn("project-left-arrow")}>
-          <div className={cn("project-left-part1")}></div>
-          <div className={cn("project-left-part2")}></div>
-        </div>
-      </div> */}
       {/* 文件夹部分 */}
       {!isWorkOpen && !isWorkPreviewOpen && (
         <div
@@ -262,84 +203,93 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
             <Text strong style={{ fontSize: "30px" }}>
               Member
             </Text>
-            <div style={{ fontSize: "64px", marginTop: "8px" }}>8</div>
+            <div style={{ fontSize: "64px", marginTop: "8px" }}>
+              {stats?.memberCount ?? 0}
+            </div>
           </div>
           <div className={cn("project-linear-Text")}>
             <Text strong style={{ fontSize: "30px" }}>
               Run Time
             </Text>
             <div style={{ fontSize: "64px", marginTop: "8px" }}>
-              1<span style={{ fontSize: "30px" }}>h</span>16
-              <span style={{ fontSize: "30px" }}>mins</span>
+              {runTimeData.hours}<span style={{ fontSize: "30px" }}>h</span>
+              {runTimeData.minutes}<span style={{ fontSize: "30px" }}>mins</span>
             </div>
           </div>
           <div className={cn("project-linear-Text")}>
             <Text strong style={{ fontSize: "30px" }}>
               Credits Usage
             </Text>
-            <div style={{ fontSize: "64px", marginTop: "8px" }}>13,878</div>
+            <div style={{ fontSize: "64px", marginTop: "8px" }}>
+              {formatNumber(stats?.creditsUsage ?? 0)}
+            </div>
           </div>
           <div className={cn("project-linear-Text")}>
             <Text strong style={{ fontSize: "30px" }}>
               Cost
             </Text>
             <div style={{ fontSize: "64px", marginTop: "8px" }}>
-              <span style={{ fontSize: "22px", color: "#bfbdbd" }}>$</span>1,788
+              <span style={{ fontSize: "22px", color: "#bfbdbd" }}>$</span>
+              {formatNumber(stats?.totalCost ?? 0)}
             </div>
           </div>
           <div className={cn("project-linear-Text")}>
             <Text strong style={{ fontSize: "30px" }}>
               Progress
             </Text>
-            <Progress percent={77} strokeWidth={5} showInfo={false} />
-            {/* <span style={{ fontSize: '20px', marginTop: '4px', display: 'block' }}>(77/100)</span> */}
+            <Progress percent={progressPercent} strokeWidth={5} showInfo={false} />
           </div>
         </Row>
       </Card>
 
       {/* 任务列表卡片 */}
       <Row>
-        {taskData.map((task, index) => (
-          <Col className={cn("project-linear-Col")} key={index}>
+        {tasks.map((task) => (
+          <Col className={cn("project-linear-Col")} key={task.id}>
             <div>
               <div
                 className={cn(
                   "project-linear-progress",
-                  task.start === "Complete"
+                  task.status === "Complete"
                     ? "project-linear-progress-complete"
-                    : task.start === "Error"
+                    : task.status === "Error"
                     ? "project-linear-progress-error"
-                    : task.start === "Working"
+                    : task.status === "Working"
                     ? "project-linear-progress-working"
                     : "project-linear-progress-await"
                 )}
-                // onClick={() => onReplaceRow(record)}
                 onClick={handleOpenWork}
               >
-                {/* {getTaskTag(task.type)} */}
-                {task.start}
+                {task.status}
                 <RightOutlined />
               </div>
               <div className={cn("project-linear-Space")}>
                 <div style={{ marginTop: "8px", fontSize: "14px" }}>
                   <Space align="center">
                     <span style={{ height: "40px", width: "40px" }}>
-                      <Avatar src={task?.avatar} alt={task?.avatar} />
+                      <Avatar
+                        src={task.agent?.avatar}
+                        alt={task.agent?.name}
+                      />
                     </span>
                     <Text className={cn("project-linear-task")}>
-                      {task.title}
+                      {task.title.split(" | ")[0]}
                     </Text>
                     |
                     <Text className={cn("project-linear-task")}>
-                      {task.agen}
+                      {task.agent?.agentNo ?? "N/A"}
                     </Text>
                   </Space>
                 </div>
                 <div style={{ marginTop: "8px", fontSize: "14px" }}>
-                  <Text className={cn("project-linear-task")}>{task.time}</Text>
+                  <Text className={cn("project-linear-task")}>
+                    Time: {task.timeSpent}
+                  </Text>
                 </div>
                 <div style={{ marginTop: "4px", fontSize: "14px" }}>
-                  <Text className={cn("project-linear-task")}>{task.cost}</Text>
+                  <Text className={cn("project-linear-task")}>
+                    Cost: $ {task.cost}
+                  </Text>
                 </div>
                 <div className={cn("project-linear-div")}>
                   <Text
@@ -354,7 +304,6 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
                   </Text>
                   <Progress
                     percent={(task.progress / task.progressTotal) * 100}
-                    // showInfo={false}
                     style={{ width: "200px" }}
                     size="small"
                     strokeWidth={5}
@@ -365,6 +314,7 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
           </Col>
         ))}
       </Row>
+
       {/* 工作页面 右侧滑出 */}
       <Drawer
         rootClassName={cn("project-drawer-custom")}
@@ -374,6 +324,7 @@ export function ProjectMonitoring({}: ProjectMonitoringProps) {
       >
         <Work onClosePage={handleCloseWork} />
       </Drawer>
+
       {/* 工作预览页面 右侧滑出 */}
       <Drawer
         open={isWorkPreviewOpen}
