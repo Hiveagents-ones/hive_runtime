@@ -80,11 +80,11 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
 
   const handleRightClick = () => {
     console.log("右侧图标被点击");
-    handleOpenWork();
+    setIsWorkPreviewOpen(true); // 右侧点击任务 → 打开 WorkPreview（团队成员/任务详情）
   };
 
   const handleFolderClick = () => {
-    setIsWorkPreviewOpen(true);
+    handleOpenWork(); // 左侧点击文件夹 → 打开 Work（文件树）
     console.log("左侧图标被点击");
   };
 
@@ -258,7 +258,7 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
                     ? "project-linear-progress-working"
                     : "project-linear-progress-await"
                 )}
-                onClick={handleOpenWork}
+                onClick={handleRightClick}
               >
                 {task.status}
                 <RightOutlined />
@@ -315,21 +315,21 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
         ))}
       </Row>
 
-      {/* 工作页面 右侧滑出 */}
+      {/* 文件页面 左侧滑出 */}
       <Drawer
         rootClassName={cn("project-drawer-custom")}
         open={isWorkOpen}
         closable={false}
         onClose={handleCloseWork}
+        placement="left"
       >
         <Work onClosePage={handleCloseWork} />
       </Drawer>
 
-      {/* 工作预览页面 右侧滑出 */}
+      {/* 任务预览页面 右侧滑出 */}
       <Drawer
         open={isWorkPreviewOpen}
         onClose={handleCloseWorkPreview}
-        placement="left"
         closable={false}
         rootClassName={cn("project-drawer-custom")}
       >

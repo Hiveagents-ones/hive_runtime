@@ -5,11 +5,13 @@ import {
   SwapOutlined,
   CheckCircleOutlined,
 } from "@ant-design/icons";
-import { Space, Table, Typography, Popover, Button } from "antd";
+import { Space, Table, Typography, Popover, Button, Spin } from "antd";
 import { PDFViewer } from "../../components";
 import type { TableColumnsType } from "antd";
 import { Avatar } from "../Avatar";
 import { useNavigate, useLocation } from "react-router-dom";
+import { projectApi, agentApi } from "@/api";
+import type { TeamMember, AgentListItem } from "@/api";
 import "./StartProject.css";
 const { Text } = Typography;
 
@@ -59,7 +61,6 @@ export function StartProject({
   const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(
     new Set()
   );
-  const initialParentData: DataType[] = []; //一级表格的数据
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -67,33 +68,59 @@ export function StartProject({
     messages?: Message[];
     requirements?: Requirement[];
   };
-  const p = [
-    {
-      key: 1,
-      name: "This is production name",
-      id: 1,
-      platform: "https://via.placeholder.com/40/6A8FEC/fff?text=A1",
-      version: "10.3.4.5654",
-      upgradeNum:
-        "New York No. 1 Lake ParkNew YorkNew York No. 1 Lake ParkNew YorkNew York No. 1 Lake ParkNew YorkNew York No. 1 Lake ParkNew York",
-      createdAt: "2014-12-24 23:12:00",
-    },
-    {
-      key: 2,
-      name: "This is production name",
-      id: 2,
-      platform: "https://via.placeholder.com/40/6A8FEC/fff?text=A1",
-      version: "10.3.4.5654",
-      upgradeNum:
-        "New York No. 1 Lake ParkNew YorkNew York No. 1 Lake ParkNew YorkNew York No. 1 Lake ParkNew YorkNew York No. 1 Lake ParkNew York",
-      createdAt: "2014-12-24 23:12:00",
-    },
-  ];
+
+  // API 数据状态
+  const [parentData, setParentData] = useState<DataType[]>([]);
+  const [alternativeAgents, setAlternativeAgents] = useState<ExpandedDataType[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [, setMessagesAtBottom] = useState(true);
   const [, setMessagesAtTop] = useState(true);
   const [, setRequirementsAtBottom] = useState(true);
   const [, setRequirementsAtTop] = useState(true);
-  const [parentData, setParentData] = useState(p);
+
+  // 加载团队成员数据
+  useEffect(() => {
+    async function fetchTeamData() {
+      try {
+        setLoading(true);
+        const [teamMembers, allAgents] = await Promise.all([
+          projectApi.getProjectTeam(3), // 默认项目 ID
+          agentApi.getAgents(),
+        ]);
+
+        // 转换团队成员为表格数据
+        const teamData: DataType[] = teamMembers.map((member: TeamMember, index: number) => ({
+          key: index,
+          id: member.id,
+          name: member.agent.name,
+          platform: member.agent.avatar,
+          version: member.agent.duty,
+          upgradeNum: member.agent.description || `${member.agent.name} - 专业的${member.agent.duty}`,
+          createdAt: member.agent.agentNo,
+        }));
+
+        // 转换所有 Agent 为可替换选项
+        const agentOptions: ExpandedDataType[] = allAgents.map((agent: AgentListItem, index: number) => ({
+          key: index,
+          id: agent.id,
+          date: agent.agentNo,
+          platform: agent.avatar,
+          name: agent.name,
+          upgradeNum: agent.description || `${agent.name} - ${agent.duty}`,
+        }));
+
+        setParentData(teamData);
+        setAlternativeAgents(agentOptions);
+      } catch (err) {
+        console.error("Failed to fetch team data:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchTeamData();
+  }, []);
   const [selectRowKey, setSelectRowKey] = useState<React.Key>("");
   const messagesRef = useRef<HTMLDivElement>(null);
   const requirementsRef = useRef<HTMLDivElement>(null);
@@ -257,31 +284,13 @@ export function StartProject({
       },
       Table.EXPAND_COLUMN,
     ];
-    const data = [
-      {
-        key: 1,
-        id: 1,
-        date: "2014-12-24 23:12:00",
-        platform: "https://via.placeholder.com/40/6A8FEC/fff?text=A1",
-        name: "This is production name",
-        upgradeNum: "Upgraded: 56",
-      },
-    ];
-    // for (let i = 0; i < 3; ++i) {
-    //   data.push({
-    //     key: i.toString(),
-    //     date: "2014-12-24 23:12:00",
-    //     platform: "https://via.placeholder.com/40/6A8FEC/fff?text=A1",
-    //     name: "This is production name",
-    //     upgradeNum: "Upgraded: 56",
-    //   });
-    // }
+    // 使用 API 加载的可替换 Agent 数据
     return (
       <Table
         className="custom-table"
         columns={columns1}
         showHeader={false}
-        dataSource={data}
+        dataSource={alternativeAgents}
         onRow={(record) => {
           return {
             onMouseEnter: () => setSelectRowKey(record.key),
@@ -314,7 +323,7 @@ export function StartProject({
   };
   const columns2: TableColumnsType<DataType> = [
     {
-      title: "Member(6)",
+      title: `Member(${parentData.length})`,
       width: 120,
       dataIndex: ["createdAt", "platform"],
       key: "platform",
@@ -360,20 +369,16 @@ export function StartProject({
     Table.EXPAND_COLUMN,
   ];
 
-  for (let i = 0; i < 3; ++i) {
-    initialParentData.push({
-      key: i.toString(),
-      name: "This is production name",
-      platform: "https://via.placeholder.com/40/6A8FEC/fff?text=A1",
-      version: "10.3.4.5654",
-      upgradeNum:
-        "New York No. 1 Lake ParkNew YorkNew York No. 1 Lake ParkNew YorkNew York No. 1 Lake ParkNew YorkNew York No. 1 Lake ParkNew York",
-      createdAt: "2014-12-24 23:12:00",
-    });
+  // 显示加载状态
+  if (loading) {
+    return (
+      <div className="StartProject-layout" style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+        <Spin size="large" />
+      </div>
+    );
   }
 
   return (
-    // <div ref={containerRef} className={cn('StartProject-layout', isExpanded && 'StartProject-layout--expanded', className)}>
     <div className="StartProject-layout">
       <div className="StartProject-layout__chat">
         <h2 className="StartProject-layout__chat-title">
