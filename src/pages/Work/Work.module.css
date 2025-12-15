@@ -21,7 +21,7 @@
   transform: translateY(-50%);
   width: 51px;
   height: 110px;
-  background: #898de94f;
+  background: var(--v-sidebar-bg-color);
   border: 1px solid #ececec;
   border-top-right-radius: 12px;
   border-bottom-right-radius: 12px;
@@ -93,25 +93,38 @@
 .name {
   font-size: 34px;
   font-weight: 500;
-  color: var(--v-text-primary-color);
+  color: var(--v-text-title-main-color);
 }
 
 .count {
   font-size: 14px;
-  color: var(--v-text-secondary-color);
+  color: var(--v-text-title-sub-main-color);
   margin-left: 23px;
 }
 
 .downAllBtn {
   margin-right: 16px;
-  padding: 2px 2px;
+  padding: 4px 8px;
   height: fit-content;
+  border-radius: 20px;
+  background: linear-gradient(
+    135deg,
+    #eaee9e 10%,
+    #e7df9a 25%,
+    #a5eed7 50%,
+    #b1c3d6 85%,
+    #92c1e1 100%
+  );
+  border: var(--v-download-border);
+  box-shadow: 0 4px 6px rgba(146, 193, 225, 0.4),
+    /* 主阴影 */ 0 2px 4px rgba(146, 193, 225, 0.3),
+    /* 次阴影 */ 0 0 8px rgba(20, 201, 201, 0.3);
 }
 
 .filesList {
   height: calc(100% - 105px);
   overflow-y: auto;
-  background-color: #f8fafc;
+  background-color: var(--v-file-tree-bg-page-color);
 }
 
 /* Work.module.css */
@@ -133,6 +146,7 @@
   width: 100%;
   min-height: 24px;
   position: relative;
+  color: var(--v-text-file-tree-color);
 }
 
 /* 确保图标和标题在一行且不换行 */
@@ -150,6 +164,7 @@
   align-items: center;
   margin-right: 8px;
   flex-shrink: 0; /* 防止图标被压缩 */
+  color: var(--v-text-file-tree-color);
 }
 
 .treeNodeTitle {
@@ -174,12 +189,12 @@
 
 /* 下载按钮样式 */
 .downloadBtn {
-  color: #1890ff;
+  color: var(--v-text-file-tree-color);
   padding: 0 4px;
 }
 
 .downloadBtn:hover {
-  color: #40a9ff;
+  color: var(--v-text-file-tree-color);
   background-color: rgba(24, 144, 255, 0.1);
 }
 
@@ -192,6 +207,10 @@
 
 .customTree :global(.ant-tree-title) {
   width: 100%;
+}
+
+.customTree :global(.ant-tree-iconEle) {
+  color: var(--v-text-file-tree-color);
 }
 
 /* 自定义Tree组件样式 - 清除背景色 */
@@ -218,16 +237,36 @@
   align-items: baseline;
 }
 
-.name {
+/* 自定义复选框样式 */
+.workContainer :global(.ant-checkbox-checked .ant-checkbox-inner) {
+  background-color: #80b2b3 !important;
+  border-color: #80b2b3 !important;
+}
+
+.workContainer :global(.ant-checkbox-wrapper:hover .ant-checkbox-inner),
+.workContainer :global(.ant-checkbox:hover .ant-checkbox-inner) {
+  border-color: #80b2b3 !important;
+}
+
+.workContainer :global(.ant-checkbox-input:focus + .ant-checkbox-inner) {
+  border-color: #80b2b3 !important;
+  box-shadow: 0 0 0 2px rgba(128, 178, 179, 0.2) !important;
+}
+
+.workContainer :global(.ant-checkbox-checked::after) {
+  border-color: #80b2b3 !important;
+}
+
+.docTitleName {
   font-size: 34px;
   font-weight: 500;
-  color: var(--v-text-primary-color);
+  color: var(--v-text-title-main-color);
   margin: 0 13px;
 }
 
 .docCount {
   font-size: 14px;
-  color: var(--v-text-secondary-color);
+  color: var(--v-text-title-sub-main-color);
 }
 
 .docHeadCheckbox {
@@ -236,8 +275,21 @@
 }
 
 .docAllBtn {
-  padding: 2px 2px;
+  padding: 4px 8px;
   height: fit-content;
+  border-radius: 20px;
+  background: linear-gradient(
+    135deg,
+    #eaee9e 10%,
+    #e7df9a 25%,
+    #a5eed7 50%,
+    #b1c3d6 85%,
+    #92c1e1 100%
+  );
+  border: var(--v-download-border);
+  box-shadow: 0 4px 6px rgba(146, 193, 225, 0.4),
+    /* 主阴影 */ 0 2px 4px rgba(146, 193, 225, 0.3),
+    /* 次阴影 */ 0 0 8px rgba(20, 201, 201, 0.3);
 }
 
 .docList {
@@ -289,7 +341,7 @@
 
 .docName {
   font-size: 12px;
-  color: var(--v-text-secondary-color);
+  color: var(--v-text-title-sub-main-color);
   text-align: center;
 }
 
@@ -302,7 +354,7 @@
   width: 100%;
   height: 170px;
   font-size: 14px;
-  color: var(--v-text-secondary-color);
+  color: var(--v-text-title-sub-main-color);
   margin-bottom: 12px;
 }
 
@@ -324,7 +376,7 @@
   gap: 8px;
   margin-top: 6px;
   font-size: 14px;
-  color: var(--v-text-secondary-color);
+  color: var(--v-text-title-sub-main-color);
 }
 
 .workContainer .ball {

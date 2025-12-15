@@ -8,6 +8,9 @@ export interface DocItemProps {
   introduction: string;
   imgSrc: string;
   checked: boolean;
+  url: string;
+  size: number;
+  type?: string;
 }
 
 /*

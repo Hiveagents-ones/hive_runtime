@@ -28,6 +28,8 @@ export const docItemList: DocItemProps[] = [
     imgSrc:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
     checked: false,
+    url: "https://example.com/document1.pdf",
+    size: 1024,
   },
   {
     id: 2,
@@ -37,6 +39,8 @@ export const docItemList: DocItemProps[] = [
     imgSrc:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
     checked: false,
+    url: "https://example.com/document2.pdf",
+    size: 1024,
   },
   {
     id: 3,
@@ -46,6 +50,8 @@ export const docItemList: DocItemProps[] = [
     imgSrc:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
     checked: false,
+    url: "https://example.com/document3.pdf",
+    size: 1024,
   },
   {
     id: 4,
@@ -55,6 +61,8 @@ export const docItemList: DocItemProps[] = [
     imgSrc:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
     checked: false,
+    url: "https://example.com/document4.pdf",
+    size: 1024,
   },
   {
     id: 5,
@@ -64,6 +72,8 @@ export const docItemList: DocItemProps[] = [
     imgSrc:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
     checked: false,
+    url: "https://example.com/document5.pdf",
+    size: 1024,
   },
 ];
 

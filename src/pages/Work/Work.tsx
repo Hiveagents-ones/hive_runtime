@@ -187,7 +187,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage }) => {
                     checked={docAllDownload}
                     className={styles.docHeadCheckbox}
                   ></Checkbox>
-                  <div className={styles.name}>documents</div>
+                  <div className={styles.docTitleName}>documents</div>
                   <div className={styles.docCount}>18 files</div>
                 </div>
                 <Button type="primary" className={styles.docAllBtn}>

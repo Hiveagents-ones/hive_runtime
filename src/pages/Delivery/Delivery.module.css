@@ -113,7 +113,6 @@
   align-items: center;
   padding: 4px 8px;
   border-radius: 20px;
-  background-color: pink;
   color: var(--v-text-primary-color);
   cursor: pointer;
   font-size: 12px;
@@ -135,7 +134,7 @@
     /* 主阴影 */ 0 2px 4px rgba(146, 193, 225, 0.3),
     /* 次阴影 */ 0 0 8px rgba(20, 201, 201, 0.3);
 
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: var(--v-download-border);
 }
 
 .deliveryDetail {
