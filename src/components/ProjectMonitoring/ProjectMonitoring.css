@@ -78,37 +78,210 @@
   object-fit: cover;
 }
 
-/* 右侧固定部分样式 */
-.progject-right-fixed-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* 笔记本样式部分 */
+.project-notebook-body {
   position: fixed;
-  right: -40px; /* 初始位置：部分隐藏在屏幕外 */
+  width: 104px;
+  height: 158px;
+  right: -40px;
   top: 50%;
   transform: translateY(-50%);
-  width: 76px;
-  height: 164px;
-  border-top-left-radius: 12px;
-  border-bottom-left-radius: 12px;
-  background: linear-gradient(180deg, #c7fffe 0%, #00a8a8 100%);
-  z-index: 9999;
   cursor: pointer;
-  transition: right 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: right 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 100;
 }
 
-/* 鼠标移入时的状态 */
-.progject-right-fixed-body.right-hovered {
-  right: 0; /* 完全显示 */
+/* 鼠标悬停时笔记本滑入 */
+.project-notebook-body.notebook-hover {
+  right: 0px;
+}
+
+.project-notebook-detail {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.project-notebook-img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: drop-shadow(-2px 0 4px rgba(0, 0, 0, 0.1));
+}
+
+/* 默认状态：文字隐藏 */
+.project-notebook-text1,
+.project-notebook-text2 {
+  position: absolute;
+  left: 16px;
+  height: 4px;
+  background-color: #c0f3ee;
+  border-radius: 8px;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* 各个文字行的位置 */
+.project-notebook-text1 {
+  top: 70px;
+  width: 45px;
+}
+
+.project-notebook-text2 {
+  top: 84px;
+  width: 28px;
+}
+
+/* 鼠标悬停时开始书写动画 - 加快速度 */
+.project-notebook-body.notebook-hover .project-notebook-text1 {
+  animation: writeText1 1.5s ease-in-out forwards;
+}
+
+.project-notebook-body.notebook-hover .project-notebook-text2 {
+  animation: writeText2 1.2s ease-in-out forwards;
+  animation-delay: 0.8s; /* 缩短延迟时间 */
+}
+
+/* 笔的样式 */
+.project-notebook-pen {
+  position: absolute;
+  bottom: 20px;
+  left: 16px;
+  width: 57px;
+  height: 57px;
+  opacity: 0;
+  transform-origin: bottom center;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+}
+
+/* 鼠标悬停时笔出现并开始书写动画 - 整体加快到1.8秒 */
+.project-notebook-body.notebook-hover .project-notebook-pen {
+  animation: penWriting 1.8s ease-in-out forwards;
+}
+
+/* 书写动画 - 笔移动路径（加快版） */
+@keyframes penWriting {
+  0% {
+    /* 初始位置隐藏 */
+    opacity: 0;
+    left: 16px;
+    top: 20px;
+    transform: rotate(-15deg) scale(0.8);
+  }
+  15% {
+    /* 显示并开始第一行 */
+    opacity: 1;
+    left: 16px;
+    top: 20px;
+    transform: rotate(-12deg) scale(1);
+  }
+  40% {
+    /* 第一行中间 */
+    left: 40px;
+    top: 20px;
+    transform: rotate(-10deg) scale(1);
+  }
+  55% {
+    /* 第一行结束，轻微抬笔 */
+    left: 61px;
+    top: 20px;
+    transform: rotate(-5deg) scale(0.9);
+    opacity: 0.8;
+  }
+  60% {
+    /* 快速移动到第二行开始位置 */
+    left: 16px;
+    top: 32px;
+    transform: rotate(-12deg) scale(0.8);
+    opacity: 0.8;
+  }
+  65% {
+    /* 第二行开始 */
+    left: 16px;
+    top: 32px;
+    transform: rotate(-10deg) scale(1);
+    opacity: 1;
+  }
+  80% {
+    /* 第二行结束 */
+    left: 44px;
+    top: 32px;
+    transform: rotate(-8deg) scale(1);
+  }
+  90% {
+    /* 书写完成，准备消失 */
+    left: 44px;
+    top: 32px;
+    transform: rotate(-8deg) scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    /* 笔消失 */
+    left: 44px;
+    top: 32px;
+    opacity: 0;
+    transform: rotate(-8deg) scale(0);
+  }
+}
+
+/* 第一行文字显示动画 - 加快 */
+@keyframes writeText1 {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  15% {
+    opacity: 0.5;
+    transform: scaleX(0.1);
+  }
+  40% {
+    opacity: 0.8;
+    transform: scaleX(0.5);
+  }
+  55% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+/* 第二行文字显示动画 - 加快 */
+@keyframes writeText2 {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  15% {
+    opacity: 0.5;
+    transform: scaleX(0.1);
+  }
+  40% {
+    opacity: 0.8;
+    transform: scaleX(0.5);
+  }
+  55% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
 }
 
 /* 添加悬停时的动画效果 */
-.progject-right-fixed-body.right-hovered {
+.project-notebook-body.notebook-hover {
   animation: rightFloat 3s ease-in-out infinite;
 }
 
-.progject-right-fixed-body.right-hovered {
+.project-notebook-body.notebook-hover {
   filter: drop-shadow(0 0 8px rgba(163, 240, 238, 0.6));
 }
 
@@ -120,103 +293,6 @@
   50% {
     transform: translateY(-55%);
   }
-}
-
-/* 图标样式 */
-.project-right-icon {
-  width: 37px;
-  height: 23px;
-  transition: transform 0.3s ease;
-}
-
-.project-icon-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: drop-shadow(1px 1px 2px rgba(0, 0, 0, 0.2));
-  transition: transform 0.3s ease, filter 0.3s ease;
-}
-
-/* 鼠标悬停时的图标效果 */
-.progject-right-fixed-body.right-hovered .project-icon-img {
-  transform: scale(1.1);
-  filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.3));
-}
-
-.progject-right-fixed-body.right-hovered::before {
-  opacity: 0.8;
-}
-
-@keyframes borderGlow {
-  0%,
-  100% {
-    opacity: 0.8;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-/* 添加内部高光效果 */
-.progject-right-fixed-body::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  right: 2px;
-  height: 30%;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.4) 0%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  border-top-left-radius: 10px;
-  z-index: 1;
-}
-
-.progect-left-fixed-body {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 60px;
-  position: fixed;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 200px;
-  height: 220px;
-  z-index: 9999;
-  cursor: pointer;
-}
-
-.project-left-arrow {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
-
-.project-left-part1 {
-  position: absolute;
-  left: -100px;
-  width: 150px;
-  height: 150px;
-  transform: translateX(0px) rotate(50deg);
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 2px #a3f0ee;
-  z-index: 9;
-}
-
-.project-left-part2 {
-  position: absolute;
-  left: -200px;
-  bottom: 0;
-  width: 300px;
-  height: 300px;
-  transform: translateX(0px) rotate(50deg);
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 2px #c3ffcb, inset 0 0 0 2px rgba(124, 252, 0, 0.6);
-  z-index: 1;
 }
 
 /* 文件夹样式 */
