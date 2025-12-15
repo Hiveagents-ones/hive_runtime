@@ -1,5 +1,14 @@
 import { useState, useEffect } from "react";
-import { Card, Row, Col, Progress, Typography, Space, Drawer, Spin } from "antd";
+import {
+  Card,
+  Row,
+  Col,
+  Progress,
+  Typography,
+  Space,
+  Drawer,
+  Spin,
+} from "antd";
 import { RightOutlined } from "@ant-design/icons";
 import { Avatar } from "../Avatar";
 import "./ProjectMonitoring.css";
@@ -86,6 +95,7 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
   };
 
   const handleFolderClick = () => {
+    setIsFolderClicked(true);
     handleOpenWork(); // 左侧点击文件夹 → 打开 Work（文件树）
     console.log("左侧图标被点击");
   };
@@ -136,7 +146,15 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
 
   if (loading) {
     return (
-      <div className={cn("project-linear")} style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+      <div
+        className={cn("project-linear")}
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "400px",
+        }}
+      >
         <Spin size="large" tip="加载中..." />
       </div>
     );
@@ -144,14 +162,26 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
 
   if (error) {
     return (
-      <div className={cn("project-linear")} style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+      <div
+        className={cn("project-linear")}
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "400px",
+        }}
+      >
         <Text type="danger">{error}</Text>
       </div>
     );
   }
 
-  const runTimeData = stats ? parseRunTime(stats.runTime) : { hours: "0", minutes: "0" };
-  const progressPercent = stats ? Math.round((stats.progress / stats.progressTotal) * 100) : 0;
+  const runTimeData = stats
+    ? parseRunTime(stats.runTime)
+    : { hours: "0", minutes: "0" };
+  const progressPercent = stats
+    ? Math.round((stats.progress / stats.progressTotal) * 100)
+    : 0;
 
   return (
     <div className={cn("project-linear")}>
@@ -225,8 +255,10 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
               Run Time
             </Text>
             <div style={{ fontSize: "64px", marginTop: "8px" }}>
-              {runTimeData.hours}<span style={{ fontSize: "30px" }}>h</span>
-              {runTimeData.minutes}<span style={{ fontSize: "30px" }}>mins</span>
+              {runTimeData.hours}
+              <span style={{ fontSize: "30px" }}>h</span>
+              {runTimeData.minutes}
+              <span style={{ fontSize: "30px" }}>mins</span>
             </div>
           </div>
           <div className={cn("project-linear-Text")}>
@@ -250,7 +282,11 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
             <Text strong style={{ fontSize: "30px" }}>
               Progress
             </Text>
-            <Progress percent={progressPercent} strokeWidth={5} showInfo={false} />
+            <Progress
+              percent={progressPercent}
+              strokeWidth={5}
+              showInfo={false}
+            />
           </div>
         </Row>
       </Card>
@@ -280,10 +316,7 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
                 <div style={{ marginTop: "8px", fontSize: "14px" }}>
                   <Space align="center">
                     <span style={{ height: "40px", width: "40px" }}>
-                      <Avatar
-                        src={task.agent?.avatar}
-                        alt={task.agent?.name}
-                      />
+                      <Avatar src={task.agent?.avatar} alt={task.agent?.name} />
                     </span>
                     <Text className={cn("project-linear-task")}>
                       {task.title.split(" | ")[0]}
