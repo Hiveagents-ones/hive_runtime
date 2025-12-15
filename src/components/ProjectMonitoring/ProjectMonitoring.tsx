@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import projectIcon from "../../assets/project-right-icon.png";
 import folderPart1 from "../../assets/folder-part1.png";
 import folderPart2 from "../../assets/folder-part2.png";
+import notebook from "../../assets/notebook.png";
+import pen from "../../assets/pen.png";
 import file from "../../assets/file.png";
 import Work from "@/pages/Work/Work";
 import WorkPreview from "@/pages/Work/WorkPreview";
@@ -153,23 +155,34 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
 
   return (
     <div className={cn("project-linear")}>
-      {/* 右侧固定部分 */}
-      {!isWorkOpen && !isWorkPreviewOpen && (
-        <div
-          className={cn(
-            "progject-right-fixed-body",
-            isRightHovered ? "right-hovered" : ""
-          )}
-          onMouseEnter={handleRightMouseEnter}
-          onMouseLeave={handleRightMouseLeave}
-          onClick={handleRightClick}
-        >
-          <div className={cn("project-right-icon")}>
-            <img src={projectIcon} className={cn("project-icon-img")} />
-          </div>
+      {/* 笔记本部分 */}
+      <div
+        className={cn(
+          "project-notebook-body",
+          isRightHovered ? "notebook-hover" : ""
+        )}
+        onMouseEnter={handleRightMouseEnter}
+        onMouseLeave={handleRightMouseLeave}
+        onClick={handleRightClick}
+      >
+        <div className={cn("project-notebook-detail")}>
+          <img
+            src={notebook}
+            className={cn("project-notebook-img")}
+            alt="notebook"
+          />
+          <div className={cn("project-notebook-text1")}></div>
+          <div className={cn("project-notebook-text2")}></div>
+          <img
+            src={pen}
+            className={cn(
+              "project-notebook-pen",
+              isRightHovered ? "pen-writing" : ""
+            )}
+            alt="pen"
+          />
         </div>
-      )}
-
+      </div>
       {/* 文件夹部分 */}
       {!isWorkOpen && !isWorkPreviewOpen && (
         <div

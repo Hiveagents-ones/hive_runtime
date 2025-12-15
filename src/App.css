@@ -85,10 +85,13 @@
   --v-main-color: #14c9c9;
 
   /* 字体相关颜色 */
+  --v-text-title-main-color: #268687;
+  --v-text-title-sub-main-color: #80b2b3;
   --v-text-primary-color: #000000;
   --v-text-secondary-color: #666666;
   --v-content-color: #b7b5b5;
   --v-agent-color: #b6c1fa;
+  --v-text-file-tree-color: #104849;
 
   /*  文件相关颜色 */
   --v-pdf-color: #d92d20;
@@ -98,8 +101,24 @@
 
   /* 边框相关变量 */
   --v-border-color: #d1d1d6;
+  --v-download-color: #ffffff33;
   --v-border: 1px solid var(--v-border-color);
+  --v-download-border: 1px solid var(--v-download-color);
 
   /* 阴影相关变量 */
   --v-focus-shadow-color: rgba(20, 201, 201, 0.2);
+
+  /* 背景相关变量 */
+  --v-file-tree-bg-page-color: #f1f7f7;
+  --v-sidebar-bg-color: #e5faf2;
+
+  /* 按钮相关变量 */
+  --v-download-btn-bg-color: linear-gradient(
+    135deg,
+    #eaee9e 10%,
+    #e7df9a 25%,
+    #a5eed7 50%,
+    #b1c3d6 85%,
+    #92c1e1 100%
+  );
 }
