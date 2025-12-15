@@ -281,7 +281,7 @@ const Poke: React.FC<PokeProps> = ({
     top: `${position.y}px`,
     position: "fixed",
     cursor: isDragging ? "grabbing" : "grab",
-    zIndex: 9999,
+    zIndex: 10000, // 高于 Drawer(1000) 和 Dock(1001)，低于 PokeChat(10001)
     transition: isDragging ? "none" : "left 0.15s ease, top 0.15s ease",
     userSelect: "none",
     WebkitUserSelect: "none",

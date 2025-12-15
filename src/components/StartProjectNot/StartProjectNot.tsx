@@ -1,14 +1,23 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeftOutlined, ArrowRightOutlined } from "@ant-design/icons";
-import { Button } from "antd";
+import { Button, Spin } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
+import { agentApi } from "@/api";
+import type { AgentListItem } from "@/api";
 import "./StartProjectNot.css";
-
 
 export interface StartProjectNotProps {
   className?: string;
   handleConfirmMenu: () => void;
+}
+
+interface AgentDisplay {
+  id: number;
+  duty: string;
+  detail: string;
+  agentNo: string;
+  avatar: string;
 }
 
 /**
@@ -22,45 +31,51 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
     messages?: Message[];
     requirements?: Requirement[];
   };
+
+  // API 数据状态
+  const [agents, setAgents] = useState<AgentDisplay[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // 加载 Agent 数据
+  useEffect(() => {
+    async function fetchAgents() {
+      try {
+        setLoading(true);
+        const agentsData = await agentApi.getAgents();
+
+        // 选择前两个 Agent 作为推荐
+        const recommendedAgents: AgentDisplay[] = agentsData
+          .slice(0, 2)
+          .map((agent: AgentListItem) => ({
+            id: agent.id,
+            duty: agent.duty,
+            detail: `${agent.name} - 专业的${agent.duty}，能够高效完成相关任务。`,
+            agentNo: agent.agentNo,
+            avatar: agent.avatar,
+          }));
+
+        setAgents(recommendedAgents);
+      } catch (err) {
+        console.error("Failed to fetch agents:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchAgents();
+  }, []);
+
   const menuFun = () => {
     navigate("/homePage", {
       state: { messages, requirements },
     });
   };
+
   const menuFunNot = () => {
     handleConfirmMenu();
   };
 
-  useEffect(() => {}, []);
-
-  const agentList = [
-    {
-      id: 1,
-      duty: "Technical Support Specialist",
-      detail:
-        "Overall project schedule monitoring, External communication (primary interface), Team performance evaluation",
-      agentNo: "Agent No.X",
-      avatar: "https://via.placeholder.com/120/FFCC70/FFFFFF?text=X", // 头像占位图（可替换实际图片）
-    },
-    {
-      id: 2,
-      duty: "Technical Support Specialist",
-      detail:
-        "Overall project schedule monitoring, External communication (primary interface), Team performance evaluation",
-      agentNo: "Agent No.Z",
-      avatar: "https://via.placeholder.com/120/FFCC70/FFFFFF?text=Z",
-    },
-  ];
-
-  interface Agent {
-    id: number;
-    duty: string;
-    detail: string;
-    agentNo: string;
-    avatar: string;
-  }
-
-  const AgentCard = ({ agent }: { agent: Agent }) => {
+  const AgentCard = ({ agent }: { agent: AgentDisplay }) => {
     return (
       <div className="agent-card">
         <div className="card-header">
@@ -91,6 +106,15 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
       </div>
     );
   };
+
+  if (loading) {
+    return (
+      <div className="StartProject-layout" style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+        <Spin size="large" />
+      </div>
+    );
+  }
+
   return (
     <div className="StartProject-layout">
       <div className="StartProject-layout__chat">
@@ -101,17 +125,17 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
           />
           <span style={{ fontSize: "20px" }}>Back to your demands</span>
         </h2>
-        <h2 className="StartProject-layout__Project">Project 1 </h2>
+        <h2 className="StartProject-layout__Project">Project 1</h2>
         <div style={{ textAlign: "center", marginTop: "30px" }}>
           <div style={{ margin: "50px 0" }}>
             <span className="StartProject-layout-span-title">
-              为了确保高质量的交付水平，我们将xxx part交由专属
-              agent.x完成，他能更好的满足您的需求。
+              为了确保高质量的交付水平，我们将此部分交由专属
+              Agent 完成，他们能更好的满足您的需求。
             </span>
           </div>
           <div style={{ display: "flex", justifyContent: "center" }}>
             <div className="agent-list">
-              {agentList.map((agent) => (
+              {agents.map((agent) => (
                 <AgentCard key={agent.id} agent={agent} />
               ))}
             </div>
@@ -119,12 +143,10 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
         </div>
       </div>
       <div style={{ textAlign: "center", marginTop: "30px" }}>
-        {/* 底部箭头按钮 */}
         <div>
-          {" "}
           <Button className="StartProject-layout-Button" onClick={menuFunNot}>
             <ArrowRightOutlined />
-          </Button>{" "}
+          </Button>
         </div>
       </div>
     </div>
