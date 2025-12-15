@@ -1,15 +1,22 @@
 // Work.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Input, Button, Tree, Checkbox, Image, Spin } from "antd";
 import {
   SearchOutlined,
   DownloadOutlined,
   EyeOutlined,
   DoubleLeftOutlined,
+  ClockCircleOutlined,
+  SettingOutlined,
 } from "@ant-design/icons";
 import type { GetProps, TreeDataNode } from "antd";
 import { DndContext } from "@dnd-kit/core";
 import styles from "./Work.module.css";
+import { ChevronRight, ChevronLeft } from "lucide-react";
+import { Dock } from "@/components/Dock/Dock";
+import { Avatar } from "@/components/Avatar/Avatar";
+import { AnimatedThemeToggler } from "@/components/AnimatedThemeToggler/AnimatedThemeToggler";
+import { DockIcon } from "@/components/Dock/Dock";
 import type { CheckboxChangeEvent } from "antd/es/checkbox";
 import type { WorkProps, DocItemProps } from "@/type/work";
 import { fileApi } from "@/api";
@@ -61,7 +68,10 @@ const renderTreeNodes = (data: any[]) => {
 };
 
 // 将 API 文件树转换为 antd TreeDataNode 格式
-function convertToTreeData(folders: Folder[], rootFiles: ApiFile[]): TreeDataNode[] {
+function convertToTreeData(
+  folders: Folder[],
+  rootFiles: ApiFile[]
+): TreeDataNode[] {
   const result: TreeDataNode[] = [];
 
   folders.forEach((folder) => {
@@ -105,9 +115,15 @@ function convertToDocItems(files: ApiFile[]): DocItemProps[] {
   return files.map((file) => ({
     id: file.id,
     name: file.name,
-    introduction: file.description || `文件类型: ${file.fileType}，大小: ${(file.size / 1024).toFixed(1)}KB`,
-    imgSrc: file.thumbnailUrl || "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
+    introduction:
+      file.description ||
+      `文件类型: ${file.fileType}，大小: ${(file.size / 1024).toFixed(1)}KB`,
+    imgSrc:
+      file.thumbnailUrl ||
+      "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
     checked: false,
+    size: 10021,
+    url: "",
   }));
 }
 
@@ -116,6 +132,7 @@ interface WorkComponentProps extends WorkProps {
 }
 
 const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
+  const mainContentRef = useRef<HTMLDivElement>(null);
   const [searchText, setSearchText] = useState("");
   const [docAllDownload, setDocAllDownload] = useState<boolean>(false);
   const [docItems, setDocItems] = useState<DocItemProps[]>([]);
@@ -134,16 +151,24 @@ const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
         ]);
 
         // 转换文件树
-        const convertedTree = convertToTreeData(fileTreeData.folders, fileTreeData.rootFiles);
+        const convertedTree = convertToTreeData(
+          fileTreeData.folders,
+          fileTreeData.rootFiles
+        );
         setTreeData(convertedTree);
         setFileCount(fileTreeData.totalFiles);
 
         // 转换文档列表（过滤出文档类型）
-        const docFiles = filesData.filter((f) =>
-          ["document", "spreadsheet", "presentation"].includes(f.fileType) ||
-          f.name.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|md)$/i)
+        const docFiles = filesData.filter(
+          (f) =>
+            ["document", "spreadsheet", "presentation"].includes(f.fileType) ||
+            f.name.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|md)$/i)
         );
-        setDocItems(convertToDocItems(docFiles.length > 0 ? docFiles : filesData.slice(0, 5)));
+        setDocItems(
+          convertToDocItems(
+            docFiles.length > 0 ? docFiles : filesData.slice(0, 5)
+          )
+        );
       } catch (err) {
         console.error("Failed to fetch file data:", err);
       } finally {
@@ -196,7 +221,7 @@ const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
 
   return (
     <DndContext>
-      <div className={styles.workContainer}>
+      <div className={styles.workContainer} ref={mainContentRef}>
         <div className={styles.workBody}>
           {/* sidebar */}
           <div className={styles.sidebar} onClick={handleClose}>
@@ -230,7 +255,13 @@ const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
               </div>
               <div className={styles.filesList}>
                 {loading ? (
-                  <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      padding: "40px",
+                    }}
+                  >
                     <Spin />
                   </div>
                 ) : (
@@ -246,6 +277,33 @@ const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
               </div>
             </div>
             {/* Doc */}
+            <Dock
+              className="app-dock"
+              draggable
+              dragConstraints={mainContentRef}
+              collapsible
+              defaultCollapsed
+              collapsedIcon={<Avatar fallback="M" />}
+              expandIcon={<ChevronRight size={18} />}
+              collapseIcon={<ChevronLeft size={18} />}
+              initialPosition={{ x: 20, y: 20 }}
+              iconSize={40}
+              iconMagnification={52}
+              iconDistance={100}
+            >
+              <DockIcon>
+                <Avatar fallback="M" className="dock-avatar" />
+              </DockIcon>
+              <DockIcon>
+                <SettingOutlined style={{ color: "#4f4d4d" }} />
+              </DockIcon>
+              <DockIcon>
+                <ClockCircleOutlined style={{ color: "#4f4d4d" }} />
+              </DockIcon>
+              <DockIcon>
+                <AnimatedThemeToggler />
+              </DockIcon>
+            </Dock>
             <div className={styles.docBody}>
               <div className={styles.docHeader}>
                 <div className={styles.docTitle}>
