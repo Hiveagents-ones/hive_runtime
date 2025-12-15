@@ -30,7 +30,7 @@
   font-size: 30px;
   text-align: center;
   line-height: 110px;
-  /* color: var(--v-text-primary-color); */
+  color: var(--v-sidebar-icon-color);
   z-index: 9;
   cursor: pointer;
 }
@@ -237,6 +237,7 @@
   flex: 1;
   display: flex;
   align-items: baseline;
+  gap: 8px;
 }
 
 /* 自定义复选框样式 */
@@ -269,6 +270,7 @@
 .docCount {
   font-size: 14px;
   color: var(--v-text-title-sub-main-color);
+  margin-left: 13px;
 }
 
 .docHeadCheckbox {
