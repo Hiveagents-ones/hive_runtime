@@ -61,13 +61,25 @@ const PreviewContainer = () => {
                   <div className={styles.taskDeyalItem}>
                     用React或Vue开发交互式Web应用，实现聊天界面、多智能体协作逻辑及可视比组件，并部署上线。
                   </div>
-                  <Progress type="circle" percent={50} size={20} />
+                  <Progress
+                    type="circle"
+                    percent={50}
+                    size={20}
+                    strokeColor="#32a8a8"
+                    trailColor="#d0f2f1"
+                  />
                 </div>
                 <div className={styles.taskDetail}>
                   <div className={styles.taskDeyalItem}>
                     用React或Vue开发交互式Web应用，实现聊天界面、多智能体协作逻辑及可视比组件，并部署上线。
                   </div>
-                  <Progress type="circle" percent={50} size={20} />
+                  <Progress
+                    type="circle"
+                    percent={50}
+                    size={20}
+                    strokeColor="#32a8a8"
+                    trailColor="#d0f2f1"
+                  />
                 </div>
               </div>
             </div>
@@ -331,7 +343,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({ onClosePage }) => {
                       <span
                         className={styles.tabText}
                         style={{
-                          color: item.isActive ? "#3d5af1" : "#6B6767",
+                          color: item.isActive ? "#268687" : "#80b2b3",
                           fontWeight: item.isActive ? 600 : "normal",
                         }}
                       >

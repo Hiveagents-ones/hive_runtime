@@ -2,6 +2,7 @@
   display: flex;
   width: 100vw;
   height: 100vh;
+  background-color: var(--v-page-bg-color);
 }
 
 .workBody {
@@ -12,6 +13,7 @@
   border: var(--v-border);
   border-radius: 7px;
   z-index: 10;
+  background-color: var(--v-work-bg-color);
 }
 
 .sidebar {
@@ -393,7 +395,7 @@
   display: flex;
   width: 100vw;
   height: 100vh;
-  background-color: #fff;
+  background-color: var(--v-page-bg-color);
 }
 
 .workPreviewContainer .leftBody {
@@ -517,7 +519,7 @@
 .previewContainer {
   width: 100%;
   height: 90vh;
-  background-color: #fff;
+  background-color: var(--v-work-bg-color);
   border: var(--v-border);
   /* border-top: 1px solid transparent !important; */
   border-radius: 0 8px 8px 8px;
@@ -547,9 +549,9 @@
   height: calc(100% - 50px);
 }
 
-.customTab:hover:not(.customTabActive) .tabText {
-  color: #3d5af1 !important;
-}
+/* .customTab:hover:not(.customTabActive) .tabText {
+  color: var(--v-text-title-main-color) !important;
+} */
 
 .chatItemBody {
   width: 100%;
@@ -564,7 +566,7 @@
 .chatItemTitle {
   font-size: 16px;
   font-weight: 500;
-  color: #3d5af1;
+  color: var(--v-text-title-main-color);
   padding: 12px 16px;
 }
 
@@ -579,16 +581,16 @@
 }
 
 .thinkIcon {
-  color: var(--v-content-color);
+  color: var(--v-text-title-sub-main-color);
 }
 
 .thinkText {
   width: 100%;
   padding: 10px 0;
   margin: 4px 6px;
-  border-left: 2px solid #e5e5e5;
+  border-left: 2px solid var(--v-line-border-color);
   font-size: 12px;
-  color: var(--v-content-color);
+  color: var(--v-text-title-sub-main-color);
 }
 
 .thinkDesc {
@@ -615,7 +617,7 @@
 .userName,
 .userNo {
   font-size: 16px;
-  color: var(--v-text-secondary-color);
+  color: var(--v-text-title-main-color);
 }
 
 /* 在两者之间添加分隔符 */
@@ -628,14 +630,14 @@
   display: flex;
   justify-content: space-between;
   margin: 0 20px 0 71px;
-  border-left: 2px solid #e5e5e5;
+  border-left: 2px solid var(--v-line-border-color);
 }
 
 .taskDeyalItem {
   width: 90%;
   padding: 4px;
   font-size: 14px;
-  color: var(--v-content-color);
+  color: var(--v-text-title-sub-main-color);
   margin-right: 8px;
   margin-left: 10px;
 }
@@ -663,7 +665,7 @@
 .collabJob,
 .collabName {
   font-size: 12px;
-  color: var(--v-agent-color);
+  color: var(--v-chat-user-title-color);
 }
 
 .collabJob:not(:last-child)::after {
@@ -674,7 +676,7 @@
 .chatMessage {
   width: 90%;
   font-size: 14px;
-  color: var(--v-text-secondary-color);
+  color: var(--v-text-title-sub-main-color);
   margin-top: 10px;
 }
 
@@ -685,7 +687,7 @@
   transform: translateY(-50%);
   width: 51px;
   height: 110px;
-  background: #898de94f;
+  background: var(--v-sidebar-bg-color);
   border: 1px solid #ececec;
   border-top-left-radius: 12px;
   border-bottom-left-radius: 12px;
@@ -693,6 +695,7 @@
   text-align: center;
   line-height: 110px;
   cursor: pointer;
+  color: var(--v-sidebar-icon-color);
   /* color: var(--v-text-primary-color); */
   /* z-index: 10; */
 }
@@ -727,7 +730,7 @@
   height: 0;
   border-left: 8px solid transparent;
   border-right: 8px solid transparent;
-  border-bottom: 8px solid white;
+  border-bottom: 8px solid var(--v-tab-popup-border-color);
   filter: drop-shadow(0 -2px 2px rgba(0, 0, 0, 0.1));
 }
 
@@ -735,13 +738,14 @@
 .popupContent {
   width: 380px;
   max-height: 320px;
-  background: white;
+  background: var(--v-tab-popup-bg-color);
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   border: 1px solid rgba(0, 0, 0, 0.08);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  backdrop-filter: blur(50px);
 }
 
 /* 弹出框头部 */
@@ -772,7 +776,7 @@
 
 .workerName {
   font-size: 14px;
-  color: #3d5af1;
+  color: var(--v-text-title-main-color);
   font-weight: 500;
   margin-bottom: 2px;
 }
@@ -793,7 +797,7 @@
 .descriptionText {
   font-size: 14px;
   line-height: 1.6;
-  color: #555;
+  color: var(--v-text-title-sub-main-color);
   white-space: pre-line;
 }
 

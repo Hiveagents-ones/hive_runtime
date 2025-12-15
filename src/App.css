@@ -85,6 +85,8 @@
   --v-content-color: #b7b5b5;
   --v-agent-color: #b6c1fa;
   --v-text-file-tree-color: #104849;
+  --v-chat-user-title-color: #a3cca7;
+  --v-sidebar-icon-color: #000000;
 
   /*  文件相关颜色 */
   --v-pdf-color: #d92d20;
@@ -97,6 +99,8 @@
   --v-download-color: #ffffff33;
   --v-border: 1px solid var(--v-border-color);
   --v-download-border: 1px solid var(--v-download-color);
+  --v-line-border-color: #e5f6f4;
+  --v-tab-popup-border-color: #ffffff;
 
   /* 阴影相关变量 */
   --v-focus-shadow-color: rgba(20, 201, 201, 0.2);
@@ -104,6 +108,11 @@
   /* 背景相关变量 */
   --v-file-tree-bg-page-color: #f1f7f7;
   --v-sidebar-bg-color: #e5faf2;
+  --v-page-bg-color: #ffffff;
+  --v-work-bg-color: #ffffff;
+  --v-progress-stroke-bg-color: #32a8a8;
+  --v-progress-trail-bg-color: #d0f2f1;
+  --v-tab-popup-bg-color: #ffffff;
 
   /* 按钮相关变量 */
   --v-download-btn-bg-color: linear-gradient(
@@ -114,4 +123,22 @@
     #b1c3d6 85%,
     #92c1e1 100%
   );
+}
+
+[data-theme="dark"],
+.theme-dark {
+  /* 背景相关变量 */
+  --v-page-bg-color: #171923;
+  --v-work-bg-color: #393b44;
+  --v-sidebar-bg-color: #393b44;
+  --v-tab-popup-bg-color: rgba(255, 255, 255, 0.1); /* 半透明背景 */
+  /* 字体相关颜色 */
+  --v-file-tree-bg-page-color: #393b44;
+  --v-text-title-main-color: #ffffff;
+  --v-text-title-sub-main-color: #9c9da1;
+  --v-text-file-tree-color: #ffffff;
+  --v-chat-user-title-color: #949cc6;
+  --v-sidebar-icon-color: #ffffff;
+  /* 边框相关变量 */
+  --v-tab-popup-border-color: #3b3d47;
 }
