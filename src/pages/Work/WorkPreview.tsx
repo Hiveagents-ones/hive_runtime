@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Loading3QuartersOutlined,
   UserOutlined,
@@ -6,15 +6,10 @@ import {
 } from "@ant-design/icons";
 import { Avatar as AvataAnt, Progress } from "antd";
 import { DndContext } from "@dnd-kit/core";
-import type { WorkPreviewProps, WorkerPopupProps } from "@/type/work";
-import { tabData } from "../../data/MockWork";
+import type { WorkPreviewProps, WorkerPopupProps, TabItemProps } from "@/type/work";
 import styles from "./Work.module.css";
-import Poke from "@/components/PokeBall/Poke";
-import PokeChat from "@/components/PokeChat/PokeChat";
-import { Dock, DockIcon } from "../../components/Dock/index";
-import { AnimatedThemeToggler } from "../../components/AnimatedThemeToggler/index";
-import { Avatar } from "../../components/Avatar/index";
-import { ChevronRight, ChevronLeft } from "lucide-react";
+import { projectApi } from "@/api";
+import type { TeamMember } from "@/api";
 
 const PreviewContainer = () => {
   return (
@@ -211,16 +206,55 @@ const onChange = (key: string) => {
   console.log(key);
 };
 
-const WorkPreview: React.FC<WorkPreviewProps> = ({ onClosePage }) => {
+// 将 TeamMember 转换为 TabItemProps
+function convertToTabData(members: TeamMember[]): TabItemProps[] {
+  return members.map((member, index) => ({
+    id: member.id,
+    label: member.agent.name,
+    avatar: member.agent.avatar,
+    status: index % 3, // 轮流分配状态 0, 1, 2
+    workerName: member.agent.name,
+    workerPosition: member.role || member.agent.duty,
+    workerDescription: `${member.agent.duty} - 每分钟成本: $${member.agent.costPerMin}`,
+    workerDepartment: member.agent.agentNo,
+  }));
+}
+
+interface WorkPreviewComponentProps extends WorkPreviewProps {
+  projectId?: number;
+}
+
+const WorkPreview: React.FC<WorkPreviewComponentProps> = ({ onClosePage, projectId = 3 }) => {
   const appRef = useRef<HTMLDivElement>(null);
   const [activeKey, setActiveKey] = useState("1");
-  const [pokeChatVisible, setPokeChatVisible] = useState(false);
-  const [pokeChatKey, setPokeChatKey] = useState(0);
   // 添加悬停状态
   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
   // 添加弹出框位置状态
   const [popupPosition, setPopupPosition] = useState({ x: 0, y: 0 });
   const tabRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  // API 数据状态
+  const [tabData, setTabData] = useState<TabItemProps[]>([]);
+  const [_loading, setLoading] = useState(true);
+
+  // 加载团队成员数据
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setLoading(true);
+        const teamMembers = await projectApi.getProjectTeam(projectId);
+        const convertedData = convertToTabData(teamMembers);
+        setTabData(convertedData);
+        if (convertedData.length > 0) {
+          setActiveKey(convertedData[0].id.toString());
+        }
+      } catch (err) {
+        console.error("Failed to fetch team members:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, [projectId]);
 
   const handleChange = (key: string) => {
     setActiveKey(key);
@@ -228,7 +262,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({ onClosePage }) => {
   };
 
   // 鼠标悬停事件处理
-  const handleMouseEnter = (key: string, event: React.MouseEvent) => {
+  const handleMouseEnter = (key: string, _event: React.MouseEvent) => {
     setHoveredTab(key);
     const tabElement = tabRefs.current[key];
     if (tabElement) {
@@ -268,28 +302,6 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({ onClosePage }) => {
     };
   });
 
-  const handleTogglePokeChat = () => {
-    if (!pokeChatVisible) {
-      // 打开时重置key，强制重新挂载组件
-      setPokeChatKey((prev) => prev + 1);
-    }
-    setPokeChatVisible(!pokeChatVisible);
-  };
-
-  // 可选的事件处理函数
-  const handlePokeChatClose = () => {
-    console.log("PokeChat关闭了");
-    setPokeChatVisible(false);
-  };
-
-  const handleMessageSend = (content: string) => {
-    console.log("发送消息:", content);
-  };
-
-  const handleConfirmClick = () => {
-    console.log("确认需求按钮被点击");
-  };
-
   const handlePageClose = () => {
     if (onClosePage) {
       onClosePage();
@@ -301,7 +313,6 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({ onClosePage }) => {
       <div className={styles.workPreviewContainer} ref={appRef}>
         {/* sidebar */}
         <div className={styles.leftBody}>
-          <Poke onClick={handleTogglePokeChat} />
           <div className={styles.previewSidebar} onClick={handlePageClose}>
             <DoubleRightOutlined />
           </div>
@@ -371,18 +382,6 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({ onClosePage }) => {
             </div>
           </div>
         </div>
-        {/* chat  */}
-        {pokeChatVisible && (
-          <PokeChat
-            key={pokeChatKey}
-            visible={true}
-            showChat={true}
-            showRecord={false}
-            onClose={handlePokeChatClose}
-            onMessageSend={handleMessageSend}
-            onConfirmClick={handleConfirmClick}
-          />
-        )}
       </div>
       {/* Tab弹出框 */}
       <WorkerPopup
@@ -394,27 +393,6 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({ onClosePage }) => {
         onMouseEnter={() => setHoveredTab(hoveredTab)}
         onMouseLeave={() => setHoveredTab(null)}
       />
-      <Dock
-        className="app-dock"
-        draggable
-        dragConstraints={appRef}
-        collapsible
-        defaultCollapsed
-        collapsedIcon={<Avatar fallback="M" />}
-        expandIcon={<ChevronRight size={18} />}
-        collapseIcon={<ChevronLeft size={18} />}
-        initialPosition={{ x: 20, y: 20 }}
-        iconSize={40}
-        iconMagnification={52}
-        iconDistance={100}
-      >
-        <DockIcon>
-          <Avatar fallback="M" className="dock-avatar" />
-        </DockIcon>
-        <DockIcon>
-          <AnimatedThemeToggler />
-        </DockIcon>
-      </Dock>
     </DndContext>
   );
 };

@@ -40,16 +40,16 @@
 
 .theme-toggler__icons {
   position: relative;
-  width: 20px;
-  height: 20px;
+  width: 30px;
+  height: 30px;
 }
 
 .theme-toggler__icon {
   position: absolute;
   top: 0;
   left: 0;
-  width: 20px;
-  height: 20px;
+  width: 30px;
+  height: 30px;
   color: var(--color-icon-primary);
   transition: opacity 0.3s ease, transform 0.3s ease;
 }

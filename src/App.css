@@ -56,7 +56,7 @@
  * App Dock
  * ======================================== */
 .app-dock {
-  z-index: 100;
+  z-index: 1001; /* 高于 antd Drawer 的 z-index (1000) */
   animation: dockFadeIn 0.3s ease;
 }
 
@@ -72,7 +72,14 @@
 .dock-avatar {
   cursor: pointer;
 }
-
+.app-search {
+  width: 261px;
+  border-radius: 50px;
+  height: 42px;
+  padding-left: 20px;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-input);
+}
 :root {
   /* 主题色 */
   --v-main-color: #14c9c9;

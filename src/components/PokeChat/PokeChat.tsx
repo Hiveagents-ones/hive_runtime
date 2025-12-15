@@ -3,16 +3,25 @@ import { ArrowUpOutlined, CloseCircleFilled } from "@ant-design/icons";
 import { useState, useRef, useEffect } from "react";
 import styles from "./PokeChat.module.css";
 import type { messageProps, PokeChatProps } from "@/type/poke";
-import { messageData } from "@/data/MockPoke";
 
 const { TextArea } = Input;
+
+// 默认初始消息
+const defaultInitialMessages: messageProps[] = [
+  {
+    id: 1,
+    content: "您好！我是Assistant Agent，有什么可以帮助您的？",
+    sender: "assistant",
+    avatar: "A",
+  },
+];
 
 const PokeChat: React.FC<PokeChatProps> = ({
   visible = true,
   showChat: externalShowChat = true,
   showRecord: externalShowRecord = false,
   onClose,
-  initialMessages = messageData,
+  initialMessages = defaultInitialMessages,
   onMessageSend,
   onConfirmClick,
 }) => {

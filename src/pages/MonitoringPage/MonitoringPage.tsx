@@ -8,6 +8,8 @@ import {
   Dock,
   DockIcon,
 } from "../../components";
+import Poke from "../../components/PokeBall/Poke";
+import PokeChat from "../../components/PokeChat/PokeChat";
 import {
 ClockCircleOutlined,
 SettingOutlined
@@ -34,9 +36,33 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   // Loading state: true = showing progress bar, false = showing monitoring
   const [isLoading, setIsLoading] = useState(true);
 
+  // Poke Chat 状态
+  const [pokeChatVisible, setPokeChatVisible] = useState(false);
+  const [pokeChatKey, setPokeChatKey] = useState(0);
+
   // Handle progress complete - show monitoring
   const handleProgressComplete = useCallback(() => {
     setIsLoading(false);
+  }, []);
+
+  // Poke Chat 处理函数
+  const handleTogglePokeChat = useCallback(() => {
+    if (!pokeChatVisible) {
+      setPokeChatKey((prev) => prev + 1);
+    }
+    setPokeChatVisible(!pokeChatVisible);
+  }, [pokeChatVisible]);
+
+  const handlePokeChatClose = useCallback(() => {
+    setPokeChatVisible(false);
+  }, []);
+
+  const handleMessageSend = useCallback((content: string) => {
+    console.log("发送消息:", content);
+  }, []);
+
+  const handleConfirmClick = useCallback(() => {
+    console.log("确认需求按钮被点击");
   }, []);
 
    const handleOverview = useCallback(() => {
@@ -51,6 +77,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     >
       
       <Dock
+        className="app-dock"
         draggable
         dragConstraints={mainContentRef}
         collapsible
@@ -89,6 +116,22 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         <div className="monitoring-page__content">
           <ProjectMonitoring />
         </div>
+      )}
+
+      {/* 全局 Poke 精灵球 */}
+      <Poke onClick={handleTogglePokeChat} />
+
+      {/* 全局 PokeChat 对话框 */}
+      {pokeChatVisible && (
+        <PokeChat
+          key={pokeChatKey}
+          visible={true}
+          showChat={true}
+          showRecord={false}
+          onClose={handlePokeChatClose}
+          onMessageSend={handleMessageSend}
+          onConfirmClick={handleConfirmClick}
+        />
       )}
     </main>
   );

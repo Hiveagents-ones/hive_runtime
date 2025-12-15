@@ -2,7 +2,11 @@
   display: flex;
   width: 100vw;
   height: 100vh;
+<<<<<<< HEAD
   background-color: var(--v-page-bg-color);
+=======
+  background: transparent;
+>>>>>>> a109170bd0f8fafceade4f4c34bdd2a3d193fcf0
 }
 
 .workBody {
@@ -13,7 +17,11 @@
   border: var(--v-border);
   border-radius: 7px;
   z-index: 10;
+<<<<<<< HEAD
   background-color: var(--v-work-bg-color);
+=======
+  background-color: #fff;
+>>>>>>> a109170bd0f8fafceade4f4c34bdd2a3d193fcf0
 }
 
 .sidebar {
@@ -395,7 +403,11 @@
   display: flex;
   width: 100vw;
   height: 100vh;
+<<<<<<< HEAD
   background-color: var(--v-page-bg-color);
+=======
+  background: transparent;
+>>>>>>> a109170bd0f8fafceade4f4c34bdd2a3d193fcf0
 }
 
 .workPreviewContainer .leftBody {
@@ -410,6 +422,8 @@
   margin-left: 0;
   margin-bottom: 0;
   overflow: hidden;
+  background-color: #fff;
+  border-radius: 8px;
 }
 
 /* 修改预览区域样式 */

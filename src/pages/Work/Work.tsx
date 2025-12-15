@@ -1,20 +1,19 @@
 // Work.tsx
-import { use, useEffect, useState } from "react";
-import { Input, Button, Tree, Checkbox, Image } from "antd";
+import { useEffect, useState } from "react";
+import { Input, Button, Tree, Checkbox, Image, Spin } from "antd";
 import {
   SearchOutlined,
   DownloadOutlined,
   EyeOutlined,
   DoubleLeftOutlined,
 } from "@ant-design/icons";
-import type { GetProps } from "antd";
+import type { GetProps, TreeDataNode } from "antd";
 import { DndContext } from "@dnd-kit/core";
 import styles from "./Work.module.css";
 import type { CheckboxChangeEvent } from "antd/es/checkbox";
 import type { WorkProps, DocItemProps } from "@/type/work";
-import { treeData, docItemList } from "../../data/MockWork";
-import Poke from "@/components/PokeBall/Poke";
-import PokeChat from "@/components/PokeChat/PokeChat";
+import { fileApi } from "@/api";
+import type { Folder, File as ApiFile } from "@/api";
 
 type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
@@ -61,15 +60,101 @@ const renderTreeNodes = (data: any[]) => {
   });
 };
 
-// 处理treeData，添加自定义渲染
-const customTreeData = renderTreeNodes(treeData);
+// 将 API 文件树转换为 antd TreeDataNode 格式
+function convertToTreeData(folders: Folder[], rootFiles: ApiFile[]): TreeDataNode[] {
+  const result: TreeDataNode[] = [];
 
-const Work: React.FC<WorkProps> = ({ onClosePage }) => {
+  folders.forEach((folder) => {
+    const folderNode: TreeDataNode = {
+      title: folder.name,
+      key: `folder-${folder.id}`,
+      children: [],
+    };
+
+    if (folder.children && folder.children.length > 0) {
+      const childNodes = convertToTreeData(folder.children, []);
+      folderNode.children = [...(folderNode.children || []), ...childNodes];
+    }
+
+    if (folder.files && folder.files.length > 0) {
+      folder.files.forEach((file) => {
+        (folderNode.children as TreeDataNode[]).push({
+          title: file.name,
+          key: `file-${file.id}`,
+          isLeaf: true,
+        });
+      });
+    }
+
+    result.push(folderNode);
+  });
+
+  rootFiles.forEach((file) => {
+    result.push({
+      title: file.name,
+      key: `file-${file.id}`,
+      isLeaf: true,
+    });
+  });
+
+  return result;
+}
+
+// 将 API 文件转换为文档列表格式
+function convertToDocItems(files: ApiFile[]): DocItemProps[] {
+  return files.map((file) => ({
+    id: file.id,
+    name: file.name,
+    introduction: file.description || `文件类型: ${file.fileType}，大小: ${(file.size / 1024).toFixed(1)}KB`,
+    imgSrc: file.thumbnailUrl || "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
+    checked: false,
+  }));
+}
+
+interface WorkComponentProps extends WorkProps {
+  projectId?: number;
+}
+
+const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
   const [searchText, setSearchText] = useState("");
-  const [pokeChatVisible, setPokeChatVisible] = useState(false);
-  const [pokeChatKey, setPokeChatKey] = useState(0);
   const [docAllDownload, setDocAllDownload] = useState<boolean>(false);
-  const [docItems, setDocItems] = useState<DocItemProps[]>(docItemList);
+  const [docItems, setDocItems] = useState<DocItemProps[]>([]);
+  const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [fileCount, setFileCount] = useState(0);
+
+  // 加载文件数据
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setLoading(true);
+        const [fileTreeData, filesData] = await Promise.all([
+          fileApi.getFileTree(projectId),
+          fileApi.getFiles({ project: projectId }),
+        ]);
+
+        // 转换文件树
+        const convertedTree = convertToTreeData(fileTreeData.folders, fileTreeData.rootFiles);
+        setTreeData(convertedTree);
+        setFileCount(fileTreeData.totalFiles);
+
+        // 转换文档列表（过滤出文档类型）
+        const docFiles = filesData.filter((f) =>
+          ["document", "spreadsheet", "presentation"].includes(f.fileType) ||
+          f.name.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|md)$/i)
+        );
+        setDocItems(convertToDocItems(docFiles.length > 0 ? docFiles : filesData.slice(0, 5)));
+      } catch (err) {
+        console.error("Failed to fetch file data:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, [projectId]);
+
+  // 处理treeData，添加自定义渲染
+  const customTreeData = renderTreeNodes(treeData);
 
   const onSearch = (value: string) => {
     console.log("搜索内容:", value);
@@ -103,28 +188,6 @@ const Work: React.FC<WorkProps> = ({ onClosePage }) => {
     setDocAllDownload(allChecked);
   }, [docItems]);
 
-  const handleTogglePokeChat = () => {
-    if (!pokeChatVisible) {
-      // 打开时重置key，强制重新挂载组件
-      setPokeChatKey((prev) => prev + 1);
-    }
-    setPokeChatVisible(!pokeChatVisible);
-  };
-
-  // 可选的事件处理函数
-  const handlePokeChatClose = () => {
-    console.log("PokeChat关闭了");
-    setPokeChatVisible(false);
-  };
-
-  const handleMessageSend = (content: string) => {
-    console.log("发送消息:", content);
-  };
-
-  const handleConfirmClick = () => {
-    console.log("确认需求按钮被点击");
-  };
-
   const handleClose = () => {
     if (onClosePage) {
       onClosePage();
@@ -133,8 +196,6 @@ const Work: React.FC<WorkProps> = ({ onClosePage }) => {
 
   return (
     <DndContext>
-      <Poke onClick={handleTogglePokeChat} />
-
       <div className={styles.workContainer}>
         <div className={styles.workBody}>
           {/* sidebar */}
@@ -161,21 +222,27 @@ const Work: React.FC<WorkProps> = ({ onClosePage }) => {
               <div className={styles.header}>
                 <div className={styles.title}>
                   <div className={styles.name}>Files</div>
-                  <div className={styles.count}>156 files</div>
+                  <div className={styles.count}>{fileCount} files</div>
                 </div>
                 <Button type="primary" className={styles.downAllBtn}>
                   Download All
                 </Button>
               </div>
               <div className={styles.filesList}>
-                <DirectoryTree
-                  multiple
-                  defaultExpandAll
-                  selectable={false}
-                  onExpand={onExpand}
-                  treeData={customTreeData}
-                  className={styles.customTree}
-                />
+                {loading ? (
+                  <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
+                    <Spin />
+                  </div>
+                ) : (
+                  <DirectoryTree
+                    multiple
+                    defaultExpandAll
+                    selectable={false}
+                    onExpand={onExpand}
+                    treeData={customTreeData}
+                    className={styles.customTree}
+                  />
+                )}
               </div>
             </div>
             {/* Doc */}
@@ -187,8 +254,8 @@ const Work: React.FC<WorkProps> = ({ onClosePage }) => {
                     checked={docAllDownload}
                     className={styles.docHeadCheckbox}
                   ></Checkbox>
-                  <div className={styles.docTitleName}>documents</div>
-                  <div className={styles.docCount}>18 files</div>
+                  <div className={styles.name}>documents</div>
+                  <div className={styles.docCount}>{docItems.length} files</div>
                 </div>
                 <Button type="primary" className={styles.docAllBtn}>
                   Download
@@ -232,18 +299,6 @@ const Work: React.FC<WorkProps> = ({ onClosePage }) => {
             </div>
           </div>
         </div>
-        {/* chat  */}
-        {pokeChatVisible && (
-          <PokeChat
-            key={pokeChatKey}
-            visible={true}
-            showChat={true}
-            showRecord={false}
-            onClose={handlePokeChatClose}
-            onMessageSend={handleMessageSend}
-            onConfirmClick={handleConfirmClick}
-          />
-        )}
       </div>
     </DndContext>
   );

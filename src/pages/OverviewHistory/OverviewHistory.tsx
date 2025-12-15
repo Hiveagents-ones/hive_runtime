@@ -1,15 +1,19 @@
-import  { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as echarts from "echarts";
-import {  Tabs, Progress, Row } from "antd";
+import { Tabs, Progress, Row, Spin } from "antd";
 import "antd/dist/reset.css";
 import "./OverviewHistory.css";
 import {
   TeamOutlined,
   HourglassOutlined,
   ThunderboltOutlined,
-} from '@ant-design/icons';
-// 项目数据类型
-interface Project {
+} from "@ant-design/icons";
+import { projectApi, taskApi } from "@/api";
+import type { ProjectListItem, Task } from "@/api";
+
+// 项目显示数据类型
+interface ProjectDisplay {
+  id: number;
   title: string;
   cover: string;
   agents: number;
@@ -32,54 +36,105 @@ interface TaskStats {
   done: number;
   todo: number;
 }
+
 export interface OverviewHistoryProps {
   className?: string;
 }
-export function OverviewHistory({ className }: OverviewHistoryProps) {
-  // 饼图容器Ref
-  const pieChartRef = useRef<HTMLDivElement>(null);
 
-  // 模拟后端数据
-  const taskStats: TaskStats = { doing: 30, done: 60, todo: 10 };
-  const usageQuota: UsageQuota = {
-    runtime: "155d 3h 20mins",
-    creditsUsed: 1138,
-    creditsRemaining: 19762.63,
-  };
-  const projects: Project[] = [
-    {
-      title: "Performs intelligent web search",
-      cover: "https://picsum.photos/id/1/300/200",
-      agents: 7,
-      workingAgents: 4,
-      runtime: "2h 45 mins",
-      credits: "27,455",
-      progress: 50,
-    },
-    {
-      title: "Generates a 5s video",
-      cover: "https://picsum.photos/id/2/300/200",
-      agents: 5,
-      workingAgents: 2,
-      runtime: "1h 2 mins",
-      credits: "1,712",
-      progress: 90,
-    },
-    {
-      title: "Schedules a task",
-      cover: "https://picsum.photos/id/3/300/200",
-      agents: 6,
-      workingAgents: 6,
-      runtime: "30 mins",
-      credits: "1,145",
-      progress: 50,
-    },
-  ];
+export function OverviewHistory({ className }: OverviewHistoryProps) {
+  const pieChartRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<echarts.ECharts | null>(null);
+
+  // API 数据状态
+  const [projects, setProjects] = useState<ProjectDisplay[]>([]);
+  const [taskStats, setTaskStats] = useState<TaskStats>({ doing: 0, done: 0, todo: 0 });
+  const [usageQuota, setUsageQuota] = useState<UsageQuota>({
+    runtime: "0d 0h 0mins",
+    creditsUsed: 0,
+    creditsRemaining: 20000,
+  });
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("all");
+
+  // 加载数据
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setLoading(true);
+
+        // 并行获取项目列表和所有任务
+        const [projectsData, tasksData] = await Promise.all([
+          projectApi.getProjects(),
+          taskApi.getTasks(),
+        ]);
+
+        // 转换项目数据为显示格式
+        const projectDisplays: ProjectDisplay[] = await Promise.all(
+          projectsData.map(async (p: ProjectListItem) => {
+            // 获取每个项目的详细统计
+            const stats = await projectApi.getProjectStats(p.id);
+            const projectTasks = tasksData.filter(
+              (t: Task) => t.id && projectsData.some((proj) => proj.id === p.id)
+            );
+            const workingCount = projectTasks.filter(
+              (t: Task) => t.status === "Working"
+            ).length;
+
+            return {
+              id: p.id,
+              title: p.name,
+              cover: `https://picsum.photos/id/${p.id + 10}/300/200`,
+              agents: stats.memberCount,
+              workingAgents: workingCount || Math.floor(stats.memberCount / 2),
+              runtime: stats.runTime,
+              credits: stats.creditsUsage.toLocaleString(),
+              progress: p.progress,
+            };
+          })
+        );
+
+        setProjects(projectDisplays);
+
+        // 计算任务统计
+        const stats: TaskStats = {
+          doing: tasksData.filter((t: Task) => t.status === "Working").length,
+          done: tasksData.filter((t: Task) => t.status === "Complete").length,
+          todo: tasksData.filter((t: Task) => t.status === "Await").length,
+        };
+        setTaskStats(stats);
+
+        // 计算使用配额
+        const totalCredits = projectDisplays.reduce(
+          (sum, p) => sum + parseInt(p.credits.replace(/,/g, ""), 10),
+          0
+        );
+        setUsageQuota({
+          runtime: projectDisplays[0]?.runtime || "0h",
+          creditsUsed: totalCredits,
+          creditsRemaining: Math.max(0, 20000 - totalCredits),
+        });
+      } catch (err) {
+        console.error("Failed to fetch data:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchData();
+  }, []);
 
   // 初始化饼图
   useEffect(() => {
-    if (!pieChartRef.current) return;
+    if (!pieChartRef.current || loading) return;
+
+    // 销毁旧图表
+    if (chartRef.current) {
+      chartRef.current.dispose();
+    }
+
     const chart = echarts.init(pieChartRef.current);
+    chartRef.current = chart;
+
     chart.setOption({
       tooltip: { trigger: "item" },
       series: [
@@ -87,25 +142,24 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
           name: "Project Tasks",
           type: "pie",
           radius: "80%",
-          // radius: ["40%", "70%"],
           data: [
             { value: taskStats.doing, name: "doing" },
             { value: taskStats.done, name: "done" },
             { value: taskStats.todo, name: "to Do" },
           ],
-          label: { show: true,position:'inside', },
+          label: { show: true, position: "inside" },
           labelLine: { show: false },
-          itemStyle:{
-            color:(params:any)=>{
-              if(params.name  === "doing"){
-                return "#6f6f6f"
-              }else if(params.name  === "done"){
-                return "#d4d1d1ff"
-              }else{
-                return '#747996'
+          itemStyle: {
+            color: (params: { name: string }) => {
+              if (params.name === "doing") {
+                return "#6f6f6f";
+              } else if (params.name === "done") {
+                return "#d4d1d1ff";
+              } else {
+                return "#747996";
               }
-            }
-          }
+            },
+          },
         },
       ],
       legend: {
@@ -122,17 +176,34 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
           }`,
       },
     });
-    return () => chart.dispose();
-  }, [taskStats]);
+
+    return () => {
+      if (chartRef.current) {
+        chartRef.current.dispose();
+        chartRef.current = null;
+      }
+    };
+  }, [taskStats, loading]);
+
+  // 根据 tab 过滤项目
+  const filteredProjects = projects.filter((p) => {
+    if (activeTab === "all") return true;
+    if (activeTab === "doing") return p.progress > 0 && p.progress < 100;
+    if (activeTab === "done") return p.progress === 100;
+    if (activeTab === "todo") return p.progress === 0;
+    return true;
+  });
+
+  if (loading) {
+    return (
+      <div className="overview" style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   return (
     <div className="overview">
-       {/* <InteractiveGridPattern
-        width={40}
-        height={40}
-        squares={[50, 30]}
-        className="monitoring-page__grid"
-      /> */}
       {/* 数据概览区域 */}
       <h3 className="overview-h3">My data</h3>
 
@@ -140,7 +211,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
         <Row>
           {/* 饼图卡片 */}
           <div className="overview-pie">
-            <div className="overview-project">project：</div>
+            <div className="overview-project">project:</div>
             <div style={{ height: "200px" }}>
               <div style={{ height: "152px" }} ref={pieChartRef} />
               <div className="overview-total">
@@ -154,11 +225,15 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
             <div className="overview-Usage">
               <div style={{ marginBottom: "15px " }}>Usage Quota</div>
               <div>Run time: {usageQuota.runtime}</div>
-              <div>credits usage: {usageQuota.creditsUsed} credits</div>
+              <div>credits usage: {usageQuota.creditsUsed.toLocaleString()} credits</div>
               <div>
-                remaining credits: {usageQuota.creditsRemaining} credits
+                remaining credits: {usageQuota.creditsRemaining.toLocaleString()} credits
               </div>
-              <Progress percent={30} size="small" showInfo={false}/>
+              <Progress
+                percent={Math.round((usageQuota.creditsUsed / 20000) * 100)}
+                size="small"
+                showInfo={false}
+              />
               <button className="overview-button">Add More Credits</button>
               <div className="overview-Usage-Details">Usage Details</div>
             </div>
@@ -175,17 +250,24 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
               <option value="default">Default Order</option>
             </select>
           </div>
-          <Tabs defaultActiveKey="all" size="small"  className="overview-project-Tabs">
-            <Tabs.TabPane tab="All Projects" key="all" />
-            <Tabs.TabPane tab="To Do" key="todo" />
-            <Tabs.TabPane tab="Doing" key="doing" />
-            <Tabs.TabPane tab="Done" key="done" />
-          </Tabs>
+          <Tabs
+            defaultActiveKey="all"
+            activeKey={activeTab}
+            onChange={setActiveTab}
+            size="small"
+            className="overview-project-Tabs"
+            items={[
+              { key: "all", label: "All Projects" },
+              { key: "todo", label: "To Do" },
+              { key: "doing", label: "Doing" },
+              { key: "done", label: "Done" },
+            ]}
+          />
         </div>
 
         <Row>
-          {projects.map((project, idx) => (
-            <div key={idx} className="overview-project-content">
+          {filteredProjects.map((project) => (
+            <div key={project.id} className="overview-project-content">
               <img
                 src={project.cover}
                 alt={project.title}
@@ -197,9 +279,16 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
                   {project.workingAgents} agents working currently
                 </div>
                 <div className="overview-project-span">
-                  <span><TeamOutlined style={{fontSize:"22px"}}/> {project.agents}</span>
-                  <span style={{margin:'0 30px'}}><HourglassOutlined style={{fontSize:"22px"}}/> {project.runtime}</span>
-                  <span><ThunderboltOutlined style={{fontSize:"22px"}}/>{project.credits}  credits</span>
+                  <span>
+                    <TeamOutlined style={{ fontSize: "22px" }} /> {project.agents}
+                  </span>
+                  <span style={{ margin: "0 30px" }}>
+                    <HourglassOutlined style={{ fontSize: "22px" }} /> {project.runtime}
+                  </span>
+                  <span>
+                    <ThunderboltOutlined style={{ fontSize: "22px" }} />
+                    {project.credits} credits
+                  </span>
                 </div>
                 <Progress
                   percent={project.progress}

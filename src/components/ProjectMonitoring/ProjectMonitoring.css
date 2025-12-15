@@ -454,9 +454,22 @@
   width: 100vw !important;
   height: 100vh !important;
   overflow: hidden !important;
+  box-shadow: none !important;
+}
+
+.project-drawer-custom .ant-drawer-content {
+  background: transparent !important;
 }
 
 .project-drawer-custom .ant-drawer-body {
   padding: 0 !important;
   overflow: hidden !important;
+  background: transparent !important;
+}
+
+/* 遮罩层透明，无动画 */
+.project-drawer-custom .ant-drawer-mask {
+  background: transparent !important;
+  animation: none !important;
+  transition: none !important;
 }

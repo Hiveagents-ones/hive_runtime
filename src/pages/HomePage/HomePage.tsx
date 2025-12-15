@@ -8,132 +8,25 @@ import {
   RainbowButton,
   RequirementsLayout,
 } from "../../components";
-import { Button } from "antd";
+import { Button, Upload, Image } from "antd";
+import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
+import { conversationApi, requirementApi } from "@/api";
+
+type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
+const getBase64 = (file: FileType): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = (error) => reject(error);
+  });
+
 import "./HomePage.css";
 
-const MOCK_MESSAGES: Message[] = [
-  {
-    id: "1",
-    type: "user",
-    content: "我要搭建一个商机库app。包括前端、后端和UI设计。",
-  },
-  {
-    id: "2",
-    type: "assistant",
-    content:
-      "好的，我了解了。您的具体需求是什么？我将为您整理后显示在右侧窗口。",
-  },
-  { id: "3", type: "user", content: "我要极简风格。主题颜色是黑白灰。" },
-  {
-    id: "4",
-    type: "assistant",
-    content: "好的！我已知晓您的需求。正在将您的需求添加进需求列表中。",
-  },
-  {
-    id: "5",
-    type: "user",
-    content: "我还需要一个用户管理系统，可以进行用户的增删改查操作。",
-  },
-  {
-    id: "6",
-    type: "assistant",
-    content:
-      "明白了，我已经记录下您的用户管理系统需求。请问还有其他功能需要添加吗？",
-  },
-  { id: "7", type: "user", content: "需要数据导出功能，支持Excel和PDF格式。" },
-  {
-    id: "8",
-    type: "assistant",
-    content:
-      "好的，数据导出功能已添加到需求列表。我会确保支持Excel和PDF两种格式。",
-  },
-  {
-    id: "9",
-    type: "user",
-    content: "还要有权限管理，不同角色看到不同的数据。",
-  },
-  {
-    id: "10",
-    type: "assistant",
-    content: "权限管理功能已记录。我会设计一套基于角色的访问控制系统（RBAC）。",
-  },
-  { id: "11", type: "user", content: "最后需要一个数据统计仪表盘。" },
-  {
-    id: "12",
-    type: "assistant",
-    content:
-      "数据统计仪表盘已添加。所有需求已整理完毕，请查看右侧需求列表确认。",
-  },
-];
-
-const MOCK_REQUIREMENTS: Requirement[] = [
-  {
-    id: "1",
-    content: "用户需要搭建一款商机库app。",
-    type: "需求",
-    deliveryStandards: [
-      "完整的商机管理功能",
-      "支持商机创建、编辑、删除",
-      "商机数据可视化展示",
-    ],
-  },
-  {
-    id: "2",
-    content: "用户需要的风格样式为极简风格。",
-    type: "需求",
-    deliveryStandards: ["简洁的UI设计", "减少视觉噪音", "清晰的信息层级"],
-  },
-  {
-    id: "3",
-    content: "用户需要前端、后端以及UI设计。",
-    type: "需求",
-    deliveryStandards: ["React前端框架", "Node.js后端服务", "Figma UI设计稿"],
-  },
-  {
-    id: "4",
-    content: "用户需要用户管理系统。",
-    type: "需求",
-    deliveryStandards: ["用户增删改查功能", "用户信息管理", "用户状态管理"],
-  },
-  {
-    id: "5",
-    content: "用户需要数据导出功能。",
-    type: "需求",
-    deliveryStandards: [
-      "支持Excel格式导出",
-      "支持PDF格式导出",
-      "自定义导出字段",
-    ],
-  },
-  {
-    id: "6",
-    content: "用户需要权限管理系统。",
-    type: "需求",
-    deliveryStandards: [
-      "基于角色的访问控制（RBAC）",
-      "数据级别权限控制",
-      "操作日志记录",
-    ],
-  },
-  {
-    id: "7",
-    content: "用户需要数据统计仪表盘。",
-    type: "需求",
-    deliveryStandards: ["关键指标展示", "数据趋势图表", "自定义时间范围筛选"],
-  },
-  {
-    id: "8",
-    content: "用户希望系统具有良好的性能表现。",
-    type: "需求",
-    deliveryStandards: [
-      "页面加载时间小于2秒",
-      "支持大数据量分页加载",
-      "前端资源优化",
-    ],
-  },
-];
+// 默认会话ID（用于加载已有数据）
+const DEFAULT_CONVERSATION_ID = 5;
 
 export interface HomePageProps {
   className?: string;
@@ -151,8 +44,12 @@ export function HomePage({ className }: HomePageProps) {
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
+  const [_loading, setLoading] = useState(false);
   const mainContentRef = useRef<HTMLElement>(null);
 
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewImage, setPreviewImage] = useState("");
+  const [fileList, setFileList] = useState<UploadFile[]>([]);
   // 当显示需求时，先隐藏header，等渐隐完成后再显示需求内容
   useEffect(() => {
     if (showRequirements) {
@@ -169,6 +66,17 @@ export function HomePage({ className }: HomePageProps) {
     }
   }, [showRequirements, setHeaderHidden]);
 
+  const handlePreview = async (file: UploadFile) => {
+    if (!file.url && !file.preview) {
+      file.preview = await getBase64(file.originFileObj as FileType);
+    }
+
+    setPreviewImage(file.url || (file.preview as string));
+    setPreviewOpen(true);
+  };
+
+  const handleChange: UploadProps["onChange"] = ({ fileList: newFileList }) =>
+    setFileList(newFileList);
   // 组件卸载时恢复header
   useEffect(() => {
     return () => setHeaderHidden(false);
@@ -189,20 +97,47 @@ export function HomePage({ className }: HomePageProps) {
     setMessages((prev) => [...prev, userMessage]);
     setInputValue("");
 
-    setTimeout(() => {
-      setShowRequirements(true);
+    // 从 API 加载真实数据
+    setLoading(true);
+    try {
+      // 获取会话详情（包含消息）和需求列表
+      const [conversationData, requirementsData] = await Promise.all([
+        conversationApi.getConversation(DEFAULT_CONVERSATION_ID),
+        requirementApi.getRequirements({ conversation: DEFAULT_CONVERSATION_ID }),
+      ]);
 
-      setMessages(MOCK_MESSAGES);
-      setRequirements(MOCK_REQUIREMENTS);
+      // 转换消息格式
+      const apiMessages: Message[] = conversationData.messages.map((msg) => ({
+        id: msg.id.toString(),
+        type: msg.type as "user" | "assistant",
+        content: msg.content,
+      }));
 
-      const assistantMessage: Message = {
+      // 转换需求格式
+      const apiRequirements: Requirement[] = requirementsData.map((req) => ({
+        id: req.id.toString(),
+        content: req.content,
+        type: req.type === "requirement" ? "需求" : "交付标准",
+        deliveryStandards: req.deliveryStandards.map((ds) => ds.content),
+      }));
+
+      setTimeout(() => {
+        setShowRequirements(true);
+        setMessages(apiMessages);
+        setRequirements(apiRequirements);
+      }, 300);
+    } catch (err) {
+      console.error("Failed to fetch conversation data:", err);
+      // 显示错误提示消息
+      const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: "assistant",
-        content:
-          "好的，我了解了。您的具体需求是什么？我将为您整理后显示在右侧窗口。",
+        content: "抱歉，加载数据时出现错误，请稍后重试。",
       };
-      setMessages((prev) => [...prev, assistantMessage]);
-    }, 300);
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+      setLoading(false);
+    }
   }, [inputValue]);
 
   const handleKeyDown = useCallback(
@@ -284,6 +219,17 @@ export function HomePage({ className }: HomePageProps) {
           </div>
         )}
 
+        {previewImage && (
+          <Image
+            wrapperStyle={{ display: "none" }}
+            preview={{
+              visible: previewOpen,
+              onVisibleChange: (visible) => setPreviewOpen(visible),
+              afterOpenChange: (visible) => !visible && setPreviewImage(""),
+            }}
+            src={previewImage}
+          />
+        )}
         <MagicCard
           className="input-card"
           gradientSize={300}
@@ -302,9 +248,20 @@ export function HomePage({ className }: HomePageProps) {
               onKeyDown={handleKeyDown}
             />
             <div className="input-card__actions">
-              <button className="input-card__add-btn">
-                <Plus size={20} />
-              </button>
+              <Upload
+                // action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
+                listType="picture"
+                fileList={fileList}
+                onPreview={handlePreview}
+                onChange={handleChange}
+                style={{ border: "none" }}
+              >
+                <div>
+                  <button className="input-card__add-btn">
+                    <Plus size={20} />
+                  </button>
+                </div>
+              </Upload>
               <div className="input-card__dots">
                 <span className="dot" />
                 <span className="dot" />

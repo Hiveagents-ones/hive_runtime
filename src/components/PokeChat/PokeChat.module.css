@@ -8,7 +8,7 @@
   border: 2px solid #fff;
   border-radius: 30px;
   background-color: #fcfcfc;
-  z-index: 999;
+  z-index: 10001; /* 高于 Drawer(1000) 和 Dock(1001) */
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
   overflow: hidden;
   /* 淡入动画 */
@@ -30,7 +30,7 @@
   border: 2px solid #fff;
   border-radius: 30px;
   background-color: #fcfcfc;
-  z-index: 1000; /* 比聊天对话框更高 */
+  z-index: 10002; /* 高于聊天对话框 */
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
   overflow: hidden;
   /* 淡入动画 */
