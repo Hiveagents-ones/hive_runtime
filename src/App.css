@@ -140,6 +140,8 @@
   --v-sidebar-bg-color: #393b44;
   --v-tab-popup-bg-color: rgba(255, 255, 255, 0.1); /* 半透明背景 */
   /* 字体相关颜色 */
+  --v-text-primary-color: #ffffff;
+  --v-content-color: #ffffff;
   --v-file-tree-bg-page-color: #393b44;
   --v-text-title-main-color: #ffffff;
   --v-text-title-sub-main-color: #9c9da1;

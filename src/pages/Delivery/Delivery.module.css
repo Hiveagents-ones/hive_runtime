@@ -3,6 +3,7 @@
   height: 100vh;
   margin: 0 auto;
   overflow: hidden;
+  background-color: var(--v-page-bg-color);
 }
 
 .deliveryHeader {
@@ -62,7 +63,6 @@
   justify-content: center;
   width: 100%;
   height: calc(100% - 300px);
-
   gap: 20px;
 }
 
@@ -138,19 +138,28 @@
 }
 
 .deliveryDetail {
-  width: 90%;
+  width: 100%;
   height: calc(100% - 65px);
   overflow-y: auto;
   margin: 0 auto;
   padding: 10px 0;
+  background-color: var(--v-work-bg-color);
 }
 
 .deliveryDetail .customTree {
   background: transparent !important;
 }
 
+.deliveryDetail .customTree :global(.ant-tree-title) {
+  color: var(--v-text-file-tree-color);
+}
+
+.deliveryDetail .customTree :global(.ant-tree-iconEle) {
+  color: var(--v-text-file-tree-color);
+}
+
 .deliveryContainer .fileTreeBody {
-  background-color: #f8fafc;
+  background-color: var(--v-file-tree-bg-page-color);
 }
 
 .fileItem {
@@ -248,4 +257,5 @@
 
 .deliveryFileName {
   font-size: 14px;
+  color: var(--v-text-primary-color);
 }
