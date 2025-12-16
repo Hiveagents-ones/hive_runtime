@@ -47,7 +47,11 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
 
   // API 数据状态
   const [projects, setProjects] = useState<ProjectDisplay[]>([]);
-  const [taskStats, setTaskStats] = useState<TaskStats>({ doing: 0, done: 0, todo: 0 });
+  const [taskStats, setTaskStats] = useState<TaskStats>({
+    doing: 0,
+    done: 0,
+    todo: 0,
+  });
   const [usageQuota, setUsageQuota] = useState<UsageQuota>({
     runtime: "0d 0h 0mins",
     creditsUsed: 0,
@@ -143,17 +147,17 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
           type: "pie",
           radius: "80%",
           data: [
-            { value: taskStats.doing, name: "doing" },
-            { value: taskStats.done, name: "done" },
-            { value: taskStats.todo, name: "to Do" },
+            { value: taskStats.doing, name: "进行中" },
+            { value: taskStats.done, name: "已完成" },
+            { value: taskStats.todo, name: "草稿" },
           ],
           label: { show: true, position: "inside" },
           labelLine: { show: false },
           itemStyle: {
             color: (params: { name: string }) => {
-              if (params.name === "doing") {
+              if (params.name === "进行中") {
                 return "#6f6f6f";
-              } else if (params.name === "done") {
+              } else if (params.name === "已完成") {
                 return "#d4d1d1ff";
               } else {
                 return "#747996";
@@ -168,9 +172,9 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
         top: "center",
         formatter: (name: string) =>
           `${name}: ${
-            name === "doing"
+            name === "进行中"
               ? taskStats.doing
-              : name === "done"
+              : name === "已完成"
               ? taskStats.done
               : taskStats.todo
           }`,
@@ -196,7 +200,15 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
 
   if (loading) {
     return (
-      <div className="overview" style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+      <div
+        className="overview"
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "400px",
+        }}
+      >
         <Spin size="large" />
       </div>
     );
@@ -205,17 +217,17 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
   return (
     <div className="overview">
       {/* 数据概览区域 */}
-      <h3 className="overview-h3">My data</h3>
+      <h3 className="overview-h3">我的数据</h3>
 
       <div style={{ margin: "20px auto", width: "1380px" }}>
         <Row>
           {/* 饼图卡片 */}
           <div className="overview-pie">
-            <div className="overview-project">project:</div>
+            <div className="overview-project">项目:</div>
             <div style={{ height: "200px" }}>
               <div style={{ height: "152px" }} ref={pieChartRef} />
               <div className="overview-total">
-                total: {taskStats.doing + taskStats.done + taskStats.todo}
+               总项目数量： {taskStats.doing + taskStats.done + taskStats.todo}
               </div>
             </div>
           </div>
@@ -223,19 +235,21 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
           {/* 配额卡片 */}
           <div className="overview-card">
             <div className="overview-Usage">
-              <div style={{ marginBottom: "15px " }}>Usage Quota</div>
-              <div>Run time: {usageQuota.runtime}</div>
-              <div>credits usage: {usageQuota.creditsUsed.toLocaleString()} credits</div>
+              <div style={{ marginBottom: "15px " }}>使用情况：</div>
+              <div>运行时间： {usageQuota.runtime}</div>
               <div>
-                remaining credits: {usageQuota.creditsRemaining.toLocaleString()} credits
+                token使用情况： {usageQuota.creditsUsed.toLocaleString()}
+              </div>
+              <div>
+                剩余token: {usageQuota.creditsRemaining.toLocaleString()}
               </div>
               <Progress
                 percent={Math.round((usageQuota.creditsUsed / 20000) * 100)}
                 size="small"
                 showInfo={false}
               />
-              <button className="overview-button">Add More Credits</button>
-              <div className="overview-Usage-Details">Usage Details</div>
+              <button className="overview-button">需要更多token</button>
+              <div className="overview-Usage-Details">token使用详情</div>
             </div>
           </div>
         </Row>
@@ -245,9 +259,9 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
       <div>
         <div className="overview-project-list">
           <div>
-            Sort by:{" "}
+           排序:{" "}
             <select defaultValue="default">
-              <option value="default">Default Order</option>
+              <option value="default">默认排序</option>
             </select>
           </div>
           <Tabs
@@ -257,10 +271,10 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
             size="small"
             className="overview-project-Tabs"
             items={[
-              { key: "all", label: "All Projects" },
-              { key: "todo", label: "To Do" },
-              { key: "doing", label: "Doing" },
-              { key: "done", label: "Done" },
+              { key: "all", label: "所有项目" },
+              { key: "todo", label: "草稿" },
+              { key: "doing", label: "进行中" },
+              { key: "done", label: "已完成" },
             ]}
           />
         </div>
@@ -280,10 +294,12 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
                 </div>
                 <div className="overview-project-span">
                   <span>
-                    <TeamOutlined style={{ fontSize: "22px" }} /> {project.agents}
+                    <TeamOutlined style={{ fontSize: "22px" }} />{" "}
+                    {project.agents}
                   </span>
                   <span style={{ margin: "0 30px" }}>
-                    <HourglassOutlined style={{ fontSize: "22px" }} /> {project.runtime}
+                    <HourglassOutlined style={{ fontSize: "22px" }} />{" "}
+                    {project.runtime}
                   </span>
                   <span>
                     <ThunderboltOutlined style={{ fontSize: "22px" }} />

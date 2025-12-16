@@ -81,10 +81,10 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
         <div className="card-header">
           <div className="card-info">
             <p className="duty">
-              <strong>Duty:</strong> {agent.duty}
+              <strong>岗位:</strong> {agent.duty}
             </p>
             <p className="detail">
-              <strong>Detail:</strong> {agent.detail}
+              <strong>详细:</strong> {agent.detail}
             </p>
           </div>
           <div className="card-avatar">
@@ -123,9 +123,9 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
             style={{ fontSize: "24px", marginRight: "10px" }}
             onClick={menuFun}
           />
-          <span style={{ fontSize: "20px" }}>Back to your demands</span>
+          <span style={{ fontSize: "20px" }}>回到需求页面</span>
         </h2>
-        <h2 className="StartProject-layout__Project">Project 1</h2>
+        <h2 className="StartProject-layout__Project">项目 1</h2>
         <div style={{ textAlign: "center", marginTop: "30px" }}>
           <div style={{ margin: "50px 0" }}>
             <span className="StartProject-layout-span-title">

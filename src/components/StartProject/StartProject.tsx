@@ -5,7 +5,7 @@ import {
   SwapOutlined,
   CheckCircleOutlined,
 } from "@ant-design/icons";
-import { Space, Table, Typography, Popover, Button, Spin } from "antd";
+import { Space, Table, Typography, Popover, Button, Spin, Image } from "antd";
 import { PDFViewer } from "../../components";
 import type { TableColumnsType } from "antd";
 import { Avatar } from "../Avatar";
@@ -70,8 +70,11 @@ export function StartProject({
   };
 
   // API 数据状态
-  const [parentData, setParentData] = useState<DataType[]>([]);
-  const [alternativeAgents, setAlternativeAgents] = useState<ExpandedDataType[]>([]);
+  const [parentData, setParentData] = useState<DataType[]>([]); //一级表格数据源
+  const [expandedRowKeys, setExpandedRowKeys] = useState<string[]>([]);
+  const [alternativeAgents, setAlternativeAgents] = useState<
+    ExpandedDataType[]
+  >([]);
   const [loading, setLoading] = useState(true);
 
   const [, setMessagesAtBottom] = useState(true);
@@ -90,25 +93,31 @@ export function StartProject({
         ]);
 
         // 转换团队成员为表格数据
-        const teamData: DataType[] = teamMembers.map((member: TeamMember, index: number) => ({
-          key: index,
-          id: member.id,
-          name: member.agent.name,
-          platform: member.agent.avatar,
-          version: member.agent.duty,
-          upgradeNum: member.agent.description || `${member.agent.name} - 专业的${member.agent.duty}`,
-          createdAt: member.agent.agentNo,
-        }));
+        const teamData: DataType[] = teamMembers.map(
+          (member: TeamMember, index: number) => ({
+            key: index,
+            id: member.id,
+            name: member.agent.name,
+            platform: member.agent.avatar,
+            version: member.agent.duty,
+            upgradeNum:
+              member.agent.description ||
+              `${member.agent.name} - 专业的${member.agent.duty}`,
+            createdAt: member.agent.agentNo,
+          })
+        );
 
         // 转换所有 Agent 为可替换选项
-        const agentOptions: ExpandedDataType[] = allAgents.map((agent: AgentListItem, index: number) => ({
-          key: index,
-          id: agent.id,
-          date: agent.agentNo,
-          platform: agent.avatar,
-          name: agent.name,
-          upgradeNum: agent.description || `${agent.name} - ${agent.duty}`,
-        }));
+        const agentOptions: ExpandedDataType[] = allAgents.map(
+          (agent: AgentListItem, index: number) => ({
+            key: index,
+            id: agent.id,
+            date: agent.agentNo,
+            platform: agent.avatar,
+            name: agent.name,
+            upgradeNum: agent.description || `${agent.name} - ${agent.duty}`,
+          })
+        );
 
         setParentData(teamData);
         setAlternativeAgents(agentOptions);
@@ -132,7 +141,7 @@ export function StartProject({
         fontSize: "18px",
       }}
     >
-      What can Agent No.1 actually do?
+      3号智能体能做些什么？
     </div>
   );
   const getContent = (param: string) => {
@@ -149,23 +158,23 @@ export function StartProject({
             Preview:
           </p>
           <div style={{ textAlign: "center" }}>
-            {/* <Image
+            <Image
               preview={true}
               width={344}
               height={221}
               src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
             />
-              <p
-            style={{
-              textDecoration: "underline solid 1px #a3a3a3ff",
-              color:'#a3a3a3ff',
-              fontSize: "18px",
-              lineHeight:'45px',
-            }}
-          >
-           Learn more  →
-          </p> */}
-            <PDFViewer />
+            <p
+              style={{
+                textDecoration: "underline solid 1px #a3a3a3ff",
+                color: "#a3a3a3ff",
+                fontSize: "18px",
+                lineHeight: "45px",
+              }}
+            >
+              查看更多 →
+            </p>
+            {/* <PDFViewer /> */}
           </div>
         </div>
       </div>
@@ -181,13 +190,28 @@ export function StartProject({
     onExpand(record, e);
   };
 
-  const onReplaceRow = useCallback((record: any) => {
+  const onReplaceRow = (recordKey: any, record: any) => {
     console.log(record);
     console.log(parentData);
     setParentData(
-      parentData.map((item) => (item.id === record.id ? record : item))
+      // parentData.map((item) => (item.id === record.id ? record : item))
+      (parentData) =>
+        parentData.map((item) => {
+          if (item.key === recordKey) {
+            return {
+              ...item,
+              name: record.name,
+              upgradeNum: record.upgradeNum,
+              version: record.version,
+              createdAt: record.createdAt,
+              platform: record.platform,
+            };
+          }
+          return item;
+        })
     );
-  }, []);
+    // setExpandedRowKeys([]);
+  };
 
   const checkScrollPosition = useCallback(
     (
@@ -275,7 +299,7 @@ export function StartProject({
                     cursor: "pointer",
                   }}
                 >
-                  ... More
+                  ... 更多
                 </span>
               </Popover>
             </div>
@@ -291,6 +315,8 @@ export function StartProject({
         columns={columns1}
         showHeader={false}
         dataSource={alternativeAgents}
+        expandedRowKeys={expandedRowKeys}
+        onExpandedRowsChange={() => setExpandedRowKeys}
         onRow={(record) => {
           return {
             onMouseEnter: () => setSelectRowKey(record.key),
@@ -303,7 +329,7 @@ export function StartProject({
             selectRowKey === record.key ? (
               <Button
                 style={{ border: "none", backgroundColor: "transparent" }}
-                onClick={() => onReplaceRow(record)}
+                onClick={() => onReplaceRow(record.key, record)}
               >
                 <CheckCircleOutlined
                   style={{
@@ -323,7 +349,7 @@ export function StartProject({
   };
   const columns2: TableColumnsType<DataType> = [
     {
-      title: `Member(${parentData.length})`,
+      title: `智能体(${parentData.length})`,
       width: 120,
       dataIndex: ["createdAt", "platform"],
       key: "platform",
@@ -334,10 +360,10 @@ export function StartProject({
         </Space>
       ),
     },
-    { title: "Name", width: 100, dataIndex: "name", key: "name" },
-    { title: "Duty", width: 100, dataIndex: "version", key: "version" },
+    { title: "名称", width: 100, dataIndex: "name", key: "name" },
+    { title: "岗位", width: 100, dataIndex: "version", key: "version" },
     {
-      title: "Detail",
+      title: "详细",
       width: 180,
       dataIndex: "upgradeNum",
       key: "upgradeNum",
@@ -359,7 +385,7 @@ export function StartProject({
                   cursor: "pointer",
                 }}
               >
-                ... More
+                ... 更多
               </span>
             </Popover>
           </div>
@@ -372,7 +398,15 @@ export function StartProject({
   // 显示加载状态
   if (loading) {
     return (
-      <div className="StartProject-layout" style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+      <div
+        className="StartProject-layout"
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "400px",
+        }}
+      >
         <Spin size="large" />
       </div>
     );
@@ -386,13 +420,11 @@ export function StartProject({
             style={{ fontSize: "20px", marginRight: "10px" }}
             onClick={menuFun}
           />
-          <span style={{ fontSize: "20px" }}>Back to your demands</span>
+          <span style={{ fontSize: "20px" }}>回到需求页面</span>
         </h2>
         <h2>
-          <span className="StartProject-layout__Project">Project 1</span>
-          <span className="StartProject-layout__Project_title2">
-            ALLOCATION
-          </span>
+          <span className="StartProject-layout__Project">项目</span>
+          <span className="StartProject-layout__Project_title2">团队组建</span>
         </h2>
         <Table
           columns={columns2}
@@ -416,14 +448,13 @@ export function StartProject({
             className="StartProject-layout-Button"
             onClick={() => ProgressBarFun()}
           >
-            Start!
+            开始
           </Button>{" "}
-          <span className="StartProject-layout-Button-span">≈$50/round</span>
+          <span className="StartProject-layout-Button-span">≈$50/一轮</span>
         </div>
         <div>
           <span className="StartProject-layout-span">
-            We may add or archive some agents during the working progress for
-            less tokens and better results.
+           在工作过程中，我们可能会添加或归档一些代理，以减少token数量并获得更好的结果。
           </span>
         </div>
       </div>
