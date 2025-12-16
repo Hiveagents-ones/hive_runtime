@@ -1,15 +1,26 @@
 .project-linear {
-  padding: 20px;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  /* padding: 20px;
   width: 1598px;
   margin: 0px auto;
   margin-top: 50px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%; */
 }
 .project-linear-Card {
   margin: 20px 0;
   /* background: var( --color-brand-secondary-dark); */
   border: 1px solid #d1cfcfff;
+  margin-left: -45px;
   border-radius: 20px;
-  margin-left: 30px;
   width: 1500px;
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
     0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
@@ -472,4 +483,17 @@
   background: transparent !important;
   animation: none !important;
   transition: none !important;
+}
+.card-property {
+  padding: 0 20px;
+  width: 300px;
+}
+.card-property-Text {
+  font-size: 30px;
+  color: var(--color-brand-primary);
+}
+.card-property-value {
+  font-size: 64px;
+  margin-top: 8px;
+  color: var(--color-brand-primary-active);
 }

@@ -133,30 +133,13 @@ export function StartProject({
   const [selectRowKey, setSelectRowKey] = useState<React.Key>("");
   const messagesRef = useRef<HTMLDivElement>(null);
   const requirementsRef = useRef<HTMLDivElement>(null);
-  const title = (
-    <div
-      style={{
-        textDecoration: "underline solid 1px #555454ff",
-        color: "#484747ff",
-        fontSize: "18px",
-      }}
-    >
-      3号智能体能做些什么？
-    </div>
-  );
+  const title = <div className="title-div">3号智能体能做些什么？</div>;
   const getContent = (param: string) => {
     return (
       <div style={{ height: "380px" }}>
-        <p style={{ fontSize: "16x", color: "#515353" }}>{param}</p>
+        <p className="title-param">{param}</p>
         <div>
-          <p
-            style={{
-              textDecoration: "underline solid 1px #555454ff",
-              fontSize: "18px",
-            }}
-          >
-            预览:
-          </p>
+          <p className="title-review">预览:</p>
           <div style={{ textAlign: "center" }}>
             <Image
               preview={true}
@@ -164,18 +147,7 @@ export function StartProject({
               height={221}
               src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
             />
-            <p
-              style={{
-                textDecoration: "underline solid 1px #a3a3a3ff",
-                color: "#a3a3a3ff",
-                fontSize: "18px",
-                lineHeight: "55px",
-                background: "#C7FFFE",
-                marginTop: "15px",
-              }}
-            >
-              查看更多 →
-            </p>
+            <p className="Image-review">查看更多 →</p>
             {/* <PDFViewer /> */}
           </div>
         </div>
@@ -288,14 +260,14 @@ export function StartProject({
             <div style={{ textAlign: "right" }}>
               <Popover
                 placement="leftTop"
-                title={title}
+                title={<div style={{ marginLeft: "20px" }}>{title}</div>}
                 content={getContent(text)}
+                overlayInnerStyle={{ padding: "20px 0 0 0" }}
                 trigger="click"
                 styles={{
                   root: {
                     width: "550px",
                   },
-                  inner: { padding: "0px" },
                 }}
               >
                 <span
@@ -337,13 +309,7 @@ export function StartProject({
                 style={{ border: "none", backgroundColor: "transparent" }}
                 onClick={() => onReplaceRow(record.key, record)}
               >
-                <CheckCircleOutlined
-                  style={{
-                    fontSize: "22px",
-                    borderRadius: "50px",
-                    boxShadow: "5px 5px 8px #ccc",
-                  }}
-                />
+                <CheckCircleOutlined className="custom-table-icon" />
               </Button>
             ) : (
               ""
@@ -380,27 +346,18 @@ export function StartProject({
           <div style={{ textAlign: "right" }}>
             <Popover
               placement="leftTop"
-              title={title}
+              title={<div style={{ marginLeft: "20px" }}>{title}</div>}
               content={getContent(text)}
+              overlayInnerStyle={{ padding: "20px 0 0 0" }}
               trigger="click"
               styles={{
                 root: {
                   width: "550px",
-                  backgroundColor: "red",
                   padding: "0",
                 },
-                inner: { padding: "0px" },
               }}
             >
-              <span
-                style={{
-                  textAlign: "right",
-                  color: "#ababaa",
-                  cursor: "pointer",
-                }}
-              >
-                ... 更多
-              </span>
+              <span className="custom-Popover-span">... 更多</span>
             </Popover>
           </div>
         </div>
