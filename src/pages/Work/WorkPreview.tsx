@@ -6,7 +6,11 @@ import {
 } from "@ant-design/icons";
 import { Avatar as AvataAnt, Progress } from "antd";
 import { DndContext } from "@dnd-kit/core";
-import type { WorkPreviewProps, WorkerPopupProps, TabItemProps } from "@/type/work";
+import type {
+  WorkPreviewProps,
+  WorkerPopupProps,
+  TabItemProps,
+} from "@/type/work";
 import styles from "./Work.module.css";
 import { projectApi } from "@/api";
 import type { TeamMember } from "@/api";
@@ -186,18 +190,18 @@ const getTabStyleByStatus = (status: number) => {
       };
     case 1:
       return {
-        bgColor: "#fee8a3",
-        dotColor: "#52c41a",
+        bgColor: "#f4e5ce",
+        dotColor: "#c2c541",
       };
     case 3:
       return {
-        bgColor: "#e8f4ff",
-        dotColor: "#3d5af1",
+        bgColor: "#e0efc0",
+        dotColor: "#6fbb75",
       };
     default:
       return {
-        bgColor: "#f5f5f5",
-        dotColor: "#8c8c8c",
+        bgColor: "#f4e5ce",
+        dotColor: "#c2c541",
       };
   }
 };
@@ -224,7 +228,10 @@ interface WorkPreviewComponentProps extends WorkPreviewProps {
   projectId?: number;
 }
 
-const WorkPreview: React.FC<WorkPreviewComponentProps> = ({ onClosePage, projectId = 3 }) => {
+const WorkPreview: React.FC<WorkPreviewComponentProps> = ({
+  onClosePage,
+  projectId = 3,
+}) => {
   const appRef = useRef<HTMLDivElement>(null);
   const [activeKey, setActiveKey] = useState("1");
   // 添加悬停状态
