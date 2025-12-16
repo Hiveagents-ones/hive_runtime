@@ -13,7 +13,7 @@ import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
 import { conversationApi, requirementApi } from "@/api";
-
+import { FilePdfOutlined, FileTextOutlined } from "@ant-design/icons";
 type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
 const getBase64 = (file: FileType): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -46,10 +46,29 @@ export function HomePage({ className }: HomePageProps) {
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [_loading, setLoading] = useState(false);
   const mainContentRef = useRef<HTMLElement>(null);
-
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState("");
   const [fileList, setFileList] = useState<UploadFile[]>([]);
+
+  // 定义文件类型与图标映射
+  const fileIconMap: Record<string, React.ReactNode> = {
+    pdf: (
+      <FilePdfOutlined
+        style={{ color: "#d9363e", height: "40px", fontSize: "40px" }}
+      />
+    ),
+    csv: (
+      <FileTextOutlined
+        style={{ color: "#00b42a", height: "40px", fontSize: "40px" }}
+      />
+    ),
+    zip: (
+      <FileTextOutlined
+        style={{ color: "#86909c", height: "40px", fontSize: "40px" }}
+      />
+    ),
+    // 可扩展其他文件类型
+  };
   // 当显示需求时，先隐藏header，等渐隐完成后再显示需求内容
   useEffect(() => {
     if (showRequirements) {
@@ -103,7 +122,9 @@ export function HomePage({ className }: HomePageProps) {
       // 获取会话详情（包含消息）和需求列表
       const [conversationData, requirementsData] = await Promise.all([
         conversationApi.getConversation(DEFAULT_CONVERSATION_ID),
-        requirementApi.getRequirements({ conversation: DEFAULT_CONVERSATION_ID }),
+        requirementApi.getRequirements({
+          conversation: DEFAULT_CONVERSATION_ID,
+        }),
       ]);
 
       // 转换消息格式
@@ -156,6 +177,45 @@ export function HomePage({ className }: HomePageProps) {
     });
   }, [navigate, messages, requirements]);
 
+  //删除上传的文件
+  const handleRemove = (file: UploadFile) => {
+    setFileList(fileList.filter((item) => item.uid !== file.uid));
+  };
+  // 自定义文件列表项渲染
+  const renderFileItem = (file: UploadFile) => {
+    // 获取文件后缀名
+    const fileType = file.name?.split(".").pop()?.toLowerCase() || "";
+    // 匹配对应图标，无匹配则用默认文本图标
+    const fileIcon = fileIconMap[fileType] || (
+      <FileTextOutlined style={{ fontSize: "40px" }} />
+    );
+
+    return (
+      <div className="file-item">
+        <div className="file-icon">{fileIcon}</div>
+        <div className="file-info">
+          <div className="file-name">{file.name}</div>
+          {/* <div className="file-size">{file.size && `${(file.size / 1024 / 1024).toFixed(1)}MB`}</div> */}
+          <div className="file-status">
+            {file.status === "uploading" &&
+              file.percent &&
+              `${file.percent}% uploaded`}
+            {file.status === "error" ? (
+              <span className="error-text">Upload failed, try again</span>
+            ) : (
+              <div className="file-size">
+                {file.size && `${(file.size / 1024 / 1024).toFixed(1)}MB`}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="file-close" onClick={() => handleRemove(file)}>
+          ×
+        </div>
+      </div>
+    );
+  };
   return (
     <main
       ref={mainContentRef}
@@ -239,6 +299,28 @@ export function HomePage({ className }: HomePageProps) {
           gradientTo="#5EDFD6"
         >
           <div className="input-card__content">
+            <div className="file-list-container">
+              {fileList.map((file) => (
+                <div
+                  key={file.uid}
+                  className={`file-card ${
+                    file.status === "error" ? "error-card" : ""
+                  }`}
+                >
+                  {renderFileItem(file)}
+                </div>
+              ))}
+              {fileList.length > 0 && (
+                <div
+                  style={{
+                    width: "100%",
+                    height: "1px",
+                    background: "var(--color-brand-secondary-lighter)",
+                  }}
+                ></div>
+              )}
+            </div>
+
             <textarea
               className="input-card__input"
               placeholder="请输入内容..."
@@ -247,6 +329,7 @@ export function HomePage({ className }: HomePageProps) {
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
             />
+
             <div className="input-card__actions">
               <Upload
                 // action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
@@ -254,7 +337,8 @@ export function HomePage({ className }: HomePageProps) {
                 fileList={fileList}
                 onPreview={handlePreview}
                 onChange={handleChange}
-                style={{ border: "none" }}
+                // style={{ border: "none" }}
+                showUploadList={false}
               >
                 <div>
                   <button className="input-card__add-btn">

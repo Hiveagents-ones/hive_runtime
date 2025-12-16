@@ -1,12 +1,18 @@
-import { useState, useEffect } from "react";
 import {
-  Input,
   Button,
-  Radio,
+  Input,
   Typography,
-  Space,
   message as messageAnt,
+  Radio,
+  Space,
+  Modal,
 } from "antd";
+import { useState, useCallback, useEffect } from "react";
+import logoDay from "../../assets/logo-day.png";
+import logoNight from "../../assets/logo-night.png";
+import { useNavigate, useLocation } from "react-router-dom";
+import type { Message, Requirement } from "../../components";
+import { AnimatedThemeToggler } from "../../components";
 import {
   UserOutlined,
   LockOutlined,
@@ -14,31 +20,31 @@ import {
   WechatOutlined,
   GithubOutlined,
 } from "@ant-design/icons";
-import "./LoginPage.css";
-import logoDay from "../../assets/logo-day.png";
-import logoNight from "../../assets/logo-night.png";
-import { useNavigate, useLocation } from "react-router-dom";
-import type { Message, Requirement } from "../../components";
+import "./LoginPage.css"; // 样式文件
 const { Text } = Typography;
+
 /**
- * LoginPage - 登录页
+ * LoginPage - 首页
  */
 export interface LoginPageProps {}
 export function LoginPage({}: LoginPageProps) {
+  const [messageApi, contextHolder] = messageAnt.useMessage();
   const navigate = useNavigate();
   const location = useLocation();
-  // 状态管理：手机号、验证码、错误提示
+  const [isDark, setIsDark] = useState(false);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState(false);
-  const [isDark, setIsDark] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(true);
+  const phoneReg = /^1[3-9]\d{9}$/;
   const defaultLogo = isDark ? logoNight : logoDay;
+
   const theme = isDark ? "dark" : "light";
   const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
   };
-  const [messageApi, contextHolder] = messageAnt.useMessage();
+
   useEffect(() => {
     const updateTheme = () => {
       setIsDark(document.documentElement.classList.contains("theme-dark"));
@@ -53,6 +59,34 @@ export function LoginPage({}: LoginPageProps) {
 
     return () => observer.disconnect();
   }, []);
+  // 登录/激活逻辑
+  const handleLogin = () => {
+    navigate("/homePage", {
+      state: { messages, requirements },
+    });
+
+    if (!phone || !code) {
+      messageApi.warning("请填写手机号和验证码");
+      setPhone("");
+      return;
+    }
+    if (phoneReg.test(phone)) {
+      // 模拟验证码错误的情况（实际应调用接口）
+      if (code !== "1234") {
+        setCodeError(true);
+        setIsModalOpen(false);
+      } else {
+        setCodeError(false);
+        messageApi.success("账号激活成功！");
+        setIsModalOpen(false);
+      }
+    } else {
+      messageApi.warning("请输入正确的手机号码");
+      setPhone("");
+      setCode("");
+    }
+  };
+
   // 获取验证码（模拟）
   const handleGetCode = () => {
     if (!phone) {
@@ -62,99 +96,103 @@ export function LoginPage({}: LoginPageProps) {
     }
     messageApi.success("验证码已发送（模拟）");
   };
-
-  // 登录/激活逻辑
-  const handleLogin = () => {
-    navigate("/homePage", {
-      state: { messages, requirements },
-    });
-    if (!phone || !code) {
-      messageApi.warning("请填写手机号和验证码");
-      return;
-    }
-    // 模拟验证码错误的情况（实际应调用接口）
-    if (code !== "1234") {
-      setCodeError(true);
-    } else {
-      setCodeError(false);
-      messageApi.success("账号激活成功！");
-    }
+  const showModal = () => {
+    setIsModalOpen(true);
   };
 
+  const handleOk = () => {
+    setIsModalOpen(false);
+  };
+
+  const handleCancel = () => {
+    setIsModalOpen(false);
+  };
+
+  const modalStyles = {
+    content: {
+      backgroundColor: "var(--color-bg-modal)",
+    },
+  };
   return (
-    <div className="activate-container">
+    <div className="page-container">
       {contextHolder}
-      {/* 顶部图标 */}
-      <div className="start-image-login">
-        <img src={defaultLogo} alt="Logo" className="login-image" />
-      </div>
+      <Modal
+        closable={{ "aria-label": "Custom Close Button" }}
+        open={isModalOpen}
+        onOk={handleOk}
+        width={900}
+        footer={null}
+        onCancel={handleCancel}
+        styles={modalStyles}
+        style={{ position: "absolute", top: "260px", left: "38%" }}
+      >
+        {/* 表单区域 */}
+        <div className="form-card">
+          <div className="title">登录</div>
 
-      {/* 表单区域 */}
-      <div className="form-card">
-        <div className="title">Activate your account</div>
-
-        {/* 手机号输入框 */}
-        <Input
-          prefix={<UserOutlined className="form-card-input" />}
-          placeholder="请输入手机号"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          className="input-item"
-        />
-
-        {/* 验证码输入框 + 获取按钮 */}
-        <div className="code-wrapper">
+          {/* 手机号输入框 */}
           <Input
-            className="code-wrapper-input"
-            prefix={<LockOutlined className="form-card-input" />}
-            placeholder="请输入验证码"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              setCodeError(false); // 输入时清除错误
-            }}
-          />{" "}
-          <Button onClick={handleGetCode} className="code-btn">
-            Get verify code
+            prefix={<UserOutlined className="form-card-input" />}
+            placeholder="请输入手机号"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="login-input"
+          />
+
+          {/* 验证码输入框 + 获login取按钮 */}
+          <div className="code-wrapper">
+            <Input
+              className="code-wrapper-input"
+              prefix={<LockOutlined className="form-card-input" />}
+              placeholder="请输入验证码"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value);
+                setCodeError(false); // 输入时清除错误
+              }}
+            />{" "}
+            <Button onClick={handleGetCode} className="code-btn">
+              获取验证码
+            </Button>
+          </div>
+
+          {/* 验证码错误提示（条件显示） */}
+          {/* <Text className="error-text">验证码有误，请重试。</Text> */}
+          {codeError && (
+            <Text className="error-text">验证码有误，请重试。</Text>
+          )}
+
+          {/* 登录按钮 */}
+          <Button type="primary" className="btn" onClick={handleLogin}>
+            登录
           </Button>
+
+          {/* 记住我 */}
+          <div>
+            <Radio className="remember-Radio">记住我</Radio>
+          </div>
+          {/* 第三方登录 */}
+          <Space className="third-party">
+            <AppleOutlined className="third-icon" />
+            <WechatOutlined className="third-icon" />
+            <GithubOutlined className="third-icon" />
+          </Space>
         </div>
 
-        {/* 验证码错误提示（条件显示） */}
-        <Text className="error-text">验证码有误，请重试。</Text>
-        {/* {codeError && (
-          <Text className="error-text">验证码有误，请重试。</Text>
-        )} */}
-
-        {/* 登录按钮 */}
-        <Button type="primary" className="login-btn" onClick={handleLogin}>
-          Login
-        </Button>
-
-        {/* 记住我 */}
-        <div>
-          <Radio className="remember-Radio">remember me</Radio>
-        </div>
-        {/* 第三方登录 */}
-        <Space className="third-party">
-          <AppleOutlined className="third-icon" />
-          <WechatOutlined className="third-icon" />
-          <GithubOutlined className="third-icon" />
-        </Space>
-      </div>
-
-      {/* 底部协议 */}
-      <Text className="agreement-text">
-        By signing up, you agree to the
-        <a href="#" className="link">
-          {" "}
-          User Agreement
-        </a>{" "}
-        &
-        <a href="#" className="link">
-          {" "}
-          Privacy Policy
-        </a>
-      </Text>
+        {/* 底部协议 */}
+        <Text className="agreement-text">
+          通过注册表明您同意
+          <span style={{ textDecoration: "underline", cursor: "pointer" }}>
+            用户协议
+          </span>
+          和
+          <span style={{ textDecoration: "underline", cursor: "pointer" }}>
+            隐私政策
+          </span>
+          {/* <a href="#" className="link"></a>
+          <a href="#" className="link"></a> */}
+        </Text>
+      </Modal>
     </div>
   );
 }

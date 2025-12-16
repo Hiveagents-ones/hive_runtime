@@ -44,7 +44,6 @@ export function StartUsingPage({}: StartUsingPageProps) {
     messages?: Message[];
     requirements?: Requirement[];
   };
- 
 
   useEffect(() => {
     const updateTheme = () => {
@@ -97,10 +96,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
     }
     messageApi.success("验证码已发送（模拟）");
   };
-  const showModal = () => {
-    setIsModalOpen(true);
-  };
-
+ 
   const handleOk = () => {
     setIsModalOpen(false);
   };
@@ -111,12 +107,11 @@ export function StartUsingPage({}: StartUsingPageProps) {
 
   const modalStyles = {
     content: {
-      backgroundColor:'var(--color-bg-modal)',
+      backgroundColor: "var(--color-bg-modal)",
     },
   };
   return (
     <div className="page-container">
-      {/* // <div className={`header header--${theme} ${hidden ? 'header--hidden' : ''} ${className}`} > */}
       {contextHolder}
       <Modal
         // title="Basic Modal"
@@ -127,11 +122,11 @@ export function StartUsingPage({}: StartUsingPageProps) {
         footer={null}
         onCancel={handleCancel}
         styles={modalStyles}
-        style={{ position: "absolute", top: "200px", right: "50px", }}
+        style={{ position: "absolute", top: "200px", right: "50px" }}
       >
         {/* 表单区域 */}
         <div className="login-card">
-          <div className="login-title">Activate your account</div>
+          <div className="login-title">欢迎回来</div>
 
           {/* 手机号输入框 */}
           <Input
@@ -172,7 +167,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
 
           {/* 记住我 */}
           <div>
-            <Radio className="remember-Radio">remember me</Radio>
+            <Radio className="remember-Radio"> </Radio>
           </div>
           {/* 第三方登录 */}
           <Space className="login-third-party">
@@ -197,11 +192,13 @@ export function StartUsingPage({}: StartUsingPageProps) {
         </Text>
       </Modal>
       {/* 左侧区域 */}
+
       <div className="left-section">
         <div className="logo">ONCS</div>
         <div className="debug-text">
-          <p style={{ fontWeight: "bold" }}>帮我调试</p>
-          <p>为什么链表在反转后显示为空</p>
+          <p style={{ fontWeight: "bold" }}>我们是</p>
+          <p>注重交付质量的低门槛多智能</p>
+          <p>体协作平台</p>
         </div>
       </div>
       <div style={{ position: "fixed", top: "30px", right: "30px" }}>
@@ -209,17 +206,16 @@ export function StartUsingPage({}: StartUsingPageProps) {
       </div>
       {/* 右侧区域 */}
       <div className="right-section">
-        <div className="content-wrapper">
+        {/* <div className="content-wrapper">
           <h2
             style={{
               fontWeight: "bold",
               fontSize: "30px",
-              color: "var(--color-text-heading)",
+              color: "var(--color-text-link)",
             }}
           >
             开始使用
-          </h2>
-
+          </h2>  
           <Button
             type="primary"
             className="start-btn"
@@ -227,6 +223,58 @@ export function StartUsingPage({}: StartUsingPageProps) {
           >
             登录
           </Button>
+        </div> */}
+        <div className="content-wrapper">
+          <div className="login-title">欢迎回来</div>
+          <Input
+            prefix={<UserOutlined className="login-card-input" />}
+            placeholder="请输入手机号"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="login-input"
+          />
+
+          {/* 验证码输入框 + 获login取按钮 */}
+          <div className="login-wrapper">
+            <Input
+              className="login-wrapper-input"
+              prefix={<LockOutlined className="login-card-input" />}
+              placeholder="请输入验证码"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value);
+                setCodeError(false); // 输入时清除错误
+              }}
+            />{" "}
+            <Button onClick={handleGetCode} className="code-btn">
+              获取验证码
+            </Button>
+          </div>
+
+          {/* 验证码错误提示（条件显示） */}
+          {codeError && (
+            <Text className="error-text">验证码有误，请重试。</Text>
+          )}
+
+          {/* 登录按钮 */}
+          <Button type="primary" className="login-btn" onClick={handleLogin}>
+            登录
+          </Button>
+
+         <div className="split-line-text">其他方式登录</div>
+          {/* 第三方登录 */}
+          <Space className="third-party-page">
+            <AppleOutlined className="third-icon-page" />
+            <WechatOutlined className="third-icon-page" />
+            <GithubOutlined className="third-icon-page" />
+          </Space>
+          {/* <Button
+            type="primary"
+            className="start-btn"
+            onClick={() => showModal()}
+          >
+            登录
+          </Button> */}
         </div>
 
         <div className="footer">

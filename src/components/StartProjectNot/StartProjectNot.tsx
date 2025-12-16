@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import { agentApi } from "@/api";
 import type { AgentListItem } from "@/api";
+import nextButton from "../../assets/next-button.png";
 import "./StartProjectNot.css";
 
 export interface StartProjectNotProps {
@@ -109,7 +110,15 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
 
   if (loading) {
     return (
-      <div className="StartProject-layout" style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+      <div
+        className="StartProject-layout"
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "400px",
+        }}
+      >
         <Spin size="large" />
       </div>
     );
@@ -129,8 +138,8 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
         <div style={{ textAlign: "center", marginTop: "30px" }}>
           <div style={{ margin: "50px 0" }}>
             <span className="StartProject-layout-span-title">
-              为了确保高质量的交付水平，我们将此部分交由专属
-              Agent 完成，他们能更好的满足您的需求。
+              为了确保高质量的交付水平，我们将此部分交由专属 Agent
+              完成，他们能更好的满足您的需求。
             </span>
           </div>
           <div style={{ display: "flex", justifyContent: "center" }}>
@@ -142,13 +151,16 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
           </div>
         </div>
       </div>
-      <div style={{ textAlign: "center", marginTop: "30px" }}>
+      <div style={{ margin:'0 auto', marginTop: "30px" }}>
+        <img src={nextButton} alt="Logo" className="next-image " onClick={menuFunNot}/>
+      </div>
+      {/* <div style={{ textAlign: "center", marginTop: "30px" }}>
         <div>
           <Button className="StartProject-layout-Button" onClick={menuFunNot}>
             <ArrowRightOutlined />
           </Button>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }
