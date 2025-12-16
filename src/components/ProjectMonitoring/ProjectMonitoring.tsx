@@ -8,10 +8,10 @@ import {
   Space,
   Drawer,
   Spin,
+  Button,
 } from "antd";
 import { RightOutlined } from "@ant-design/icons";
 import { Avatar } from "../Avatar";
-import "./ProjectMonitoring.css";
 const { Text } = Typography;
 import { cn } from "@/lib/utils";
 import projectIcon from "../../assets/project-right-icon.png";
@@ -24,6 +24,7 @@ import Work from "@/pages/Work/Work";
 import WorkPreview from "@/pages/Work/WorkPreview";
 import { projectApi } from "@/api";
 import type { Task, ProjectStats } from "@/api";
+import "./ProjectMonitoring.css";
 
 export interface Message {
   id: string;
@@ -242,19 +243,19 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
           gutter={[20, 16]}
           align="middle"
         >
-          <div style={{ padding: "0 20px", width: "300px" }}>
-            <Text strong style={{ fontSize: "30px" }}>
-              Member
+          <div className={cn("card-property")}>
+            <Text strong className={cn("card-property-Text")}>
+              数量
             </Text>
-            <div style={{ fontSize: "64px", marginTop: "8px" }}>
+            <div className={cn("card-property-value")}>
               {stats?.memberCount ?? 0}
             </div>
           </div>
           <div className={cn("project-linear-Text")}>
-            <Text strong style={{ fontSize: "30px" }}>
-              Run Time
+            <Text strong className={cn("card-property-Text")}>
+              运行时间
             </Text>
-            <div style={{ fontSize: "64px", marginTop: "8px" }}>
+            <div className={cn("card-property-value")}>
               {runTimeData.hours}
               <span style={{ fontSize: "30px" }}>h</span>
               {runTimeData.minutes}
@@ -262,37 +263,38 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
             </div>
           </div>
           <div className={cn("project-linear-Text")}>
-            <Text strong style={{ fontSize: "30px" }}>
-              Credits Usage
+            <Text strong className={cn("card-property-Text")}>
+              token使用情况
             </Text>
-            <div style={{ fontSize: "64px", marginTop: "8px" }}>
+            <div className={cn("card-property-value")}>
               {formatNumber(stats?.creditsUsage ?? 0)}
             </div>
           </div>
           <div className={cn("project-linear-Text")}>
-            <Text strong style={{ fontSize: "30px" }}>
-              Cost
+            <Text strong className={cn("card-property-Text")}>
+              金额
             </Text>
-            <div style={{ fontSize: "64px", marginTop: "8px" }}>
+            <div className={cn("card-property-value")}>
               <span style={{ fontSize: "22px", color: "#bfbdbd" }}>$</span>
               {formatNumber(stats?.totalCost ?? 0)}
             </div>
           </div>
           <div className={cn("project-linear-Text")}>
-            <Text strong style={{ fontSize: "30px" }}>
-              Progress
+            <Text strong className={cn("card-property-Text")}>
+              进度
             </Text>
             <Progress
               percent={progressPercent}
               strokeWidth={5}
               showInfo={false}
+              strokeColor="var(--color-brand-primary-light)"
             />
           </div>
         </Row>
       </Card>
 
       {/* 任务列表卡片 */}
-      <Row>
+      <Row style={{ width: "1598px" }}>
         {tasks.map((task) => (
           <Col className={cn("project-linear-Col")} key={task.id}>
             <div>
@@ -329,12 +331,12 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
                 </div>
                 <div style={{ marginTop: "8px", fontSize: "14px" }}>
                   <Text className={cn("project-linear-task")}>
-                    Time: {task.timeSpent}
+                    时间: {task.timeSpent}
                   </Text>
                 </div>
                 <div style={{ marginTop: "4px", fontSize: "14px" }}>
                   <Text className={cn("project-linear-task")}>
-                    Cost: $ {task.cost}
+                    花费: $ {task.cost}
                   </Text>
                 </div>
                 <div className={cn("project-linear-div")}>
@@ -346,12 +348,13 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
                       display: "block",
                     }}
                   >
-                    Progress:
+                    进度:
                   </Text>
                   <Progress
                     percent={(task.progress / task.progressTotal) * 100}
                     style={{ width: "200px" }}
                     size="small"
+                    strokeColor="var(--color-brand-primary-light)"
                     strokeWidth={5}
                   />
                 </div>
@@ -381,6 +384,7 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
       >
         <WorkPreview onClosePage={handleCloseWorkPreview} />
       </Drawer>
+      <Button style={{marginTop:'40px'}}>前往交付页面</Button>
     </div>
   );
 }
