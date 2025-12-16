@@ -36,7 +36,10 @@ interface FileGroup {
 }
 
 // 将 API 文件树转换为 antd TreeDataNode 格式
-function convertToTreeData(folders: Folder[], rootFiles: ApiFile[]): TreeDataNode[] {
+function convertToTreeData(
+  folders: Folder[],
+  rootFiles: ApiFile[]
+): TreeDataNode[] {
   const result: TreeDataNode[] = [];
 
   // 处理文件夹
@@ -91,7 +94,13 @@ function getFileTypeGroup(fileName: string): "pdf" | "excel" | "other" {
 function groupFilesByType(files: ApiFile[]): FileGroup[] {
   const groups: Record<string, FileGroup> = {
     pdf: { id: 1, type: "pdf", name: "Pdf Type", expanded: true, files: [] },
-    excel: { id: 2, type: "excel", name: "Excel Type", expanded: true, files: [] },
+    excel: {
+      id: 2,
+      type: "excel",
+      name: "Excel Type",
+      expanded: true,
+      files: [],
+    },
   };
 
   files.forEach((file) => {
@@ -184,13 +193,23 @@ const Delivery = ({ projectId = 3 }: DeliveryProps) => {
 
   if (loading) {
     return (
-      <div className={styles.deliveryContainer} style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+      <div
+        className={styles.deliveryContainer}
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "400px",
+        }}
+      >
         <Spin size="large" />
       </div>
     );
   }
 
-  const runTimeData = stats ? parseRunTime(stats.runTime) : { hours: 0, minutes: 0 };
+  const runTimeData = stats
+    ? parseRunTime(stats.runTime)
+    : { hours: 0, minutes: 0 };
   return (
     <div className={styles.deliveryContainer} ref={appRef}>
       {/* header */}
@@ -202,6 +221,7 @@ const Delivery = ({ projectId = 3 }: DeliveryProps) => {
               valueStyle={{
                 fontSize: "50px",
                 fontWeight: "600",
+                color: "var(--v-text-primary-color)",
               }}
               formatter={formatter}
             />
@@ -216,6 +236,7 @@ const Delivery = ({ projectId = 3 }: DeliveryProps) => {
                 valueStyle={{
                   fontSize: "50px",
                   fontWeight: "600",
+                  color: "var(--v-text-primary-color)",
                 }}
                 formatter={formatter}
               />
@@ -227,6 +248,7 @@ const Delivery = ({ projectId = 3 }: DeliveryProps) => {
                 valueStyle={{
                   fontSize: "50px",
                   fontWeight: "600",
+                  color: "var(--v-text-primary-color)",
                 }}
                 formatter={formatter}
               />
@@ -242,6 +264,7 @@ const Delivery = ({ projectId = 3 }: DeliveryProps) => {
             valueStyle={{
               fontSize: "50px",
               fontWeight: "600",
+              color: "var(--v-text-primary-color)",
             }}
             formatter={formatter}
           />
@@ -255,6 +278,7 @@ const Delivery = ({ projectId = 3 }: DeliveryProps) => {
               valueStyle={{
                 fontSize: "50px",
                 fontWeight: "600",
+                color: "var(--v-text-primary-color)",
               }}
               formatter={formatter}
             />

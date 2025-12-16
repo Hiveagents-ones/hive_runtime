@@ -7,7 +7,7 @@
   height: 388px;
   border: 2px solid #fff;
   border-radius: 30px;
-  background-color: #fcfcfc;
+  background-color: var(--v-ball-chat-page-color);
   z-index: 10001; /* 高于 Drawer(1000) 和 Dock(1001) */
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
   overflow: hidden;
@@ -29,7 +29,7 @@
   height: 147px;
   border: 2px solid #fff;
   border-radius: 30px;
-  background-color: #fcfcfc;
+  background-color: var(--v-ball-chat-page-color);
   z-index: 10002; /* 高于聊天对话框 */
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
   overflow: hidden;
@@ -79,7 +79,7 @@
 .pokeChatBody .title {
   font-size: 16px;
   font-weight: bold;
-  color: #7d7d7d;
+  color: var(--v-ball-chat-title-color);
   text-align: center;
   margin: 20px 0;
   flex-shrink: 0;
@@ -159,16 +159,21 @@
 .messageText {
   font-size: 14px;
   line-height: 1.5;
-  color: #979797;
+  color: var(--v-ball-chat-message-color);
 }
 
-.confimBtn {
+.confimBtnBody {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   margin: 15px 0;
   flex-shrink: 0;
+}
+
+.confimBtn {
+  background-color: var(--v-ball-chat-send-btn-bg-color) !important;
+  border-radius: 20px;
 }
 
 /* 输入框容器样式 */
@@ -185,23 +190,25 @@
   width: 100%;
   height: 100% !important;
   border-radius: 12px !important;
-  border: 1px solid #e0e0e0 !important;
   padding: 12px 60px 12px 16px !important;
   font-size: 14px !important;
   resize: none !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06) !important;
   transition: all 0.3s ease !important;
-  background-color: #f3f3f4 !important;
+  background-color: var(--v-ball-chat-input-bg-color) !important;
+  color: var(--v-ball-chat-input-text-color);
+}
+
+.chatInput::placeholder {
+  color: var(--v-ball-chat-placeholder-text-color); /* 设置 placeholder 颜色 */
+  opacity: 1; /* 确保在 Firefox 中正常显示 */
 }
 
 .chatInput:hover {
-  border-color: #1b8dfb !important;
+  border-color: var(--v-main-color) !important;
 }
 
 .chatInput:focus {
-  border-color: #1b8dfb !important;
   box-shadow: 0 0 0 2px rgba(27, 141, 251, 0.1) !important;
-  background-color: white !important;
 }
 
 /* 发送按钮样式 */
@@ -214,28 +221,22 @@
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  background-color: #1677ff !important;
-  border-color: #1677ff !important;
-  box-shadow: 0 2px 8px rgba(27, 141, 251, 0.3) !important;
+  background-color: var(--v-ball-chat-send-btn-bg-color) !important;
   transition: all 0.3s ease !important;
 }
 
 .sendButton:hover:not(:disabled) {
-  background-color: #0a7aeb !important;
-  border-color: #0a7aeb !important;
+  background-color: var(--v-ball-chat-send-btn-bg-color) !important;
   transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(27, 141, 251, 0.4) !important;
 }
 
 .sendButton:active:not(:disabled) {
-  background-color: #0969d2 !important;
-  border-color: #0969d2 !important;
+  background-color: var(--v-ball-chat-send-btn-bg-color) !important;
   transform: scale(0.98);
 }
 
 .sendButton:disabled {
   background-color: #a0c8ff !important;
-  border-color: #a0c8ff !important;
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -268,7 +269,7 @@
 .recordLogBody .title {
   font-size: 16px;
   font-weight: bold;
-  color: #7d7d7d;
+  color: var(--v-ball-chat-title-color);
   text-align: center;
   margin: 10px 0;
   flex-shrink: 0;
@@ -296,15 +297,15 @@
 
 .recordListHeader {
   font-size: 14px;
-  color: #979797;
+  color: var(--v-ball-chat-header-color);
   margin-bottom: 10px;
 }
 
 .recordItem {
   width: 100%;
   font-size: 12px;
-  color: #555555;
-  border-left: 2px solid #e5e5e5;
+  color: var(--v-ball-chat-record-item-color);
+  border-left: 2px solid var(--v-ball-chat-record-item-border-color);
   position: relative;
   margin-bottom: 8px;
 }
@@ -318,13 +319,13 @@
 
 .recordText {
   font-weight: 500;
-  color: #c3c3c3;
+  color: var(--v-ball-chat-record-item-color);
   margin-bottom: 2px;
 }
 
 .recordWork {
   font-weight: 500;
-  color: #c3c3c3;
+  color: var(--v-ball-chat-record-item-color);
   /* padding: 2px 6px; */
   border-radius: 4px;
   display: inline-block;

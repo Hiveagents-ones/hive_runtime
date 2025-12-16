@@ -1,22 +1,15 @@
 // Work.tsx
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Input, Button, Tree, Checkbox, Image, Spin } from "antd";
 import {
   SearchOutlined,
   DownloadOutlined,
   EyeOutlined,
   DoubleLeftOutlined,
-  ClockCircleOutlined,
-  SettingOutlined,
 } from "@ant-design/icons";
 import type { GetProps, TreeDataNode } from "antd";
 import { DndContext } from "@dnd-kit/core";
 import styles from "./Work.module.css";
-import { ChevronRight, ChevronLeft } from "lucide-react";
-import { Dock } from "@/components/Dock/Dock";
-import { Avatar } from "@/components/Avatar/Avatar";
-import { AnimatedThemeToggler } from "@/components/AnimatedThemeToggler/AnimatedThemeToggler";
-import { DockIcon } from "@/components/Dock/Dock";
 import type { CheckboxChangeEvent } from "antd/es/checkbox";
 import type { WorkProps, DocItemProps } from "@/type/work";
 import { fileApi } from "@/api";
@@ -132,7 +125,6 @@ interface WorkComponentProps extends WorkProps {
 }
 
 const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
-  const mainContentRef = useRef<HTMLDivElement>(null);
   const [searchText, setSearchText] = useState("");
   const [docAllDownload, setDocAllDownload] = useState<boolean>(false);
   const [docItems, setDocItems] = useState<DocItemProps[]>([]);
@@ -221,7 +213,7 @@ const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
 
   return (
     <DndContext>
-      <div className={styles.workContainer} ref={mainContentRef}>
+      <div className={styles.workContainer}>
         <div className={styles.workBody}>
           {/* sidebar */}
           <div className={styles.sidebar} onClick={handleClose}>
@@ -276,34 +268,6 @@ const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
                 )}
               </div>
             </div>
-            {/* Doc */}
-            <Dock
-              className="app-dock"
-              draggable
-              dragConstraints={mainContentRef}
-              collapsible
-              defaultCollapsed
-              collapsedIcon={<Avatar fallback="M" />}
-              expandIcon={<ChevronRight size={18} />}
-              collapseIcon={<ChevronLeft size={18} />}
-              initialPosition={{ x: 20, y: 20 }}
-              iconSize={40}
-              iconMagnification={52}
-              iconDistance={100}
-            >
-              <DockIcon>
-                <Avatar fallback="M" className="dock-avatar" />
-              </DockIcon>
-              <DockIcon>
-                <SettingOutlined style={{ color: "#4f4d4d" }} />
-              </DockIcon>
-              <DockIcon>
-                <ClockCircleOutlined style={{ color: "#4f4d4d" }} />
-              </DockIcon>
-              <DockIcon>
-                <AnimatedThemeToggler />
-              </DockIcon>
-            </Dock>
             <div className={styles.docBody}>
               <div className={styles.docHeader}>
                 <div className={styles.docTitle}>

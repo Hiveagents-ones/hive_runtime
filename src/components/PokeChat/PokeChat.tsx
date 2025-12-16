@@ -257,16 +257,11 @@ const PokeChat: React.FC<PokeChatProps> = ({
               ))}
             </div>
 
-            <div className={styles.confimBtn}>
+            <div className={styles.confimBtnBody}>
               <Button
                 type="primary"
-                shape="round"
-                style={{
-                  backgroundColor: "#1b8dfb",
-                  borderColor: "#1b8dfb",
-                  boxShadow: "0 4px 12px rgba(27, 141, 251, 0.3)",
-                }}
                 onClick={handleConfirm}
+                className={styles.confimBtn}
               >
                 确认需求
               </Button>
