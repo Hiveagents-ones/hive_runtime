@@ -301,18 +301,21 @@ const Poke: React.FC<PokeProps> = ({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      // 添加点击事件处理，但不依赖它来处理主要逻辑
       onClick={(e) => {
-        // 阻止默认点击事件，避免与我们的逻辑冲突
         e.preventDefault();
         e.stopPropagation();
       }}
     >
-      <div className={styles.pokeInner}>
-        <div className={`${styles.waterWave} ${styles.waterWave1}`}></div>
-        <div className={`${styles.waterWave} ${styles.waterWave2}`}></div>
-        <div className={`${styles.waterWave} ${styles.waterWave3}`}></div>
-        <div className={styles.pokeContent}>
+      <div className={styles.pokeBallBody}>
+        <div className={styles.centerGlow}></div>
+
+        {/* 三道光环 */}
+        <div className={styles.orbitalRing}></div>
+        <div className={`${styles.orbitalRing} ${styles.ring2}`}></div>
+        <div className={`${styles.orbitalRing} ${styles.ring3}`}></div>
+
+        {/* 消息图标 */}
+        <div className={styles.pokeIcon}>
           <MessageFilled />
         </div>
       </div>

@@ -142,6 +142,40 @@
   --v-ball-chat-send-btn-bg-color: #39bcbc;
   --v-ball-chat-input-text-color: #000000;
   --v-ball-chat-placeholder-text-color: #92b2b3;
+
+  /* 精灵球相关变量 */
+  --v-ball-bg-color: rgba(255, 255, 255, 0.85);
+  --v-ball-body-border-shadow: 0 0 40px rgba(153, 196, 196, 0.5),
+    inset 0 0 25px rgba(255, 255, 255, 0.9), 0 4px 20px rgba(0, 0, 0, 0.1);
+  --v-ball-cneter-border-shadow: 0 0 10px 10px rgba(153, 196, 196, 0.7),
+    0 0 20px 20px rgba(153, 196, 196, 0.3),
+    0 0 30px 30px rgba(153, 196, 196, 0.1);
+  --v-ball-orbital-ring-border: 1.5px solid rgba(153, 196, 196, 0.6); /* 提高透明度 */
+  --v-ball-orbital-ring-border-top-color: rgba(153, 196, 196, 0.9);
+  --v-ball-orbital-ring-border-right-color: rgba(153, 196, 196, 0.7);
+  --v-ball-ring-border-top-color: rgba(153, 196, 196, 0.8);
+  --v-ball-ring-border-right-color: rgba(153, 196, 196, 0.9);
+  --v-ball-body-bg-color: radial-gradient(
+    circle at 30% 30%,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(153, 196, 196, 0.15) 70%
+  );
+  --v-ball-orbital-ring-line-color: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(153, 196, 196, 0.15) 10deg,
+    rgba(153, 196, 196, 0.4) 20deg,
+    rgba(153, 196, 196, 0.15) 30deg,
+    transparent 40deg
+  );
+  --v-ball-ring-line-color: conic-gradient(
+    from 90deg,
+    transparent 0deg,
+    rgba(153, 196, 196, 0.15) 12deg,
+    rgba(153, 196, 196, 0.4) 22deg,
+    rgba(153, 196, 196, 0.15) 32deg,
+    transparent 42deg
+  );
 }
 
 [data-theme="dark"],
@@ -173,4 +207,38 @@
   --v-ball-chat-send-btn-bg-color: #363740;
   --v-ball-chat-input-text-color: #ffffff;
   --v-ball-chat-placeholder-text-color: #a0a0a4;
+
+  /* 精灵球相关变量 */
+  --v-ball-bg-color: rgba(0, 0, 0, 0.4);
+  --v-ball-body-border-shadow: 0 0 60px rgba(153, 196, 196, 0.6),
+    inset 0 0 20px rgba(0, 0, 0, 0.8);
+  --v-ball-cneter-border-shadow: 0 0 8px 8px rgba(153, 196, 196, 0.9),
+    0 0 15px 15px rgba(153, 196, 196, 0.4),
+    0 0 25px 25px rgba(153, 196, 196, 0.1);
+  --v-ball-orbital-ring-border: 1.5px solid rgba(153, 196, 196, 0.4);
+  --v-ball-orbital-ring-border-top-color: rgba(255, 255, 255, 0.9);
+  --v-ball-orbital-ring-border-right-color: rgba(153, 196, 196, 0.8);
+  --v-ball-ring-border-top-color: rgba(255, 255, 255, 0.8);
+  --v-ball-ring-border-right-color: rgba(153, 196, 196, 0.9);
+  --v-ball-body-bg-color: radial-gradient(
+    circle at 30% 30%,
+    rgba(153, 196, 196, 0.2) 0%,
+    rgba(0, 0, 0, 0.6) 70%
+  );
+  --v-ball-orbital-ring-line-color: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(153, 196, 196, 0.1) 10deg,
+    rgba(255, 255, 255, 0.3) 20deg,
+    rgba(153, 196, 196, 0.1) 30deg,
+    transparent 40deg
+  );
+  --v-ball-ring-line-color: conic-gradient(
+    from 180deg,
+    transparent 0deg,
+    rgba(153, 196, 196, 0.1) 15deg,
+    rgba(255, 255, 255, 0.3) 25deg,
+    rgba(153, 196, 196, 0.1) 35deg,
+    transparent 45deg
+  );
 }
