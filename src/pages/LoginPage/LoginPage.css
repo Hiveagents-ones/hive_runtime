@@ -9,30 +9,12 @@
   padding: 2rem;
 }
 
-/* 顶部聊天图标 */
-.start-image-login {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  margin-left: 40px;
-  transition: opacity 0.2s ease;
-}
-.login-image {
-  height: 206px;
-  width: auto;
-  object-fit: contain;
-}
-
 /* 表单卡片 */
 .form-card {
-  /* background-color: var(--color-brand-secondary-light); */
   padding: 2.5rem 2rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   width: 100%;
   margin-top: 20px;
-  max-width: 1117px;
-  height: 617px;
-   box-shadow: 0 0px 8px 2px rgba(155, 154, 154, 0.4);
+
   text-align: center;
   border-radius: 20px;
 }
@@ -64,7 +46,7 @@
   background-color: var(--color-login-input);
   height: 56px;
   width: 772px;
-  margin-left: 135px;
+  margin-left: 8px;
   border: none;
   display: flex;
   justify-content: space-between;
@@ -98,15 +80,7 @@
   transform: scale(1.05);
 }
 
-.error-text {
-  color: #ff4d4f;
-  font-size: 1.3rem;
-  margin-bottom: 1rem;
-  display: block;
-  text-align: center;
-}
-
-.login-btn {
+.btn {
   width: 204px;
   height: 57px;
   border-radius: 50px;
@@ -132,7 +106,6 @@
 
 .third-party {
   justify-content: center;
-  margin-top: 80px;
 }
 .third-icon {
   font-size: 2.1rem;
@@ -142,11 +115,13 @@
 }
 
 .agreement-text {
-  margin-top: 60px;
   font-size: 25px;
   font-family: cursive;
+  display: flex;
+  justify-content: center;
   color: var(--color-text-heading);
 }
+
 .link {
   color: #1890ff;
   margin: 0 4px;

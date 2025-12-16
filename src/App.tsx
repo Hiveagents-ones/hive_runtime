@@ -45,9 +45,7 @@ function AppContent() {
 
   // Hide header on team building page (has its own navigation)
   const hideHeader =
-    location.pathname === "/team" ||
-    location.pathname === "/" ||
-    location.pathname === "/login";
+    location.pathname === "/overviewHistory" 
   const hideHeaderPage = location.pathname;
 
   // Hide header actions on monitoring page
@@ -89,8 +87,7 @@ function AppContent() {
   return (
     <div ref={appRef} className="app">
       {contextHolder}
-      {!hideHeader && (
-        // {hideHeader && (
+      {hideHeader && (
         <div
           className={`header-wrapper ${
             shouldFadeHeader ? "header-wrapper--hidden" : ""
@@ -137,7 +134,7 @@ function AppContent() {
       )}
 
       {/* Dock - Header隐藏后显示，配置与MonitoringPage一致 */}
-      {showDock && !hideHeader && (
+      {showDock && hideHeader && (
         <Dock
           className="app-dock"
           draggable

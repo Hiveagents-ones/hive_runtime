@@ -8,9 +8,10 @@
 /* 左侧区域样式 */
 .left-section {
   width: 60%;
-  background-color: #f9e8d2;
+  /* background-color: var(--color-brand-primary-lighter); */
+  background-color: #d9fcf9;
   padding: 2rem;
-  color: var(--color-text-start);
+  color: #23668b;
   position: relative;
 }
 
@@ -78,12 +79,12 @@
   position: absolute;
   bottom: 2rem;
   font-size: 0.8rem;
-  color: #999;
+  color: var(--color-brand-primary-lighter);
 }
 
 .footer span {
   margin: 0 0.5rem;
-  border-bottom: 1px solid #c4c2c2ff;
+  border-bottom: 1px solid var(--color-brand-primary-lighter);
 }
 .activate-container {
   width: 100vw;
@@ -118,40 +119,41 @@
   margin-top: 20px;
   /* max-width: 1117px; */
   /* height: 617px; */
-   /* box-shadow: 0 0px 8px 2px rgba(155, 154, 154, 0.4); */
+  /* box-shadow: 0 0px 8px 2px rgba(155, 154, 154, 0.4); */
   text-align: center;
   border-radius: 20px;
 }
 .login-card-input {
   font-size: 30px;
-  color: var(--color-text-placeholder);
+  color: var(--color-nav-indicator);
   /* background-color: var(--color-text-placeholder); */
 }
 .login-title {
-  margin-bottom: 1.5rem;
-  font-size: 28px;
-  font-family: cursive;
-  color: var(--color-text-heading);
+  font-size: 40px;
+  color: var(--color-brand-primary-active);
+  font-weight: bold;
+  margin-bottom: 4rem;
 }
 
 .login-input {
   margin-bottom: 1rem;
   border-radius: 40px;
-  background-color: var(--color-login-input);
+  background-color: var(--color-nav-item-bg-hover);
   height: 56px;
-  width: 772px;
-  border: none;
+   color: var(--color-brand-primary-darker);
+  width: 433px;
+  border: 1px solid var(--color-nav-indicator);
   padding: 10px 25px;
   font-size: 24px;
 }
 .login-wrapper {
   margin-bottom: 1rem;
   border-radius: 40px;
-  background-color: var(--color-login-input);
+  background-color: var(--color-nav-item-bg-hover);
   height: 56px;
-  width: 772px;
+  width: 433px;
   /* margin-left: 135px; */
-  border: none;
+  border: 1px solid var(--color-nav-indicator);
   display: flex;
   justify-content: space-between;
   /* padding: 10px 25px; */
@@ -161,9 +163,10 @@
   border-radius: 50px;
   font-size: 24px;
   width: 650px;
-  padding-left: 30px;
-  background-color: var(--color-login-input);
+  padding-left: 26px;
+  background-color: var(--color-nav-item-bg-hover);
   line-height: 45px;
+  color: var(--color-brand-primary-darker);
   border: none;
 }
 .code-input {
@@ -175,6 +178,7 @@
   width: 120px;
   height: 26px;
   font-family: cursive;
+  color: var(--color-btn-primary-bg);
   border-radius: 40px;
   margin: 14px;
   border: none;
@@ -182,14 +186,6 @@
     0 0 0 2px rgba(255, 255, 255, 0.15),
     inset 0 2px 15px rgba(255, 255, 255, 0.3);
   transform: scale(1.05);
-}
-
-.error-text {
-  color: #ff4d4f;
-  font-size: 1.3rem;
-  margin-bottom: 1rem;
-  display: block;
-  text-align: center;
 }
 
 .login-btn {
@@ -200,7 +196,7 @@
   font-family: math;
   box-shadow: 0 0px 8px 2px rgba(155, 154, 154, 0.4);
   font-size: 32px;
-  color: var(--color-text-heading);
+  color: var(--color-btn-primary-bg);
   background-color: var(--color-bg-input);
 }
 
@@ -216,14 +212,14 @@
   margin: 1rem 0;
 }
 
-.login-third-party {
+.third-party-page {
   justify-content: center;
   /* margin-top: 30px; */
 }
-.third-icon {
+.third-icon-page {
   font-size: 2.1rem;
   cursor: pointer;
-  color: var(--color-text-heading);
+  color: var(--color-nav-indicator);
   margin: 20px;
 }
 
@@ -238,4 +234,29 @@
 .link {
   color: #1890ff;
   margin: 0 4px;
+}
+.split-line-text {
+  display: flex;
+  align-items: center; /* 文字与横线垂直居中 */
+  width: 100%; /* 可自定义宽度 */
+  margin: 20px auto; /* 居中显示 */
+  font-size: 20px;
+  color: var(--color-brand-primary-lighter);
+}
+
+/* 左右横线伪元素 */
+.split-line-text::before,
+.split-line-text::after {
+  content: "";
+  flex: 1; /* 横线占满剩余空间 */
+  height: 1px; /* 横线粗细 */
+  background-color: var(--color-brand-primary-lighter);
+}
+
+/* 文字左右间距 */
+.split-line-text::before {
+  margin-right: 15px;
+}
+.split-line-text::after {
+  margin-left: 15px;
 }

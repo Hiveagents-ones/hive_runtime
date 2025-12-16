@@ -155,7 +155,7 @@ export function StartProject({
               fontSize: "18px",
             }}
           >
-            Preview:
+            预览:
           </p>
           <div style={{ textAlign: "center" }}>
             <Image
@@ -169,7 +169,9 @@ export function StartProject({
                 textDecoration: "underline solid 1px #a3a3a3ff",
                 color: "#a3a3a3ff",
                 fontSize: "18px",
-                lineHeight: "45px",
+                lineHeight: "55px",
+                background: "#C7FFFE",
+                marginTop: "15px",
               }}
             >
               查看更多 →
@@ -288,9 +290,13 @@ export function StartProject({
                 placement="leftTop"
                 title={title}
                 content={getContent(text)}
-                style={{ width: "900px", padding: "800px" }}
                 trigger="click"
-                overlayStyle={{ width: "550px" }}
+                styles={{
+                  root: {
+                    width: "550px",
+                  },
+                  inner: { padding: "0px" },
+                }}
               >
                 <span
                   style={{
@@ -347,6 +353,7 @@ export function StartProject({
       />
     );
   };
+
   const columns2: TableColumnsType<DataType> = [
     {
       title: `智能体(${parentData.length})`,
@@ -376,7 +383,14 @@ export function StartProject({
               title={title}
               content={getContent(text)}
               trigger="click"
-              overlayStyle={{ width: "550px" }}
+              styles={{
+                root: {
+                  width: "550px",
+                  backgroundColor: "red",
+                  padding: "0",
+                },
+                inner: { padding: "0px" },
+              }}
             >
               <span
                 style={{
@@ -454,7 +468,7 @@ export function StartProject({
         </div>
         <div>
           <span className="StartProject-layout-span">
-           在工作过程中，我们可能会添加或归档一些代理，以减少token数量并获得更好的结果。
+            在工作过程中，我们可能会添加或归档一些代理，以减少token数量并获得更好的结果。
           </span>
         </div>
       </div>

@@ -1,31 +1,42 @@
-
 .main-content:has(.StarProject-layout) {
   justify-content: flex-start;
   height: 100vh;
 }
-.StarProject-layout-Button{
-  background-color:#D9EBC9;
-  color:#828080;
-  border-radius:20px;
-  border:1px solid #D9EBC9;
-  padding:20px 30px;
-  margin:20px;
+.StarProject-layout-Button {
+  background-color: #d9ebc9;
+  color: #828080;
+  border-radius: 20px;
+  border: 1px solid #d9ebc9;
+  padding: 20px 30px;
+  margin: 20px;
 }
-.StarProject-layout-Button:hover{
-  background-color: #ac1d1d; 
+.StarProject-layout-Button:hover {
+  background-color: #ac1d1d;
   color: #d82020;
 }
-.custom-table .ant-table-tbody tr:hover td{
+.custom-table .ant-table-tbody tr:hover td {
   background-color: rgb(221, 248, 245) !important;
   cursor: pointer;
 }
-.monitoring-page__grid{
+.monitoring-page__grid {
   position: absolute;
   inset: 0;
   z-index: 0;
   mask-image: radial-gradient(600px circle at center, white, transparent);
-  -webkit-mask-image: radial-gradient(600px circle at center, white, transparent);
+  -webkit-mask-image: radial-gradient(
+    600px circle at center,
+    white,
+    transparent
+  );
   opacity: 0.6;
+}
+.monitoring-page {
+  width: 100%;
+  height: 100vh;
+}
+.monitoring-page__content {
+  width: 100%;
+  /* height: 100vh; */
 }
 .StarProject-layout {
   position: relative;
@@ -37,27 +48,27 @@
   animation: fadeIn 0.3s ease;
   margin: 0 auto;
 }
-.StarProject-layout-span{
-  text-align:center;
-  font-size:15px;
-  margin:0 auto;
-  color:#a8adab;
-  display:flex;
-  width:500px
+.StarProject-layout-span {
+  text-align: center;
+  font-size: 15px;
+  margin: 0 auto;
+  color: #a8adab;
+  display: flex;
+  width: 500px;
 }
 .no-border-table .ant-table-tbody > tr > td,
-.no-border-table .ant-table-thead > tr > th{
+.no-border-table .ant-table-thead > tr > th {
   border-right: 1px solid #e8e8e8;
   border-bottom: 1px solid #e8e8e8;
 }
-.no-border-table tr.last-row{
+.no-border-table tr.last-row {
   border-bottom: none;
 }
 .no-border-table .ant-table-tbody > tr > td:last-child,
-.no-border-table .ant-table-thead > tr > th:last-child{
+.no-border-table .ant-table-thead > tr > th:last-child {
   border-right: none;
 }
-.no-border-table  .ant-table-container{
+.no-border-table .ant-table-container {
   border: none !important;
 }
 /* ========================================
@@ -90,10 +101,10 @@
   color: var(--color-text-heading);
   margin: 0 0 24px 0;
 }
-.StarProject-layout__Project_title2{
-  font-family:auto;
-  font-size:15px;
-  color:#627187;
+.StarProject-layout__Project_title2 {
+  font-family: auto;
+  font-size: 15px;
+  color: #627187;
   margin-left: 10px;
 }
 /* ========================================
@@ -116,47 +127,67 @@
 
 /* Shadow when there's more content below */
 .StarProject-layout__chat::after {
-  content: '';
+  content: "";
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   height: 60px;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    rgba(248, 248, 248, 0.95) 0%,
+    transparent 100%
+  );
   opacity: 0;
   transition: opacity 0.3s ease;
 }
 
-.StarProject-layout__chat:has(.StarProject-layout__messages--has-more-below)::after {
+.StarProject-layout__chat:has(
+    .StarProject-layout__messages--has-more-below
+  )::after {
   opacity: 1;
 }
 
 .theme-dark .StarProject-layout__chat::after {
-  background: linear-gradient(to top, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    rgba(13, 26, 28, 0.95) 0%,
+    transparent 100%
+  );
 }
 
 /* Shadow when there's more content above */
 .StarProject-layout__chat::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 60px; /* Below the title */
   left: 0;
   right: 0;
   height: 60px;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(248, 248, 248, 0.95) 0%,
+    transparent 100%
+  );
   opacity: 0;
   transition: opacity 0.3s ease;
   z-index: 1;
 }
 
-.StarProject-layout__chat:has(.StarProject-layout__messages--has-more-above)::before {
+.StarProject-layout__chat:has(
+    .StarProject-layout__messages--has-more-above
+  )::before {
   opacity: 1;
 }
 
 .theme-dark .StarProject-layout__chat::before {
-  background: linear-gradient(to bottom, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(13, 26, 28, 0.95) 0%,
+    transparent 100%
+  );
 }
 
 .StarProject-layout__message-wrapper {
@@ -205,7 +236,6 @@
 .theme-dark .StarProject-layout__message--assistant {
   background: rgba(13, 61, 66, 0.8);
 }
-
 
 /* ========================================
  * Divider
@@ -297,47 +327,67 @@
 
 /* Shadow when there's more content below */
 .StarProject-layout__panel::after {
-  content: '';
+  content: "";
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   height: 60px;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    rgba(248, 248, 248, 0.95) 0%,
+    transparent 100%
+  );
   opacity: 0;
   transition: opacity 0.3s ease;
 }
 
-.StarProject-layout__panel:has(.StarProject-layout__StarProject--has-more-below)::after {
+.StarProject-layout__panel:has(
+    .StarProject-layout__StarProject--has-more-below
+  )::after {
   opacity: 1;
 }
 
 .theme-dark .StarProject-layout__panel::after {
-  background: linear-gradient(to top, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    rgba(13, 26, 28, 0.95) 0%,
+    transparent 100%
+  );
 }
 
 /* Shadow when there's more content above */
 .StarProject-layout__panel::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 60px; /* Below the title */
   left: 0;
   right: 0;
   height: 60px;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(248, 248, 248, 0.95) 0%,
+    transparent 100%
+  );
   opacity: 0;
   transition: opacity 0.3s ease;
   z-index: 1;
 }
 
-.StarProject-layout__panel:has(.StarProject-layout__StarProject--has-more-above)::before {
+.StarProject-layout__panel:has(
+    .StarProject-layout__StarProject--has-more-above
+  )::before {
   opacity: 1;
 }
 
 .theme-dark .StarProject-layout__panel::before {
-  background: linear-gradient(to bottom, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(13, 26, 28, 0.95) 0%,
+    transparent 100%
+  );
 }
 
 .StarProject-layout__StarProject {

@@ -633,3 +633,16 @@
 .next-btn:hover {
   background-color: #a8d0a8;
 }
+.next-button-image {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  margin-left: 40px;
+  transition: opacity 0.2s ease;
+}
+.next-image {
+  height: 100;
+  width: 100;
+  margin-left: 45%;
+  
+}
