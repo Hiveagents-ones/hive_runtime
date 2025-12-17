@@ -1,0 +1,60 @@
+/* ========================================
+ * Dock Icon Button
+ * Style matches AnimatedThemeToggler
+ * ======================================== */
+.dock-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border: none;
+  border-radius: 50%;
+  background-color: transparent;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.dock-icon-btn:hover {
+  background-color: var(--color-bg-hover);
+  transform: scale(1.05);
+}
+
+.dock-icon-btn:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
+}
+
+.dock-icon-btn__content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+}
+
+/* Icon styles */
+.dock-icon-btn__content svg,
+.dock-icon-btn__content .anticon {
+  width: 24px;
+  height: 24px;
+  color: var(--color-icon-primary);
+  transition: color 0.2s ease;
+}
+
+/* Antd icons use font-size for sizing */
+.dock-icon-btn__content .anticon {
+  font-size: 17px;
+}
+
+/* Dark mode specific styles */
+.theme-dark .dock-icon-btn:hover {
+  background-color: var(--color-bg-hover);
+}
+
+.theme-dark .dock-icon-btn__content svg,
+.theme-dark .dock-icon-btn__content .anticon {
+  color: var(--color-icon-primary);
+}
