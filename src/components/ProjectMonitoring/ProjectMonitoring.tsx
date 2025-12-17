@@ -14,7 +14,6 @@ import { RightOutlined } from "@ant-design/icons";
 import { Avatar } from "../Avatar";
 const { Text } = Typography;
 import { cn } from "@/lib/utils";
-import projectIcon from "../../assets/project-right-icon.png";
 import folderPart1 from "../../assets/folder-part1.png";
 import folderPart2 from "../../assets/folder-part2.png";
 import notebook from "../../assets/notebook.png";
@@ -361,7 +360,7 @@ export function ProjectMonitoring() {
                 </div>
                 <div style={{ marginTop: "4px", fontSize: "14px" }}>
                   <Text className={cn("project-linear-task")}>
-                    花费: $ {task.cost}
+                    花费: $ {Math.floor(task.cost)}
                   </Text>
                 </div>
                 <div className={cn("project-linear-div")}>
@@ -379,6 +378,7 @@ export function ProjectMonitoring() {
                     percent={(task.progress / task.progressTotal) * 100}
                     style={{ width: "200px" }}
                     size="small"
+                    format={()=>`(${task.progress}/${task.progressTotal})`}
                     strokeColor="var(--color-brand-primary-light)"
                     strokeWidth={5}
                   />

@@ -580,15 +580,15 @@
   opacity: 0.9;
 }
 .card-avatar {
-  width: 120px;
-  height: 120px;
+  width: 215px;
+  height: 215px;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.3);
 }
-.avatar-img {
+.avatar-img-not {
   width: 100%;
   height: 100%;
+
   object-fit: cover;
 }
 
@@ -599,14 +599,15 @@
   align-items: flex-end;
 }
 .ones-tag {
-  background-color: rgba(255, 255, 255, 0.3);
   padding: 6px 14px;
-  border-radius: 20px;
   font-size: 14px;
+  display: flex;
+  justify-content: space-between;
 }
 .agent-id {
-  text-align: right;
+  text-align: center;
   font-size: 16px;
+  margin-right: 40px;
 }
 .agent-id small {
   font-size: 12px;
