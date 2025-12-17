@@ -479,7 +479,7 @@
   display: flex;
   margin: 0;
   padding: 0;
-  background: transparent;
+  background: var(--v-page-bg-color);
 }
 
 /* 自定义标签页 */
