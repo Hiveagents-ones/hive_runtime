@@ -135,6 +135,8 @@ export function ProjectMonitoring() {
 
   const handleOpenWork = () => {
     setIsWorkOpen(true);
+    setIsFolderClicked(false);
+    setIsFolderHovered(false);
   };
 
   const handleCloseWorkPreview = () => {

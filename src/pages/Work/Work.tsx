@@ -156,9 +156,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
             f.name.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|md)$/i)
         );
         setDocItems(
-          convertToDocItems(
-            docFiles.length > 0 ? docFiles : filesData.slice(0, 5)
-          )
+          convertToDocItems(docFiles.length > 0 ? docFiles : filesData)
         );
       } catch (err) {
         console.error("Failed to fetch file data:", err);
