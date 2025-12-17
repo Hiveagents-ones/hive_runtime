@@ -32,6 +32,10 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     messages?: Message[];
     requirements?: Requirement[];
   };
+  const [pokePosition, setPokePosition] = useState<{
+    x: number;
+    y: number;
+  }>({ x: 0, y: 0 });
   const { setProject, project: globalProject } = useAppContext();
 
   // Loading state: true = showing progress bar, false = showing monitoring
@@ -47,12 +51,16 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   }, []);
 
   // Poke Chat 处理函数
-  const handleTogglePokeChat = useCallback(() => {
-    if (!pokeChatVisible) {
-      setPokeChatKey((prev) => prev + 1);
-    }
-    setPokeChatVisible(!pokeChatVisible);
-  }, [pokeChatVisible]);
+  const handleTogglePokeChat = useCallback(
+    (position: { x: number; y: number }) => {
+      if (!pokeChatVisible) {
+        setPokeChatKey((prev) => prev + 1);
+      }
+      setPokeChatVisible(!pokeChatVisible);
+      setPokePosition(position);
+    },
+    [pokeChatVisible]
+  );
 
   const handlePokeChatClose = useCallback(() => {
     setPokeChatVisible(false);
@@ -156,6 +164,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
           onClose={handlePokeChatClose}
           onMessageSend={handleMessageSend}
           onConfirmClick={handleConfirmClick}
+          pokePosition={pokePosition}
         />
       )}
     </main>

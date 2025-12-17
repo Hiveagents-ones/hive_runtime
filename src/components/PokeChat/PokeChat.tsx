@@ -24,6 +24,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
   initialMessages = defaultInitialMessages,
   onMessageSend,
   onConfirmClick,
+  pokePosition = { x: 20, y: window.innerHeight - 100 }, // 默认位置
 }) => {
   // 内部状态
   const [inputValue, setInputValue] = useState("");
@@ -40,6 +41,12 @@ const PokeChat: React.FC<PokeChatProps> = ({
   const chatBodyRef = useRef<HTMLDivElement>(null);
   const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // 对话框位置状态
+  const [dialogPosition, setDialogPosition] = useState({
+    x: 20,
+    y: window.innerHeight - 388 - 20, // 默认在左下角上方
+  });
+
   // 当外部props变化时更新内部状态
   useEffect(() => {
     setShowChatDialog(externalShowChat);
@@ -51,6 +58,50 @@ const PokeChat: React.FC<PokeChatProps> = ({
     setMessages(initialMessages);
     setMessageId(initialMessages.length + 1);
   }, [initialMessages]);
+
+  // 根据pokePosition更新对话框位置
+  useEffect(() => {
+    if (pokePosition) {
+      const chatWidth = 606;
+      const chatHeight = 388;
+      const recordHeight = 147;
+
+      let targetX = pokePosition.x + 100; // 在精灵球右侧显示
+      let targetY = pokePosition.y - chatHeight - 20; // 在精灵球上方显示
+
+      // 边界检查 - 确保对话框不会超出屏幕
+      const screenWidth = window.innerWidth;
+      const screenHeight = window.innerHeight;
+
+      // 检查右侧边界
+      if (targetX + chatWidth > screenWidth - 20) {
+        // 如果右侧空间不足，尝试在左侧显示
+        targetX = pokePosition.x - chatWidth - 20;
+
+        // 如果左侧空间也不足，就贴右边界
+        if (targetX < 20) {
+          targetX = screenWidth - chatWidth - 20;
+        }
+      }
+
+      // 检查上边界
+      if (targetY < 20) {
+        // 如果上方空间不足，尝试在下方显示
+        targetY = pokePosition.y + 100;
+
+        // 如果还是超出下边界，就贴底部
+        if (targetY + chatHeight > screenHeight - 20) {
+          targetY = screenHeight - chatHeight - 20;
+        }
+      }
+
+      // 确保最小边界
+      targetX = Math.max(20, Math.min(targetX, screenWidth - chatWidth - 20));
+      targetY = Math.max(20, Math.min(targetY, screenHeight - chatHeight - 20));
+
+      setDialogPosition({ x: targetX, y: targetY });
+    }
+  }, [pokePosition]);
 
   // 发送消息
   const sendMessage = () => {
@@ -198,6 +249,20 @@ const PokeChat: React.FC<PokeChatProps> = ({
     return null;
   }
 
+  // 对话框位置样式
+  const getDialogStyle = (type: "chat" | "record") => {
+    const dialogHeight = type === "chat" ? 388 : 147;
+    const dialogWidth = 606;
+
+    // 使用计算出的位置
+    return {
+      left: `${dialogPosition.x}px`,
+      top: `${dialogPosition.y}px`,
+      width: `${dialogWidth}px`,
+      height: `${dialogHeight}px`,
+    };
+  };
+
   return (
     <>
       {/* 聊天对话框 - 独立的弹出框 */}
@@ -206,6 +271,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
           className={`${styles.pokeChatContainer} ${
             chatDialogFade ? styles.fadeOut : ""
           }`}
+          style={getDialogStyle("chat")}
         >
           <div className={styles.pokeChatBody}>
             <div className={styles.title}>正在与Assistant Agent 对话</div>
@@ -297,6 +363,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
           className={`${styles.recordLogContainer} ${
             recordDialogFade ? styles.fadeOut : ""
           }`}
+          style={getDialogStyle("record")}
         >
           <div className={styles.recordLogBody}>
             <div

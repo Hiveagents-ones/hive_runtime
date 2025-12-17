@@ -1,3 +1,11 @@
+export interface PokeProps {
+  onClick?: (position: { x: number; y: number }) => void;
+  className?: string;
+  initialPosition?: {
+    x: number;
+    y: number;
+  };
+}
 export interface PokeChatProps {
   visible?: boolean;
   showChat?: boolean;
@@ -7,6 +15,10 @@ export interface PokeChatProps {
   initialMessages?: messageProps[];
   onMessageSend?: (content: string) => void;
   onConfirmClick?: () => void;
+  pokePosition: {
+    x: number;
+    y: number;
+  };
 }
 
 export interface messageProps {
