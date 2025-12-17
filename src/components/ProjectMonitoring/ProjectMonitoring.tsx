@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Card,
   Row,
@@ -61,20 +61,31 @@ export function ProjectMonitoring() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
+
+  const prevProjectIdRef = useRef<number | null>(null);
+
+  // 当 project 变化时更新 projectId
+  useEffect(() => {
+    if (project?.id && project.id !== prevProjectIdRef.current) {
+      setCurrentProjectId(project.id);
+      prevProjectIdRef.current = project.id;
+    }
+  }, [project]);
+
   // 加载数据
   useEffect(() => {
     async function fetchData() {
-      if (!project) {
+      if (!currentProjectId) {
         return;
       }
-      const projectId = project.id;
       try {
         setLoading(true);
         setError(null);
 
         const [tasksData, statsData] = await Promise.all([
-          projectApi.getProjectTasks(projectId),
-          projectApi.getProjectStats(projectId),
+          projectApi.getProjectTasks(currentProjectId),
+          projectApi.getProjectStats(currentProjectId),
         ]);
 
         setTasks(tasksData);
@@ -88,7 +99,7 @@ export function ProjectMonitoring() {
     }
 
     fetchData();
-  }, [project]);
+  }, [currentProjectId]);
 
   const handleRightMouseEnter = () => {
     setIsRightHovered(true);
