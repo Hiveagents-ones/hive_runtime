@@ -1,5 +1,6 @@
 export interface WorkProps {
   onClosePage: () => void;
+  projectId: number;
 }
 
 export interface DocItemProps {

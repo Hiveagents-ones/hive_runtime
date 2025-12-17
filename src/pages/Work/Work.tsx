@@ -120,11 +120,7 @@ function convertToDocItems(files: ApiFile[]): DocItemProps[] {
   }));
 }
 
-interface WorkComponentProps extends WorkProps {
-  projectId?: number;
-}
-
-const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
+const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
   const [searchText, setSearchText] = useState("");
   const [docAllDownload, setDocAllDownload] = useState<boolean>(false);
   const [docItems, setDocItems] = useState<DocItemProps[]>([]);
@@ -139,7 +135,7 @@ const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
         setLoading(true);
         const [fileTreeData, filesData] = await Promise.all([
           fileApi.getFileTree(projectId),
-          fileApi.getFiles({ project: projectId }),
+          fileApi.getFiles({ project: projectId, page: 1 }),
         ]);
 
         // 转换文件树

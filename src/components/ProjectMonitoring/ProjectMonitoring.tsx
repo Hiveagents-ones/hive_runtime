@@ -25,6 +25,7 @@ import WorkPreview from "@/pages/Work/WorkPreview";
 import { projectApi } from "@/api";
 import type { Task, ProjectStats } from "@/api";
 import "./ProjectMonitoring.css";
+import { useAppContext } from "@/contexts/AppContext";
 
 export interface Message {
   id: string;
@@ -45,6 +46,7 @@ export interface ProjectMonitoringProps {
 
 // 项目监控页面组件
 export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
+  const { project } = useAppContext();
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
   const [isFolderClicked, setIsFolderClicked] = useState<boolean>(false);
   const [isRightHovered, setIsRightHovered] = useState<boolean>(false);
@@ -372,7 +374,7 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
         onClose={handleCloseWork}
         placement="left"
       >
-        <Work onClosePage={handleCloseWork} />
+        <Work onClosePage={handleCloseWork} projectId={project.id} />
       </Drawer>
 
       {/* 任务预览页面 右侧滑出 */}
@@ -384,7 +386,7 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
       >
         <WorkPreview onClosePage={handleCloseWorkPreview} />
       </Drawer>
-      <Button style={{marginTop:'40px'}}>前往交付页面</Button>
+      <Button style={{ marginTop: "40px" }}>前往交付页面</Button>
     </div>
   );
 }
