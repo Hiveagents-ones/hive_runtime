@@ -142,7 +142,7 @@ const Delivery = () => {
         return;
       }
 
-      console.log("🔄 获取项目数据，项目ID:", currentProjectId);
+      console.log("获取项目数据，项目ID:", currentProjectId);
 
       try {
         setLoading(true);

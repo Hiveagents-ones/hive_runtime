@@ -325,6 +325,14 @@
   border-color: var(--v-download-border) !important;
 }
 
+.docListEmpty {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+}
+
 .docList {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -370,6 +378,17 @@
   border-radius: 12px;
   overflow: hidden;
   margin-bottom: 12px;
+
+  /* 确保 Image 容器撑满 */
+  & :global(.ant-image) {
+    width: 100%;
+    height: 100%;
+  }
+
+  & :global(.ant-image-img) {
+    width: 100%;
+    height: 100%;
+  }
 }
 
 .docName {
