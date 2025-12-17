@@ -131,6 +131,9 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
   // 加载文件数据
   useEffect(() => {
     async function fetchData() {
+      if (!projectId) {
+        return;
+      }
       try {
         setLoading(true);
         const [fileTreeData, filesData] = await Promise.all([

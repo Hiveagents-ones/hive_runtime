@@ -1,6 +1,6 @@
 export interface WorkProps {
   onClosePage: () => void;
-  projectId: number;
+  projectId?: number;
 }
 
 export interface DocItemProps {
@@ -21,6 +21,7 @@ export interface DocItemProps {
 */
 export interface WorkPreviewProps {
   onClosePage: () => void;
+  projectId?: number;
 }
 
 export interface TabItemProps {

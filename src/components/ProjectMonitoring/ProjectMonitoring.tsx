@@ -26,6 +26,7 @@ import { projectApi } from "@/api";
 import type { Task, ProjectStats } from "@/api";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
+import { useNavigate } from "react-router-dom";
 
 export interface Message {
   id: string;
@@ -45,7 +46,8 @@ export interface ProjectMonitoringProps {
 }
 
 // 项目监控页面组件
-export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
+export function ProjectMonitoring() {
+  const navigate = useNavigate();
   const { project } = useAppContext();
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
   const [isFolderClicked, setIsFolderClicked] = useState<boolean>(false);
@@ -62,6 +64,10 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
   // 加载数据
   useEffect(() => {
     async function fetchData() {
+      if (!project) {
+        return;
+      }
+      const projectId = project.id;
       try {
         setLoading(true);
         setError(null);
@@ -82,7 +88,7 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
     }
 
     fetchData();
-  }, [projectId]);
+  }, [project]);
 
   const handleRightMouseEnter = () => {
     setIsRightHovered(true);
@@ -124,6 +130,10 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
     setIsWorkPreviewOpen(false);
     setIsFolderClicked(false);
     handleMouseLeave();
+  };
+
+  const onToDelivery = () => {
+    navigate("/delivery");
   };
 
   // 解析 runTime 字符串为显示格式
@@ -374,7 +384,7 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
         onClose={handleCloseWork}
         placement="left"
       >
-        <Work onClosePage={handleCloseWork} projectId={project.id} />
+        <Work onClosePage={handleCloseWork} projectId={project?.id} />
       </Drawer>
 
       {/* 任务预览页面 右侧滑出 */}
@@ -384,9 +394,14 @@ export function ProjectMonitoring({ projectId = 3 }: ProjectMonitoringProps) {
         closable={false}
         rootClassName={cn("project-drawer-custom")}
       >
-        <WorkPreview onClosePage={handleCloseWorkPreview} />
+        <WorkPreview
+          onClosePage={handleCloseWorkPreview}
+          projectId={project?.id}
+        />
       </Drawer>
-      <Button style={{ marginTop: "40px" }}>前往交付页面</Button>
+      <Button style={{ marginTop: "40px" }} onClick={onToDelivery}>
+        前往交付页面
+      </Button>
     </div>
   );
 }

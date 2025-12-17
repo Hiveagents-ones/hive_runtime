@@ -224,13 +224,9 @@ function convertToTabData(members: TeamMember[]): TabItemProps[] {
   }));
 }
 
-interface WorkPreviewComponentProps extends WorkPreviewProps {
-  projectId?: number;
-}
-
-const WorkPreview: React.FC<WorkPreviewComponentProps> = ({
+const WorkPreview: React.FC<WorkPreviewProps> = ({
   onClosePage,
-  projectId = 3,
+  projectId,
 }) => {
   const appRef = useRef<HTMLDivElement>(null);
   const [activeKey, setActiveKey] = useState("1");
@@ -246,6 +242,9 @@ const WorkPreview: React.FC<WorkPreviewComponentProps> = ({
   // 加载团队成员数据
   useEffect(() => {
     async function fetchData() {
+      if (!projectId) {
+        return;
+      }
       try {
         setLoading(true);
         const teamMembers = await projectApi.getProjectTeam(projectId);

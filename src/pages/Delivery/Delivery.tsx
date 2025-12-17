@@ -17,6 +17,7 @@ import { Avatar } from "../../components/Avatar/index";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import { projectApi, fileApi } from "@/api";
 import type { ProjectStats, FileTree, Folder, File as ApiFile } from "@/api";
+import { useAppContext } from "@/contexts/AppContext";
 
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
@@ -114,13 +115,9 @@ function groupFilesByType(files: ApiFile[]): FileGroup[] {
   return Object.values(groups).filter((g) => g.files.length > 0);
 }
 
-interface DeliveryProps {
-  projectId?: number;
-}
-
-const Delivery = ({ projectId = 3 }: DeliveryProps) => {
+const Delivery = () => {
   const appRef = useRef<HTMLDivElement>(null);
-
+  const { project } = useAppContext();
   // API 数据状态
   const [stats, setStats] = useState<ProjectStats | null>(null);
   const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
@@ -130,6 +127,10 @@ const Delivery = ({ projectId = 3 }: DeliveryProps) => {
   // 加载数据
   useEffect(() => {
     async function fetchData() {
+      if (!project) {
+        return;
+      }
+      const projectId = project.id;
       try {
         setLoading(true);
 
@@ -159,7 +160,7 @@ const Delivery = ({ projectId = 3 }: DeliveryProps) => {
     }
 
     fetchData();
-  }, [projectId]);
+  }, [project]);
 
   const onSelect: DirectoryTreeProps["onSelect"] = (keys, info) => {
     console.log("Trigger Select", keys, info);
