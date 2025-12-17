@@ -17,6 +17,7 @@ import { Avatar } from "../../components/Avatar/index";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import { projectApi, fileApi } from "@/api";
 import type { ProjectStats, FileTree, Folder, File as ApiFile } from "@/api";
+import { useAppContext } from "@/contexts/AppContext";
 
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
@@ -114,52 +115,64 @@ function groupFilesByType(files: ApiFile[]): FileGroup[] {
   return Object.values(groups).filter((g) => g.files.length > 0);
 }
 
-interface DeliveryProps {
-  projectId?: number;
-}
-
-const Delivery = ({ projectId = 3 }: DeliveryProps) => {
+const Delivery = () => {
   const appRef = useRef<HTMLDivElement>(null);
-
+  const { project } = useAppContext();
   // API 数据状态
   const [stats, setStats] = useState<ProjectStats | null>(null);
   const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
   const [fileItems, setFileItems] = useState<FileGroup[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
+
+  const prevProjectIdRef = useRef<number | null>(null);
+
+  // 当 project 变化时更新 projectId
+  useEffect(() => {
+    if (project?.id && project.id !== prevProjectIdRef.current) {
+      setCurrentProjectId(project.id);
+      prevProjectIdRef.current = project.id;
+    }
+  }, [project]);
 
   // 加载数据
   useEffect(() => {
     async function fetchData() {
+      if (!currentProjectId) {
+        return;
+      }
+
+      console.log("🔄 获取项目数据，项目ID:", currentProjectId);
+
       try {
         setLoading(true);
-
         const [statsData, fileTreeData, filesData] = await Promise.all([
-          projectApi.getProjectStats(projectId),
-          fileApi.getFileTree(projectId),
-          fileApi.getFiles({ project: projectId }),
+          projectApi.getProjectStats(currentProjectId),
+          fileApi.getFileTree(currentProjectId),
+          fileApi.getFiles({ project: currentProjectId }),
         ]);
 
         setStats(statsData);
 
-        // 转换文件树为 antd TreeDataNode 格式
         const convertedTree = convertToTreeData(
           fileTreeData.folders,
           fileTreeData.rootFiles
         );
         setTreeData(convertedTree);
 
-        // 按类型分组文件
         const groupedFiles = groupFilesByType(filesData);
         setFileItems(groupedFiles);
+
+        console.log("项目数据获取完成");
       } catch (err) {
-        console.error("Failed to fetch delivery data:", err);
+        console.error("获取项目数据失败:", err);
       } finally {
         setLoading(false);
       }
     }
 
     fetchData();
-  }, [projectId]);
+  }, [currentProjectId]);
 
   const onSelect: DirectoryTreeProps["onSelect"] = (keys, info) => {
     console.log("Trigger Select", keys, info);

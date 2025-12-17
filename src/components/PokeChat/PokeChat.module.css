@@ -1,8 +1,9 @@
 /* ========== 聊天对话框样式 ========== */
 .pokeChatContainer {
   position: fixed;
-  bottom: 20px;
-  left: 131px;
+  /* 移除固定的 bottom 和 left */
+  /* bottom: 20px; */
+  /* left: 131px; */
   width: 606px;
   height: 388px;
   border: 2px solid #fff;
@@ -23,8 +24,9 @@
 /* ========== 记录对话框样式 ========== */
 .recordLogContainer {
   position: fixed;
-  bottom: 20px;
-  left: 131px;
+  /* 移除固定的 bottom 和 left */
+  /* bottom: 20px; */
+  /* left: 131px; */
   width: 606px;
   height: 147px;
   border: 2px solid #fff;

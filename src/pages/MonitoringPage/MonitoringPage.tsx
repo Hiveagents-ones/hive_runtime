@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect, use } from "react";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import {
   Avatar,
@@ -14,6 +14,9 @@ import { ClockCircleOutlined, SettingOutlined } from "@ant-design/icons";
 import "./MonitoringPage.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
+import { useAppContext } from "../../contexts/AppContext";
+import { projectApi } from "@/api";
+
 export interface MonitoringPageProps {
   className?: string;
 }
@@ -29,9 +32,14 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     messages?: Message[];
     requirements?: Requirement[];
   };
+  const [pokePosition, setPokePosition] = useState<{
+    x: number;
+    y: number;
+  }>({ x: 0, y: 0 });
+  const { setProject, project: globalProject } = useAppContext();
 
   // Loading state: true = showing progress bar, false = showing monitoring
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Poke Chat 状态
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
@@ -43,12 +51,16 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   }, []);
 
   // Poke Chat 处理函数
-  const handleTogglePokeChat = useCallback(() => {
-    if (!pokeChatVisible) {
-      setPokeChatKey((prev) => prev + 1);
-    }
-    setPokeChatVisible(!pokeChatVisible);
-  }, [pokeChatVisible]);
+  const handleTogglePokeChat = useCallback(
+    (position: { x: number; y: number }) => {
+      if (!pokeChatVisible) {
+        setPokeChatKey((prev) => prev + 1);
+      }
+      setPokeChatVisible(!pokeChatVisible);
+      setPokePosition(position);
+    },
+    [pokeChatVisible]
+  );
 
   const handlePokeChatClose = useCallback(() => {
     setPokeChatVisible(false);
@@ -67,6 +79,29 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       state: { messages, requirements },
     });
   }, [navigate, messages, requirements]);
+
+  const getAllProject = async () => {
+    try {
+      setIsLoading(true);
+      const projects = await projectApi.getProjects();
+      console.log("项目列表:", projects);
+      // 将第一个项目保存到全局状态
+      if (projects.length > 0) {
+        const firstProject = projects[0];
+        setProject(firstProject); // 使用封装的 setProject 函数
+        console.log("已将第一个项目保存到全局状态:", firstProject.name);
+      }
+    } catch (error) {
+      console.error("获取项目列表失败:", error);
+    } finally {
+      //  使用 finally 确保无论成功失败都会执行
+      handleProgressComplete();
+    }
+  };
+
+  useEffect(() => {
+    getAllProject();
+  }, []);
   return (
     <main ref={mainContentRef} className={`monitoring-page ${className || ""}`}>
       {!isLoading && (
@@ -129,6 +164,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
           onClose={handlePokeChatClose}
           onMessageSend={handleMessageSend}
           onConfirmClick={handleConfirmClick}
+          pokePosition={pokePosition}
         />
       )}
     </main>

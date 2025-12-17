@@ -2,15 +2,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { MessageFilled } from "@ant-design/icons";
 import styles from "./PokeBall.module.css";
-
-interface PokeProps {
-  onClick?: () => void;
-  className?: string;
-  initialPosition?: {
-    x: number;
-    y: number;
-  };
-}
+import type { PokeProps } from "@/type/poke";
 
 const Poke: React.FC<PokeProps> = ({
   onClick,
@@ -146,7 +138,7 @@ const Poke: React.FC<PokeProps> = ({
 
     // 如果是点击（没有移动或移动距离很小），则触发点击事件
     if (!dragStateRef.current.hasMoved && onClick) {
-      onClick();
+      onClick(position); // 传递当前位置
     }
 
     // 更新最后的位置
@@ -260,7 +252,7 @@ const Poke: React.FC<PokeProps> = ({
 
     // 如果是点击（没有移动或移动距离很小），则触发点击事件
     if (!dragStateRef.current.hasMoved && onClick) {
-      onClick();
+      onClick(position); // 传递当前位置
     }
 
     // 重置状态

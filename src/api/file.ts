@@ -2,7 +2,7 @@
  * File & Folder API Service
  */
 
-import apiClient from './client';
+import apiClient from "./client";
 import type {
   File,
   FileCreate,
@@ -11,8 +11,13 @@ import type {
   FolderCreate,
   FolderListItem,
   FileTree,
-} from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
+} from "./types";
+import {
+  keysToCamelCase,
+  keysToSnakeCase,
+  buildQueryString,
+  extractResults,
+} from "./utils";
 
 // ============ Folder CRUD ============
 
@@ -24,8 +29,10 @@ interface FolderFilters {
 /**
  * Get all folders with optional filters
  */
-export async function getFolders(filters?: FolderFilters): Promise<FolderListItem[]> {
-  const queryString = filters ? buildQueryString(filters) : '';
+export async function getFolders(
+  filters?: FolderFilters
+): Promise<FolderListItem[]> {
+  const queryString = filters ? buildQueryString(filters) : "";
   const response = await apiClient.get(`/folders/${queryString}`);
   const results = extractResults<FolderListItem>(response.data);
   return keysToCamelCase<FolderListItem[]>(results);
@@ -48,7 +55,7 @@ export async function createFolder(data: FolderCreate): Promise<Folder> {
     name: data.name,
     parent: data.parentId || null,
   };
-  const response = await apiClient.post('/folders/', payload);
+  const response = await apiClient.post("/folders/", payload);
   return keysToCamelCase<Folder>(response.data);
 }
 
@@ -80,13 +87,14 @@ interface FileFilters {
   project?: number;
   folder?: number | null;
   fileType?: FileType;
+  page?: number;
 }
 
 /**
  * Get all files with optional filters
  */
 export async function getFiles(filters?: FileFilters): Promise<File[]> {
-  const queryString = filters ? buildQueryString(filters) : '';
+  const queryString = filters ? buildQueryString(filters) : "";
   const response = await apiClient.get(`/files/${queryString}`);
   const results = extractResults<File>(response.data);
   return keysToCamelCase<File[]>(results);
@@ -108,14 +116,14 @@ export async function createFile(data: FileCreate): Promise<File> {
     project: data.projectId,
     folder: data.folderId || null,
     name: data.name,
-    file_type: data.fileType || 'other',
+    file_type: data.fileType || "other",
     size: data.size || 0,
-    mime_type: data.mimeType || '',
-    url: data.url || '',
-    thumbnail_url: data.thumbnailUrl || '',
-    description: data.description || '',
+    mime_type: data.mimeType || "",
+    url: data.url || "",
+    thumbnail_url: data.thumbnailUrl || "",
+    description: data.description || "",
   };
-  const response = await apiClient.post('/files/', payload);
+  const response = await apiClient.post("/files/", payload);
   return keysToCamelCase<File>(response.data);
 }
 
@@ -134,7 +142,8 @@ export async function updateFile(
   if (data.size !== undefined) payload.size = data.size;
   if (data.mimeType !== undefined) payload.mime_type = data.mimeType;
   if (data.url !== undefined) payload.url = data.url;
-  if (data.thumbnailUrl !== undefined) payload.thumbnail_url = data.thumbnailUrl;
+  if (data.thumbnailUrl !== undefined)
+    payload.thumbnail_url = data.thumbnailUrl;
   if (data.description !== undefined) payload.description = data.description;
 
   const response = await apiClient.patch(`/files/${id}/`, payload);

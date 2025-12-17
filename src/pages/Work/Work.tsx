@@ -120,11 +120,7 @@ function convertToDocItems(files: ApiFile[]): DocItemProps[] {
   }));
 }
 
-interface WorkComponentProps extends WorkProps {
-  projectId?: number;
-}
-
-const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
+const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
   const [searchText, setSearchText] = useState("");
   const [docAllDownload, setDocAllDownload] = useState<boolean>(false);
   const [docItems, setDocItems] = useState<DocItemProps[]>([]);
@@ -135,11 +131,14 @@ const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
   // 加载文件数据
   useEffect(() => {
     async function fetchData() {
+      if (!projectId) {
+        return;
+      }
       try {
         setLoading(true);
         const [fileTreeData, filesData] = await Promise.all([
           fileApi.getFileTree(projectId),
-          fileApi.getFiles({ project: projectId }),
+          fileApi.getFiles({ project: projectId, page: 1 }),
         ]);
 
         // 转换文件树
@@ -157,9 +156,7 @@ const Work: React.FC<WorkComponentProps> = ({ onClosePage, projectId = 3 }) => {
             f.name.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|md)$/i)
         );
         setDocItems(
-          convertToDocItems(
-            docFiles.length > 0 ? docFiles : filesData.slice(0, 5)
-          )
+          convertToDocItems(docFiles.length > 0 ? docFiles : filesData)
         );
       } catch (err) {
         console.error("Failed to fetch file data:", err);
