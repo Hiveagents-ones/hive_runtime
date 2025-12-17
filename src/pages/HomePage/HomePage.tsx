@@ -64,9 +64,9 @@ export function HomePage({ className }: HomePageProps) {
    const getContent = (param: string) => {
       return (
         <div style={{ height: "380px" }}>
-          <p className="title-param">{param}</p>
+          <p className="title-home">{param}</p>
           <div>
-            <p className="title-review">预览:</p>
+            <p className="home-review">预览:</p>
             <div style={{ textAlign: "center" }}>
               <Image
                 preview={true}
@@ -425,9 +425,9 @@ export function HomePage({ className }: HomePageProps) {
               <Text className="group-name">Agent Group name</Text>
               <Popover
                 placement="leftTop"
-                title={<div style={{ marginLeft: "20px" }}>What can Agent Group actually do?</div>}
+                title={<div style={{ marginLeft: "20px",color:'var(--color-text-heading)' }}>What can Agent Group actually do?</div>}
                 content={getContent("text")}
-                overlayInnerStyle={{ padding: "20px 0 0 0" }}
+                overlayInnerStyle={{ padding: "20px 0 0 0",backgroundColor:'var(--color-bg-card)' }}
                 trigger="click"
                 styles={{
                   root: {

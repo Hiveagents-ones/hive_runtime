@@ -371,3 +371,14 @@
   margin-left: 25px;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
 }
+.title-home {
+  font-size: 16x;
+  color:var(--color-text-heading);
+  margin-left: 20px;
+}
+.home-review {
+  text-decoration: underline solid 1px var(--color-text-heading);
+  font-size: 18px;
+  color:var(--color-text-heading);
+  margin-left: 20px;
+}

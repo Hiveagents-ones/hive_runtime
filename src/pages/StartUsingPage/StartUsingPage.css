@@ -8,19 +8,18 @@
 /* 左侧区域样式 */
 .left-section {
   width: 60%;
-  /* background-color: var(--color-brand-primary-lighter); */
-  background-color: #d9fcf9;
+  background-color: var(--color-brand-primary-lightest);
+  /* background-color: #d9fcf9; */
   padding: 2rem;
-  color: #23668b;
+  color: var(--color-text-link);
+  /* color: #23668b; */
   position: relative;
 }
-
 .logo {
   font-size: 2.5rem;
   font-weight: bold;
   margin-bottom: 4rem;
 }
-
 .debug-text {
   font-size: 1.875rem;
   line-height: 1;
@@ -130,7 +129,7 @@
 }
 .login-title {
   font-size: 40px;
-  color: var(--color-brand-primary-active);
+  color: var(--color-text-link);
   font-weight: bold;
   margin-bottom: 4rem;
 }
@@ -140,11 +139,23 @@
   border-radius: 40px;
   background-color: var(--color-nav-item-bg-hover);
   height: 56px;
-   color: var(--color-brand-primary-darker);
+  color: var(--color-brand-primary-darker);
   width: 433px;
   border: 1px solid var(--color-nav-indicator);
   padding: 10px 25px;
   font-size: 24px;
+}
+.login-input:hover,
+.login-input:active,.login-input:not(:focus):not(:hover){
+  background-color: var(--color-nav-item-bg-hover);
+  color: var(--color-text-link);
+}
+.login-wrapper-input:hover,
+.login-wrapper-input:active,.login-wrapper-input:not(:focus):not(:hover){
+  background-color: var(--color-nav-item-bg-hover);
+  color: var(--color-text-link);
+  border-right: none!important;
+  outline: none;
 }
 .login-wrapper {
   margin-bottom: 1rem;
@@ -179,6 +190,7 @@
   height: 26px;
   font-family: cursive;
   color: var(--color-btn-primary-bg);
+  background-color: var(--color-bg-input);
   border-radius: 40px;
   margin: 14px;
   border: none;
@@ -187,7 +199,11 @@
     inset 0 2px 15px rgba(255, 255, 255, 0.3);
   transform: scale(1.05);
 }
-
+.code-btn:hover,
+.code-btn:active {
+  background-color: var(--color-brand-primary-lightest) !important;
+  color: var(--color-text-link) !important;
+}
 .login-btn {
   width: 204px;
   height: 57px;
@@ -199,7 +215,11 @@
   color: var(--color-btn-primary-bg);
   background-color: var(--color-bg-input);
 }
-
+.login-btn:active,
+.login-btn:hover {
+  background-color: var(--color-brand-primary-lightest) !important;
+  color: var(--color-text-link) !important;
+}
 .remember-Radio {
   display: block;
   text-align: center;
