@@ -5,6 +5,7 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   /* padding: 20px;
   width: 1598px;
   margin: 0px auto;
@@ -15,6 +16,12 @@
   justify-content: center;
   height: 100%; */
 }
+/* 抽屉打开时的模糊效果 */
+.blur-active {
+  filter: blur(30px);
+  background-color: rgba(255, 255, 255, 0.2); /* 只在抽屉打开时添加背景色 */
+}
+
 .project-linear-Card {
   margin: 20px 0;
   background: var(--color-brand-primary-lightest);
@@ -62,8 +69,8 @@
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
     0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
 }
-.project-linear-Col:hover{
-  transform:scale(1.03);
+.project-linear-Col:hover {
+  transform: scale(1.03);
 }
 .project-linear-div {
   margin-top: 8px;

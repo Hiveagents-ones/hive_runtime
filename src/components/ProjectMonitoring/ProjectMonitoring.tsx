@@ -209,7 +209,12 @@ export function ProjectMonitoring() {
     : 0;
 
   return (
-    <div className={cn("project-linear")}>
+    <div
+      className={cn(
+        "project-linear",
+        isWorkOpen || isWorkPreviewOpen ? "blur-active" : ""
+      )}
+    >
       {/* 笔记本部分 */}
       <div
         className={cn(
@@ -378,7 +383,7 @@ export function ProjectMonitoring() {
                     percent={(task.progress / task.progressTotal) * 100}
                     style={{ width: "200px" }}
                     size="small"
-                    format={()=>`(${task.progress}/${task.progressTotal})`}
+                    format={() => `(${task.progress}/${task.progressTotal})`}
                     strokeColor="var(--color-brand-primary-light)"
                     strokeWidth={5}
                   />
