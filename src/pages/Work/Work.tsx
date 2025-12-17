@@ -1,6 +1,6 @@
 // Work.tsx
 import { useEffect, useState } from "react";
-import { Input, Button, Tree, Checkbox, Image, Spin } from "antd";
+import { Input, Button, Tree, Checkbox, Image, Spin, Empty } from "antd";
 import {
   SearchOutlined,
   DownloadOutlined,
@@ -138,8 +138,9 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
         setLoading(true);
         const [fileTreeData, filesData] = await Promise.all([
           fileApi.getFileTree(projectId),
-          fileApi.getFiles({ project: projectId, page: 1 }),
+          fileApi.getPreviewFiles({ project: projectId, page: 1 }),
         ]);
+        console.log("filesData:", filesData);
 
         // 转换文件树
         const convertedTree = convertToTreeData(
@@ -150,14 +151,12 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
         setFileCount(fileTreeData.totalFiles);
 
         // 转换文档列表（过滤出文档类型）
-        const docFiles = filesData.filter(
-          (f) =>
-            ["document", "spreadsheet", "presentation"].includes(f.fileType) ||
-            f.name.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|md)$/i)
-        );
-        setDocItems(
-          convertToDocItems(docFiles.length > 0 ? docFiles : filesData)
-        );
+        // const docFiles = filesData.filter(
+        //   (f) =>
+        //     ["document", "spreadsheet", "presentation"].includes(f.fileType) ||
+        //     f.name.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|md)$/i)
+        // );
+        setDocItems(convertToDocItems(filesData));
       } catch (err) {
         console.error("Failed to fetch file data:", err);
       } finally {
@@ -170,8 +169,22 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
   // 处理treeData，添加自定义渲染
   const customTreeData = renderTreeNodes(treeData);
 
+  const searchFile = async (name: string) => {
+    if (!projectId) {
+      return;
+    }
+    try {
+      const file = await fileApi.searchPreviewFiles(name, projectId);
+      // console.log("files:", file);
+      setDocItems(convertToDocItems(file));
+    } catch (err) {
+      console.error("Failed to fetch file data:", err);
+    }
+  };
+
   const onSearch = (value: string) => {
-    console.log("搜索内容:", value);
+    // console.log("搜索内容:", value);
+    searchFile(value);
   };
 
   const onExpand: DirectoryTreeProps["onExpand"] = (keys, info) => {
@@ -198,8 +211,10 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
 
   useEffect(() => {
     // 监听docItems变化，并更新docAllDownload状态
-    const allChecked = docItems.every((item) => item.checked);
-    setDocAllDownload(allChecked);
+    if (docItems.length > 0) {
+      const allChecked = docItems.every((item) => item.checked);
+      setDocAllDownload(allChecked);
+    }
   }, [docItems]);
 
   const handleClose = () => {
@@ -280,41 +295,47 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
                   Download
                 </Button>
               </div>
-              <div className={styles.docList}>
-                {docItems.map((item) => (
-                  <div className={styles.docItem} key={item.id}>
-                    <div className={styles.dcItemCheckboxBody}>
-                      <Checkbox
-                        onChange={onSelectDocItem(item.id)}
-                        checked={item.checked}
-                        className={styles.dcItemCheckbox}
-                      ></Checkbox>
-                    </div>
-
-                    <div className={styles.docInfo}>
-                      <div className={styles.docImg}>
-                        <Image width="100%" alt="basic" src={item.imgSrc} />
+              {docItems.length > 0 ? (
+                <div className={styles.docList}>
+                  {docItems.map((item) => (
+                    <div className={styles.docItem} key={item.id}>
+                      <div className={styles.dcItemCheckboxBody}>
+                        <Checkbox
+                          onChange={onSelectDocItem(item.id)}
+                          checked={item.checked}
+                          className={styles.dcItemCheckbox}
+                        ></Checkbox>
                       </div>
-                      <div className={styles.docName}>{item.name}</div>
-                    </div>
-                    <div className={styles.docDetailBody}>
-                      <div className={styles.docIntroduction}>
-                        <div className={styles.docIntroductionText}>
-                          {item.introduction}
+
+                      <div className={styles.docInfo}>
+                        <div className={styles.docImg}>
+                          <Image width="100%" alt="basic" src={item.imgSrc} />
+                        </div>
+                        <div className={styles.docName}>{item.name}</div>
+                      </div>
+                      <div className={styles.docDetailBody}>
+                        <div className={styles.docIntroduction}>
+                          <div className={styles.docIntroductionText}>
+                            {item.introduction}
+                          </div>
+                        </div>
+                        <div className={styles.docOptions}>
+                          <DownloadOutlined />
+                          Download
+                        </div>
+                        <div className={styles.docOptions}>
+                          <EyeOutlined />
+                          preview
                         </div>
                       </div>
-                      <div className={styles.docOptions}>
-                        <DownloadOutlined />
-                        Download
-                      </div>
-                      <div className={styles.docOptions}>
-                        <EyeOutlined />
-                        preview
-                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className={styles.docListEmpty}>
+                  <Empty />
+                </div>
+              )}
             </div>
           </div>
         </div>

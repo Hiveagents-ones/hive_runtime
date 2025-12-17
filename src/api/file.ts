@@ -100,6 +100,12 @@ export async function getFiles(filters?: FileFilters): Promise<File[]> {
   return keysToCamelCase<File[]>(results);
 }
 
+export async function getPreviewFiles(filters?: FileFilters): Promise<File[]> {
+  const queryString = filters ? buildQueryString(filters) : "";
+  const response = await apiClient.get(`/files/previewable/${queryString}`);
+  const results = extractResults<File>(response.data);
+  return keysToCamelCase<File[]>(results);
+}
 /**
  * Get file by ID
  */
@@ -171,6 +177,21 @@ export async function searchFiles(
 
   const queryString = buildQueryString(params);
   const response = await apiClient.get(`/files/search/${queryString}`);
+  const results = extractResults<File>(response.data);
+  return keysToCamelCase<File[]>(results);
+}
+
+export async function searchPreviewFiles(
+  query: string,
+  projectId?: number
+): Promise<File[]> {
+  const params: Record<string, unknown> = { q: query };
+  if (projectId) params.project = projectId;
+
+  const queryString = buildQueryString(params);
+  const response = await apiClient.get(
+    `/files/search-previewable/${queryString}`
+  );
   const results = extractResults<File>(response.data);
   return keysToCamelCase<File[]>(results);
 }
