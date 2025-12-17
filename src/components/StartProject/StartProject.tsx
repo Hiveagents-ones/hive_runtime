@@ -260,7 +260,10 @@ export function StartProject({
                 placement="leftTop"
                 title={<div style={{ marginLeft: "20px" }}>{title}</div>}
                 content={getContent(text)}
-                overlayInnerStyle={{ padding: "20px 0 0 0" }}
+                overlayInnerStyle={{
+                  padding: "20px 0 0 0",
+                  backgroundColor: "var(--color-bg-card)",
+                }}
                 trigger="click"
                 styles={{
                   root: {
@@ -346,7 +349,7 @@ export function StartProject({
               placement="leftTop"
               title={<div style={{ marginLeft: "20px" }}>{title}</div>}
               content={getContent(text)}
-              overlayInnerStyle={{ padding: "20px 0 0 0" }}
+             overlayInnerStyle={{ padding: "20px 0 0 0",backgroundColor:'var(--color-bg-card)' }}
               trigger="click"
               styles={{
                 root: {
@@ -397,7 +400,7 @@ export function StartProject({
         </h2>
         <Table
           columns={columns2}
-          style={{maxHeight:'800px',overflow:'auto'}}
+          style={{ maxHeight: "800px", overflow: "auto" }}
           pagination={false}
           expandable={{
             expandedRowRender,

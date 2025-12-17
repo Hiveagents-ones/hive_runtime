@@ -64,12 +64,17 @@ export function StartUsingPage({}: StartUsingPageProps) {
     navigate("/homePage", {
       state: { messages, requirements },
     });
-
-    if (!phone || !code) {
-      messageApi.warning("请填写手机号和验证码");
-      setPhone("");
+    if (!phone) {
+      messageApi.warning("请填写手机号");
+      // setPhone("");
       return;
     }
+    if (!code) {
+      messageApi.warning("请填写验证码");
+      // setPhone("");
+      return;
+    }
+
     if (phoneReg.test(phone)) {
       // 模拟验证码错误的情况（实际应调用接口）
       if (code !== "1234") {
@@ -106,7 +111,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       {/* 左侧区域 */}
 
       <div className="left-section">
-        <div className="logo">ONCS</div>
+        <div className="logo">ONES</div>
         <div className="debug-text">
           <p style={{ fontWeight: "bold" }}>我们是</p>
           <p>注重交付质量的低门槛多智能</p>
