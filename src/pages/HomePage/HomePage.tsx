@@ -8,12 +8,16 @@ import {
   RainbowButton,
   RequirementsLayout,
 } from "../../components";
-import { Button, Upload, Image } from "antd";
+import { Button, Upload, Image, Card, Typography,Popover } from "antd";
 import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
 import { conversationApi, requirementApi } from "@/api";
-import { FilePdfOutlined, FileTextOutlined } from "@ant-design/icons";
+import {
+  FilePdfOutlined,
+  FileTextOutlined,
+  RightOutlined,
+} from "@ant-design/icons";
 type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
 const getBase64 = (file: FileType): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -24,10 +28,17 @@ const getBase64 = (file: FileType): Promise<string> =>
   });
 
 import "./HomePage.css";
-
+const { Text, Link } = Typography;
 // 默认会话ID（用于加载已有数据）
 const DEFAULT_CONVERSATION_ID = 5;
-
+// 定义颜色枚举
+const COLORS = [
+  "#EEEDFD", // 紫色  9c88ff
+  "#ECFCCB", // 黄色
+  "#BBF7D0", // 浅绿
+  "#FECDD3", // 粉色
+  "#C7FFFE", // 浅蓝
+];
 export interface HomePageProps {
   className?: string;
 }
@@ -49,6 +60,39 @@ export function HomePage({ className }: HomePageProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState("");
   const [fileList, setFileList] = useState<UploadFile[]>([]);
+
+   const getContent = (param: string) => {
+      return (
+        <div style={{ height: "380px" }}>
+          <p className="title-param">{param}</p>
+          <div>
+            <p className="title-review">预览:</p>
+            <div style={{ textAlign: "center" }}>
+              <Image
+                preview={true}
+                width={344}
+                height={221}
+                src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
+              />
+              <p className="Image-review">更多内容 →</p>
+              {/* <PDFViewer /> */}
+            </div>
+          </div>
+        </div>
+      );
+    };
+  // 渲染彩色圆形图标
+  const renderIcons = () => {
+    return COLORS.map((color, index) => (
+      <div
+        key={index}
+        className="agent-icon"
+        style={{ backgroundColor: color }}
+      >
+        <span className="icon-inner">✕</span>
+      </div>
+    ));
+  };
 
   // 定义文件类型与图标映射
   const fileIconMap: Record<string, React.ReactNode> = {
@@ -290,77 +334,118 @@ export function HomePage({ className }: HomePageProps) {
             src={previewImage}
           />
         )}
-        <MagicCard
-          className="input-card"
-          gradientSize={300}
-          gradientColor="#37D4CF"
-          gradientOpacity={0.15}
-          gradientFrom="#14C9C9"
-          gradientTo="#5EDFD6"
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
         >
-          <div className="input-card__content">
-            <div className="file-list-container">
-              {fileList.map((file) => (
-                <div
-                  key={file.uid}
-                  className={`file-card ${
-                    file.status === "error" ? "error-card" : ""
-                  }`}
-                >
-                  {renderFileItem(file)}
-                </div>
-              ))}
-              {fileList.length > 0 && (
-                <div
-                  style={{
-                    width: "100%",
-                    height: "1px",
-                    background: "var(--color-brand-secondary-lighter)",
-                  }}
-                ></div>
-              )}
-            </div>
-
-            <textarea
-              className="input-card__input"
-              placeholder="请输入内容..."
-              rows={1}
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
-
-            <div className="input-card__actions">
-              <Upload
-                // action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
-                listType="picture"
-                fileList={fileList}
-                onPreview={handlePreview}
-                onChange={handleChange}
-                // style={{ border: "none" }}
-                showUploadList={false}
-              >
-                <div>
-                  <button className="input-card__add-btn">
-                    <Plus size={20} />
-                  </button>
-                </div>
-              </Upload>
-              <div className="input-card__dots">
-                <span className="dot" />
-                <span className="dot" />
-                <span className="dot" />
+          <MagicCard
+            className="input-card"
+            gradientSize={300}
+            gradientColor="#37D4CF"
+            gradientOpacity={0.15}
+            gradientFrom="#14C9C9"
+            gradientTo="#5EDFD6"
+          >
+            <div className="input-card__content">
+              <div className="file-list-container">
+                {fileList.map((file) => (
+                  <div
+                    key={file.uid}
+                    className={`file-card ${
+                      file.status === "error" ? "error-card" : ""
+                    }`}
+                  >
+                    {renderFileItem(file)}
+                  </div>
+                ))}
+                {fileList.length > 0 && (
+                  <div
+                    style={{
+                      width: "100%",
+                      height: "1px",
+                      background: "var(--color-brand-secondary-lighter)",
+                    }}
+                  ></div>
+                )}
               </div>
-              <RainbowButton
-                className="input-card__submit-btn"
-                onClick={handleSendMessage}
-              >
-                send
-                <Send size={16} />
-              </RainbowButton>
+
+              <textarea
+                className="input-card__input"
+                placeholder="请输入内容..."
+                rows={1}
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={handleKeyDown}
+              />
+
+              <div className="input-card__actions">
+                <Upload
+                  // action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
+                  listType="picture"
+                  fileList={fileList}
+                  onPreview={handlePreview}
+                  onChange={handleChange}
+                  // style={{ border: "none" }}
+                  showUploadList={false}
+                >
+                  <div>
+                    <button className="input-card__add-btn">
+                      <Plus size={20} />
+                    </button>
+                  </div>
+                </Upload>
+                <div className="input-card__dots">
+                  <span className="dot" />
+                  <span className="dot" />
+                  <span className="dot" />
+                </div>
+                <RainbowButton
+                  className="input-card__submit-btn"
+                  onClick={handleSendMessage}
+                >
+                  send
+                  <Send size={16} />
+                </RainbowButton>
+              </div>
             </div>
-          </div>
-        </MagicCard>
+          </MagicCard>
+
+          <MagicCard
+            className="agent-input-card"
+            gradientColor="#37D4CF"
+            gradientOpacity={0.15}
+            gradientFrom="#14C9C9"
+            gradientTo="#5EDFD6"
+          >
+            <Card className="agent-group-card">
+              <div className="icon-group">{renderIcons()}</div>
+              <Text className="group-name">Agent Group name</Text>
+              <Popover
+                placement="leftTop"
+                title={<div style={{ marginLeft: "20px" }}>What can Agent Group actually do?</div>}
+                content={getContent("text")}
+                overlayInnerStyle={{ padding: "20px 0 0 0" }}
+                trigger="click"
+                styles={{
+                  root: {
+                    width: "550px",
+                  },
+                }}
+              >
+                <Link
+                  className="learn-more"
+                  href="#"
+                  icon={<RightOutlined />}
+                >
+                  Learn More →
+                </Link>
+              </Popover>
+            </Card>
+          </MagicCard>
+        </div>
       </div>
     </main>
   );

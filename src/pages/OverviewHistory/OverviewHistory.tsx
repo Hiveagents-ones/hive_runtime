@@ -10,7 +10,7 @@ import {
 } from "@ant-design/icons";
 import { projectApi, taskApi } from "@/api";
 import type { ProjectListItem, Task } from "@/api";
-
+import { useNavigate, useLocation } from "react-router-dom";
 // 项目显示数据类型
 interface ProjectDisplay {
   id: number;
@@ -37,6 +37,18 @@ interface TaskStats {
   todo: number;
 }
 
+export interface Message {
+  id: string;
+  type: "user" | "assistant";
+  content: string;
+}
+
+export interface Requirement {
+  id: string;
+  content: string;
+  type: "需求" | "交付标准";
+  deliveryStandards?: string[];
+}
 export interface OverviewHistoryProps {
   className?: string;
 }
@@ -44,7 +56,12 @@ export interface OverviewHistoryProps {
 export function OverviewHistory({ className }: OverviewHistoryProps) {
   const pieChartRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
-
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { messages = [], requirements = [] } = (location.state || {}) as {
+    messages?: Message[];
+    requirements?: Requirement[];
+  };
   // API 数据状态
   const [projects, setProjects] = useState<ProjectDisplay[]>([]);
   const [taskStats, setTaskStats] = useState<TaskStats>({
@@ -213,7 +230,11 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
       </div>
     );
   }
-
+  const handleOverview = () => {
+    navigate("/monitoring", {
+      state: { messages, requirements },
+    });
+  };
   return (
     <div className="overview">
       {/* 数据概览区域 */}
@@ -227,7 +248,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
             <div style={{ height: "200px" }}>
               <div style={{ height: "152px" }} ref={pieChartRef} />
               <div className="overview-total">
-               总项目数量： {taskStats.doing + taskStats.done + taskStats.todo}
+                总项目数量： {taskStats.doing + taskStats.done + taskStats.todo}
               </div>
             </div>
           </div>
@@ -249,7 +270,19 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
                 showInfo={false}
               />
               <button className="overview-button">需要更多token</button>
-              <div className="overview-Usage-Details">token使用详情</div>
+              <div className="overview-Usage-Details">
+                <a style={{ color: "#aaa9a9ff" }}>
+                  token使用详情{" "}
+                  <span
+                    style={{
+                      display: "inline-block",
+                      transform: "rotate(-45deg)",
+                    }}
+                  >
+                    →
+                  </span>
+                </a>
+              </div>
             </div>
           </div>
         </Row>
@@ -259,7 +292,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
       <div>
         <div className="overview-project-list">
           <div>
-           排序:{" "}
+            排序:{" "}
             <select defaultValue="default">
               <option value="default">默认排序</option>
             </select>
@@ -281,7 +314,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
 
         <Row>
           {filteredProjects.map((project) => (
-            <div key={project.id} className="overview-project-content">
+            <div key={project.id} className="overview-project-content" onClick={()=>handleOverview()}>
               <img
                 src={project.cover}
                 alt={project.title}
@@ -290,7 +323,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
               <div style={{ padding: "20px" }}>
                 <h4 className="overview-project-h4">{project.title}</h4>
                 <div className="overview-project-agents">
-                  {project.workingAgents} agents working currently
+                  当前有{project.workingAgents}名智能体正在工作中
                 </div>
                 <div className="overview-project-span">
                   <span>
@@ -303,7 +336,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
                   </span>
                   <span>
                     <ThunderboltOutlined style={{ fontSize: "22px" }} />
-                    {project.credits} credits
+                    {project.credits} tokens
                   </span>
                 </div>
                 <Progress
