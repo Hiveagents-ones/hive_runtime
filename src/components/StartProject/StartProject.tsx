@@ -33,7 +33,7 @@ export interface DataType {
   platform: string;
   version: string;
   upgradeNum: string;
-  createdAt: string;
+  costPerMin: string;
 }
 export interface Requirement {
   id: string;
@@ -103,22 +103,20 @@ export function StartProject({
             upgradeNum:
               member.agent.description ||
               `${member.agent.name} - 专业的${member.agent.duty}`,
-            createdAt: member.agent.agentNo,
+            costPerMin: member.agent.costPerMin,
           })
         );
-
         // 转换所有 Agent 为可替换选项
         const agentOptions: ExpandedDataType[] = allAgents.map(
           (agent: AgentListItem, index: number) => ({
             key: index,
             id: agent.id,
-            date: agent.agentNo,
+            date: agent.costPerMin,
             platform: agent.avatar,
             name: agent.name,
             upgradeNum: agent.description || `${agent.name} - ${agent.duty}`,
           })
         );
-
         setParentData(teamData);
         setAlternativeAgents(agentOptions);
       } catch (err) {
@@ -177,7 +175,7 @@ export function StartProject({
               name: record.name,
               upgradeNum: record.upgradeNum,
               version: record.version,
-              createdAt: record.createdAt,
+              costPerMin: record.costPerMin,
               platform: record.platform,
             };
           }
@@ -244,7 +242,7 @@ export function StartProject({
         render: (_text, record) => (
           <Space align="center">
             <Avatar src={record.platform} alt={record.name} />
-            <Text type="secondary">{record.date}</Text>
+            <Text type="secondary">¥{Math.floor(record.date)}/分钟</Text>
           </Space>
         ),
       },
@@ -324,12 +322,12 @@ export function StartProject({
     {
       title: `智能体(${parentData.length})`,
       width: 120,
-      dataIndex: ["createdAt", "platform"],
+      dataIndex: ["costPerMin", "platform"],
       key: "platform",
       render: (_text, record) => (
         <Space align="center">
           <Avatar src={record?.platform} alt={record?.name} />
-          <Text type="secondary">{record?.createdAt}</Text>
+          <Text type="secondary">¥{Math.floor(record?.costPerMin)}/分钟</Text>
         </Space>
       ),
     },
@@ -399,6 +397,7 @@ export function StartProject({
         </h2>
         <Table
           columns={columns2}
+          style={{maxHeight:'800px',overflow:'auto'}}
           pagination={false}
           expandable={{
             expandedRowRender,

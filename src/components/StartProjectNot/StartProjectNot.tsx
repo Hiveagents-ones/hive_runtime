@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { ArrowLeftOutlined, ArrowRightOutlined } from "@ant-design/icons";
-import { Button, Spin } from "antd";
+import { ArrowLeftOutlined } from "@ant-design/icons";
+import { Spin } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import { agentApi } from "@/api";
 import type { AgentListItem } from "@/api";
 import nextButton from "../../assets/next-button.png";
+import logoNight from "../../assets/logo-night.png";
 import "./StartProjectNot.css";
 
 export interface StartProjectNotProps {
@@ -92,12 +93,16 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
             <img
               src={agent.avatar}
               alt={agent.agentNo}
-              className="avatar-img"
+              className="avatar-img-not"
             />
           </div>
         </div>
         <div className="card-footer">
-          <span className="ones-tag">ONES</span>
+          <span className="ones-tag">
+            {" "}
+            <img src={logoNight} style={{ height: "22px", width: "26px" }} />
+            ONES
+          </span>
           <span className="agent-id">
             {agent.agentNo}
             <br />
@@ -151,16 +156,14 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
           </div>
         </div>
       </div>
-      <div style={{ margin:'0 auto', marginTop: "30px" }}>
-        <img src={nextButton} alt="Logo" className="next-image " onClick={menuFunNot}/>
+      <div style={{ margin: "0 auto", marginTop: "30px" }}>
+        <img
+          src={nextButton}
+          alt="Logo"
+          className="next-image "
+          onClick={menuFunNot}
+        />
       </div>
-      {/* <div style={{ textAlign: "center", marginTop: "30px" }}>
-        <div>
-          <Button className="StartProject-layout-Button" onClick={menuFunNot}>
-            <ArrowRightOutlined />
-          </Button>
-        </div>
-      </div> */}
     </div>
   );
 }

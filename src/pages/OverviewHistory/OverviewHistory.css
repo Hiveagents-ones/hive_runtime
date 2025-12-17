@@ -13,7 +13,7 @@
   height: 256px;
   border-radius: 15px;
   margin-left: 10px;
-  background: var(--color-brand-secondary-lightest);
+  background: var(--color-avatar-bg);
   border: 1px solid var(--color-brand-secondary-lightest);
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
     0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
@@ -33,7 +33,7 @@
   width: 851px;
   height: 256px;
   border-radius: 15px;
-  background: var(--color-brand-secondary-lightest);
+  background: var(--color-avatar-bg);
   border: 1px solid var(--color-brand-secondary-lightest);
   margin-left: 20px;
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
@@ -58,22 +58,24 @@
 }
 .overview-project-list {
   display: flex;
-  
   justify-content: space-between;
   width: 1270px;
   margin-bottom: 10;
 }
-.overview-project-Tabs{
-color: var(--color-text-heading);
+.overview-project-Tabs .ant-tabs .atnd-tabs-tab {
+  color: var(--color-text-heading)!important;
 }
 .overview-project-content {
   width: 424px;
   height: 472px;
   border-radius: 8px;
-  background: var(--color-brand-secondary-lightest);
+  background: var(--color-avatar-bg);
   margin: 10px;
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
     0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
+}
+.overview-project-content:hover {
+  transform: scale(1.03);
 }
 .overview-project-img {
   width: 100%;
