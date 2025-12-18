@@ -19,6 +19,7 @@ import { projectApi, fileApi } from "@/api";
 import type { ProjectStats, FileTree, Folder, File as ApiFile } from "@/api";
 import { useAppContext } from "@/contexts/AppContext";
 import Loading from "@/components/Loading/Loading";
+import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
 
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
@@ -310,10 +311,7 @@ const Delivery = () => {
               <div className={styles.deliveryBodyHeader}>
                 <div className={styles.bodyHeaderItem}>
                   <div className={styles.headerItemTitle}>File Tree</div>
-                  <div className={styles.headerItembtn}>
-                    DownLoad All
-                    <DownloadOutlined />
-                  </div>
+                  <DownLoadButton />
                 </div>
               </div>
               <div
@@ -333,10 +331,7 @@ const Delivery = () => {
               <div className={styles.deliveryBodyHeader}>
                 <div className={styles.bodyHeaderItem}>
                   <div className={styles.headerItemTitle}>delivery File</div>
-                  <div className={styles.headerItembtn}>
-                    DownLoad All
-                    <DownloadOutlined />
-                  </div>
+                  <DownLoadButton />
                 </div>
               </div>
               <div className={styles.deliveryDetail}>

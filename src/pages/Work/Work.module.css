@@ -139,36 +139,6 @@
 
 .downAllBtn {
   margin-right: 16px;
-  padding: 4px 8px;
-  height: fit-content;
-  border-radius: 20px;
-  background: linear-gradient(
-    135deg,
-    #eaee9e 10%,
-    #e7df9a 25%,
-    #a5eed7 50%,
-    #b1c3d6 85%,
-    #92c1e1 100%
-  );
-  border: var(--v-download-border);
-  box-shadow: 0 4px 6px rgba(146, 193, 225, 0.4),
-    /* 主阴影 */ 0 2px 4px rgba(146, 193, 225, 0.3),
-    /* 次阴影 */ 0 0 8px rgba(20, 201, 201, 0.3);
-}
-
-/* 覆盖悬停样式 */
-.downAllBtn:hover,
-.downAllBtn:focus,
-.downAllBtn:active {
-  background: linear-gradient(
-    135deg,
-    #eaee9e 10%,
-    #e7df9a 25%,
-    #a5eed7 50%,
-    #b1c3d6 85%,
-    #92c1e1 100%
-  ) !important;
-  border-color: var(--v-download-border) !important;
 }
 
 .filesList {
@@ -462,6 +432,7 @@
   margin-top: 6px;
   font-size: 14px;
   color: var(--v-text-title-sub-main-color);
+  cursor: pointer;
 }
 
 .workContainer .ball {
@@ -534,7 +505,7 @@
 
 /* 激活的自定义标签页 */
 .customTabActive {
-  background-color: #fff !important;
+  background-color: var(--tab-active-bg-color) !important;
   border-bottom: 1px solid transparent !important;
   margin-bottom: -1px;
   z-index: 2;

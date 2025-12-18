@@ -1,0 +1,33 @@
+.downloadBtn {
+  padding: 4px 8px;
+  height: fit-content;
+  border-radius: 20px;
+  background: linear-gradient(
+    135deg,
+    #eaee9e 10%,
+    #e7df9a 25%,
+    #a5eed7 50%,
+    #b1c3d6 85%,
+    #92c1e1 100%
+  );
+  border: var(--v-download-border);
+  box-shadow: 0 4px 6px rgba(146, 193, 225, 0.4),
+    /* 主阴影 */ 0 2px 4px rgba(146, 193, 225, 0.3),
+    /* 次阴影 */ 0 0 8px rgba(20, 201, 201, 0.3);
+  font-weight: 800;
+}
+
+/* 覆盖悬停样式 */
+.downloadBtn:hover,
+.downloadBtn:focus,
+.downloadBtn:active {
+  background: linear-gradient(
+    135deg,
+    #eaee9e 10%,
+    #e7df9a 25%,
+    #a5eed7 50%,
+    #b1c3d6 85%,
+    #92c1e1 100%
+  ) !important;
+  border-color: var(--v-download-border) !important;
+}

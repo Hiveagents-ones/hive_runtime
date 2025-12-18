@@ -1,5 +1,5 @@
 // Work.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Input, Button, Tree, Checkbox, Image, Spin, Empty } from "antd";
 import {
   SearchOutlined,
@@ -15,6 +15,7 @@ import type { WorkProps, DocItemProps } from "@/type/work";
 import { fileApi } from "@/api";
 import type { Folder, File as ApiFile } from "@/api";
 import Loading from "@/components/Loading/Loading";
+import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
 
 type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
@@ -118,6 +119,7 @@ function convertToDocItems(files: ApiFile[]): DocItemProps[] {
     checked: false,
     size: 10021,
     url: "",
+    preview: false,
   }));
 }
 
@@ -128,6 +130,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
   const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [fileCount, setFileCount] = useState(0);
+  const [previewVisible, setPreviewVisible] = useState(false);
 
   // 加载文件数据
   useEffect(() => {
@@ -141,7 +144,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
           fileApi.getFileTree(projectId),
           fileApi.getPreviewFiles({ project: projectId, page: 1 }),
         ]);
-        console.log("filesData:", filesData);
+        // console.log("filesData:", filesData);
 
         // 转换文件树
         const convertedTree = convertToTreeData(
@@ -224,6 +227,24 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
     }
   };
 
+  const getDocPreview = (id: number) => {
+    setDocItems((prevItems) =>
+      prevItems.map((item) => ({
+        ...item,
+        preview: item.id === id,
+      }))
+    );
+  };
+
+  const closeDocPreview = (id: number) => {
+    setDocItems((prevItems) =>
+      prevItems.map((item) => ({
+        ...item,
+        preview: item.id === id ? false : item.preview,
+      }))
+    );
+  };
+
   return (
     <DndContext>
       <div className={styles.workContainer}>
@@ -257,9 +278,12 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
                     <div className={styles.name}>Files</div>
                     <div className={styles.count}>{fileCount} files</div>
                   </div>
-                  <Button type="primary" className={styles.downAllBtn}>
+                  {/* <Button type="primary" className={styles.downAllBtn}>
                     Download All
-                  </Button>
+                  </Button> */}
+                  <div className={styles.downAllBtn}>
+                    <DownLoadButton />
+                  </div>
                 </div>
                 <div className={styles.filesList}>
                   <DirectoryTree
@@ -305,9 +329,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
                       {docItems.length} files
                     </div>
                   </div>
-                  <Button type="primary" className={styles.docAllBtn}>
-                    Download
-                  </Button>
+                  <DownLoadButton />
                 </div>
                 {docItems.length > 0 ? (
                   <div className={styles.docList}>
@@ -323,7 +345,14 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
 
                         <div className={styles.docInfo}>
                           <div className={styles.docImg}>
-                            <Image width="100%" alt="basic" src={item.imgSrc} />
+                            <Image
+                              width="100%"
+                              src={item.imgSrc}
+                              preview={{
+                                visible: item.preview,
+                                onVisibleChange: () => closeDocPreview(item.id),
+                              }}
+                            />
                           </div>
                           <div className={styles.docName}>{item.name}</div>
                         </div>
@@ -337,7 +366,10 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
                             <DownloadOutlined />
                             Download
                           </div>
-                          <div className={styles.docOptions}>
+                          <div
+                            className={styles.docOptions}
+                            onClick={() => getDocPreview(item.id)}
+                          >
                             <EyeOutlined />
                             preview
                           </div>
