@@ -12,7 +12,6 @@ import {
 } from "antd";
 import { RightOutlined } from "@ant-design/icons";
 import { Avatar } from "../Avatar";
-const { Text } = Typography;
 import { cn } from "@/lib/utils";
 import folderPart1 from "../../assets/folder-part1.png";
 import folderPart2 from "../../assets/folder-part2.png";
@@ -26,7 +25,7 @@ import type { Task, ProjectStats } from "@/api";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
 import { useNavigate } from "react-router-dom";
-
+const { Text } = Typography;
 export interface Message {
   id: string;
   type: "user" | "assistant";
