@@ -240,7 +240,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
     setDocItems((prevItems) =>
       prevItems.map((item) => ({
         ...item,
-        preview: item.id === id ? false : item.preview,
+        preview: item.id === id ? !item.preview : item.preview,
       }))
     );
   };
