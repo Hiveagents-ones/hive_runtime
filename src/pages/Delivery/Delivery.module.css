@@ -129,6 +129,10 @@
   color: var(--v-text-file-tree-color);
 }
 
+.customTree :global(.ant-tree-switcher) {
+  color: var(--v-text-file-tree-color);
+}
+
 .deliveryContainer .fileTreeBody {
   background-color: var(--v-file-tree-bg-page-color);
 }

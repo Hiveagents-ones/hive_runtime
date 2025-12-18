@@ -206,6 +206,10 @@
   display: block;
 }
 
+.customTree :global(.ant-tree-switcher) {
+  color: var(--v-text-file-tree-color);
+}
+
 /* 下载按钮样式 */
 .downloadBtn {
   color: var(--v-text-file-tree-color);
