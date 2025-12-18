@@ -8,16 +8,13 @@ import {
   RainbowButton,
   RequirementsLayout,
 } from "../../components";
-import { Button, Upload, Image, Card, Typography,Popover } from "antd";
+import { Button, Upload, Image, Card, Typography, Popover } from "antd";
 import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
 import { conversationApi, requirementApi } from "@/api";
-import {
-  FilePdfOutlined,
-  FileTextOutlined,
-  RightOutlined,
-} from "@ant-design/icons";
+import { FilePdfOutlined, FileTextOutlined } from "@ant-design/icons";
+import fiveIcon from "../../assets/five-icon.png";
 type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
 const getBase64 = (file: FileType): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -31,14 +28,7 @@ import "./HomePage.css";
 const { Text, Link } = Typography;
 // 默认会话ID（用于加载已有数据）
 const DEFAULT_CONVERSATION_ID = 5;
-// 定义颜色枚举
-const COLORS = [
-  "#EEEDFD", // 紫色  9c88ff
-  "#ECFCCB", // 黄色
-  "#BBF7D0", // 浅绿
-  "#FECDD3", // 粉色
-  "#C7FFFE", // 浅蓝
-];
+
 export interface HomePageProps {
   className?: string;
 }
@@ -61,37 +51,25 @@ export function HomePage({ className }: HomePageProps) {
   const [previewImage, setPreviewImage] = useState("");
   const [fileList, setFileList] = useState<UploadFile[]>([]);
 
-   const getContent = (param: string) => {
-      return (
-        <div style={{ height: "380px" }}>
-          <p className="title-home">{param}</p>
-          <div>
-            <p className="home-review">预览:</p>
-            <div style={{ textAlign: "center" }}>
-              <Image
-                preview={true}
-                width={344}
-                height={221}
-                src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
-              />
-              <p className="Image-review">更多内容 →</p>
-              {/* <PDFViewer /> */}
-            </div>
+  const getContent = (param: string) => {
+    return (
+      <div style={{ height: "380px" }}>
+        <p className="title-home">{param}</p>
+        <div>
+          <p className="home-review">预览:</p>
+          <div style={{ textAlign: "center" }}>
+            <Image
+              preview={true}
+              width={344}
+              height={221}
+              src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
+            />
+            <p className="Image-review">更多内容 →</p>
+            {/* <PDFViewer /> */}
           </div>
         </div>
-      );
-    };
-  // 渲染彩色圆形图标
-  const renderIcons = () => {
-    return COLORS.map((color, index) => (
-      <div
-        key={index}
-        className="agent-icon"
-        style={{ backgroundColor: color }}
-      >
-        <span className="icon-inner">✕</span>
       </div>
-    ));
+    );
   };
 
   // 定义文件类型与图标映射
@@ -388,7 +366,6 @@ export function HomePage({ className }: HomePageProps) {
                   fileList={fileList}
                   onPreview={handlePreview}
                   onChange={handleChange}
-                  // style={{ border: "none" }}
                   showUploadList={false}
                 >
                   <div>
@@ -421,13 +398,28 @@ export function HomePage({ className }: HomePageProps) {
             gradientTo="#5EDFD6"
           >
             <Card className="agent-group-card">
-              <div className="icon-group">{renderIcons()}</div>
+              <div className="icon-group">
+                <img src={fiveIcon} className="agent-icon" />
+              </div>
+
               <Text className="group-name">Agent Group name</Text>
               <Popover
                 placement="leftTop"
-                title={<div style={{ marginLeft: "20px",color:'var(--color-text-heading)' }}>What can Agent Group actually do?</div>}
+                title={
+                  <div
+                    style={{
+                      marginLeft: "20px",
+                      color: "var(--color-text-heading)",
+                    }}
+                  >
+                    What can Agent Group actually do?
+                  </div>
+                }
                 content={getContent("text")}
-                overlayInnerStyle={{ padding: "20px 0 0 0",backgroundColor:'var(--color-bg-card)' }}
+                overlayInnerStyle={{
+                  padding: "20px 0 0 0",
+                  backgroundColor: "var(--color-bg-card)",
+                }}
                 trigger="click"
                 styles={{
                   root: {
@@ -435,11 +427,7 @@ export function HomePage({ className }: HomePageProps) {
                   },
                 }}
               >
-                <Link
-                  className="learn-more"
-                  href="#"
-                  icon={<RightOutlined />}
-                >
+                <Link className="learn-more" href="#">
                   Learn More →
                 </Link>
               </Popover>

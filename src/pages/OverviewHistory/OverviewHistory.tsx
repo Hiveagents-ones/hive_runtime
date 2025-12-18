@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as echarts from "echarts";
-import { Tabs, Progress, Row, Spin } from "antd";
+import { Tabs, Progress, Row, Spin, Card, Typography } from "antd";
 import "antd/dist/reset.css";
 import "./OverviewHistory.css";
 import {
@@ -11,6 +11,7 @@ import {
 import { projectApi, taskApi } from "@/api";
 import type { ProjectListItem, Task } from "@/api";
 import { useNavigate, useLocation } from "react-router-dom";
+const { Text } = Typography;
 // 项目显示数据类型
 interface ProjectDisplay {
   id: number;
@@ -70,7 +71,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
     todo: 0,
   });
   const [usageQuota, setUsageQuota] = useState<UsageQuota>({
-    runtime: "0d 0h 0mins",
+    runtime: "0天 0小时 0分钟",
     creditsUsed: 0,
     creditsRemaining: 20000,
   });
@@ -254,37 +255,61 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
           </div>
 
           {/* 配额卡片 */}
-          <div className="overview-card">
-            <div className="overview-Usage">
-              <div style={{ marginBottom: "15px " }}>使用情况：</div>
-              <div>运行时间： {usageQuota.runtime}</div>
-              <div>
-                token使用情况： {usageQuota.creditsUsed.toLocaleString()}
+          <Card className="overview-card">
+            <Row
+              className="overview-Usage"
+              align="middle"
+            >
+              <div className="overview-property">
+                <Text strong className="overview-property-Text">
+                  运行时间
+                </Text>
+                <div className="overview-property-Text">
+                  {usageQuota.runtime}
+                </div>
               </div>
-              <div>
-                剩余token: {usageQuota.creditsRemaining.toLocaleString()}
+              <div className="overview-Usage-text">
+                <Text strong className="overview-property-Text">
+                  token使用情况
+                </Text>
+                <div className="overview-property-Text">
+                  {usageQuota.creditsUsed.toLocaleString()}
+                </div>
               </div>
-              <Progress
-                percent={Math.round((usageQuota.creditsUsed / 20000) * 100)}
-                size="small"
-                showInfo={false}
-              />
-              <button className="overview-button">需要更多token</button>
-              <div className="overview-Usage-Details">
-                <a style={{ color: "#aaa9a9ff" }}>
-                  token使用详情{" "}
-                  <span
-                    style={{
-                      display: "inline-block",
-                      transform: "rotate(-45deg)",
-                    }}
-                  >
-                    →
-                  </span>
-                </a>
+
+              <div
+                className="overview-Usage-text"
+                style={{ lineHeight: "15px", marginTop: "10px" }}
+              >
+                <Text strong className="overview-property-Text">
+                  剩余token数量
+                </Text>
+                <div className="overview-property-Text">
+                  {usageQuota.creditsRemaining.toLocaleString()}
+                </div>
+                <Progress
+                  percent={Math.round((usageQuota.creditsUsed / 20000) * 100)}
+                  size="small"
+                  showInfo={false}
+                  strokeColor="var(--color-brand-primary-light)"
+                />
+                <button className="overview-button">需要更多token</button>
+                <div className="overview-Usage-Details">
+                  <a>
+                    token使用详情{" "}
+                    <span
+                      style={{
+                        display: "inline-block",
+                        transform: "rotate(-45deg)",
+                      }}
+                    >
+                      →
+                    </span>
+                  </a>
+                </div>
               </div>
-            </div>
-          </div>
+            </Row>
+          </Card>
         </Row>
       </div>
 
@@ -314,7 +339,11 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
 
         <Row>
           {filteredProjects.map((project) => (
-            <div key={project.id} className="overview-project-content" onClick={()=>handleOverview()}>
+            <div
+              key={project.id}
+              className="overview-project-content"
+              onClick={() => handleOverview()}
+            >
               <img
                 src={project.cover}
                 alt={project.title}
