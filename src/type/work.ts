@@ -12,6 +12,7 @@ export interface DocItemProps {
   url: string;
   size: number;
   type?: string;
+  preview?: boolean;
 }
 
 /*

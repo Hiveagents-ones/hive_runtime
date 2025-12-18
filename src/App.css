@@ -108,6 +108,7 @@
   --v-download-border: 1px solid var(--v-download-color);
   --v-line-border-color: #e5f6f4;
   --v-tab-popup-border-color: #ffffff;
+  --tab-active-bg-color: #ffffff;
 
   /* 阴影相关变量 */
   --v-focus-shadow-color: rgba(20, 201, 201, 0.2);
@@ -181,32 +182,33 @@
 [data-theme="dark"],
 .theme-dark {
   /* 背景相关变量 */
-  --v-page-bg-color: #171923;
-  --v-work-bg-color: #393b44;
-  --v-sidebar-bg-color: #393b44;
+  --v-page-bg-color: #121e1e;
+  --v-work-bg-color: #384244;
+  --v-sidebar-bg-color: #384244;
   --v-tab-popup-bg-color: rgba(255, 255, 255, 0.1); /* 半透明背景 */
+  --tab-active-bg-color: #384244;
   /* 字体相关颜色 */
-  --v-text-primary-color: #ffffff;
-  --v-content-color: #ffffff;
-  --v-file-tree-bg-page-color: #393b44;
-  --v-text-title-main-color: #ffffff;
-  --v-text-title-sub-main-color: #9c9da1;
-  --v-text-file-tree-color: #ffffff;
+  --v-text-primary-color: #b6d2d5;
+  --v-content-color: #b9eceb;
+  --v-file-tree-bg-page-color: #4c5557;
+  --v-text-title-main-color: #b6d2d5;
+  --v-text-title-sub-main-color: #b9eceb;
+  --v-text-file-tree-color: #cdfffe;
   --v-chat-user-title-color: #949cc6;
   --v-sidebar-icon-color: #ffffff;
   /* 边框相关变量 */
   --v-tab-popup-border-color: #3b3d47;
   /* 精灵球对话框相关变量 */
-  --v-ball-chat-page-color: #78787e;
+  --v-ball-chat-page-color: #5b6868;
   --v-ball-chat-title-color: #ffffff;
   --v-ball-chat-message-color: #c9c9cb;
   --v-ball-chat-header-color: #ffffff;
   --v-ball-chat-record-item-color: #dbdbdb;
   --v-ball-chat-record-item-border-color: #6d6d72;
   --v-ball-chat-input-bg-color: #606067;
-  --v-ball-chat-send-btn-bg-color: #363740;
+  --v-ball-chat-send-btn-bg-color: #114949;
   --v-ball-chat-input-text-color: #ffffff;
-  --v-ball-chat-placeholder-text-color: #a0a0a4;
+  --v-ball-chat-placeholder-text-color: #c7c7cd;
 
   /* 精灵球相关变量 */
   --v-ball-bg-color: rgba(0, 0, 0, 0.4);

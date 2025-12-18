@@ -2,6 +2,7 @@
   display: flex;
   width: 100vw;
   height: 100vh;
+  overflow: hidden;
   /* background-color: var(--v-page-bg-color); */
 }
 
@@ -42,29 +43,61 @@
   width: 100%;
   height: 49px;
   border-bottom: var(--v-border);
+  position: relative;
 }
 
-/* Work.module.css 补充样式 */
 .inputBody {
   width: 300px;
   margin-right: 40px;
-  /* border-bottom: var(--v-border); */
 }
 
 .customInput {
   width: 100%;
   border-radius: 20px !important;
-  border: var(--v-border) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
   height: 30px !important;
   padding-left: 15px !important;
-  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.1), -5px -5px 10px rgba(0, 0, 0, 0.1),
-    5px -5px 10px rgba(0, 0, 0, 0.1), -5px 5px 10px rgba(0, 0, 0, 0.1);
+
+  /* 液态玻璃效果 */
+  background: rgba(255, 255, 255, 0.15) !important;
+  backdrop-filter: blur(10px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(180%) !important;
+
+  /* 边框发光效果 */
+  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.1),
+    0 0 20px rgba(255, 255, 255, 0.1), 0 0 30px rgba(0, 0, 0, 0.1) !important;
+
+  /* 文字和图标颜色 */
+  color: #333 !important;
+  transition: all 0.3s ease !important;
 }
 
-.customInput:hover,
+.customInput :global(.ant-input) {
+  background: transparent !important;
+  color: #333 !important;
+}
+
+.customInput :global(.ant-input::placeholder) {
+  color: rgba(51, 51, 51, 0.7) !important;
+}
+
+.customInput :global(.ant-input-suffix) {
+  color: rgba(51, 51, 51, 0.8) !important;
+}
+
+.customInput:hover {
+  background: rgba(255, 255, 255, 0.25) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.2),
+    0 0 25px rgba(255, 255, 255, 0.15), 0 0 35px rgba(0, 0, 0, 0.15) !important;
+}
+
 .customInput:focus {
+  background: rgba(255, 255, 255, 0.3) !important;
   border-color: var(--v-main-color) !important;
-  box-shadow: 0 0 0 2px var(--v-focus-shadow-color) !important;
+  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.3),
+    0 0 0 2px var(--v-focus-shadow-color),
+    0 0 30px rgba(var(--v-main-color-rgb), 0.2) !important;
 }
 
 .filesDocBody {
@@ -106,36 +139,6 @@
 
 .downAllBtn {
   margin-right: 16px;
-  padding: 4px 8px;
-  height: fit-content;
-  border-radius: 20px;
-  background: linear-gradient(
-    135deg,
-    #eaee9e 10%,
-    #e7df9a 25%,
-    #a5eed7 50%,
-    #b1c3d6 85%,
-    #92c1e1 100%
-  );
-  border: var(--v-download-border);
-  box-shadow: 0 4px 6px rgba(146, 193, 225, 0.4),
-    /* 主阴影 */ 0 2px 4px rgba(146, 193, 225, 0.3),
-    /* 次阴影 */ 0 0 8px rgba(20, 201, 201, 0.3);
-}
-
-/* 覆盖悬停样式 */
-.downAllBtn:hover,
-.downAllBtn:focus,
-.downAllBtn:active {
-  background: linear-gradient(
-    135deg,
-    #eaee9e 10%,
-    #e7df9a 25%,
-    #a5eed7 50%,
-    #b1c3d6 85%,
-    #92c1e1 100%
-  ) !important;
-  border-color: var(--v-download-border) !important;
 }
 
 .filesList {
@@ -201,6 +204,10 @@
 /* 鼠标悬停时显示下载按钮 */
 .customTree :global(.ant-tree-treenode):hover .treeNodeActions {
   display: block;
+}
+
+.customTree :global(.ant-tree-switcher) {
+  color: var(--v-text-file-tree-color);
 }
 
 /* 下载按钮样式 */
@@ -429,6 +436,7 @@
   margin-top: 6px;
   font-size: 14px;
   color: var(--v-text-title-sub-main-color);
+  cursor: pointer;
 }
 
 .workContainer .ball {
@@ -460,7 +468,6 @@
   margin-left: 0;
   margin-bottom: 0;
   overflow: hidden;
-  background-color: #fff;
   border-radius: 8px;
 }
 
@@ -479,7 +486,7 @@
   display: flex;
   margin: 0;
   padding: 0;
-  background: var(--v-page-bg-color);
+  background: var(--v-work-bg-color);
 }
 
 /* 自定义标签页 */
@@ -502,7 +509,7 @@
 
 /* 激活的自定义标签页 */
 .customTabActive {
-  background-color: #fff !important;
+  background-color: var(--tab-active-bg-color) !important;
   border-bottom: 1px solid transparent !important;
   margin-bottom: -1px;
   z-index: 2;
