@@ -121,6 +121,22 @@
   --v-progress-stroke-bg-color: #32a8a8;
   --v-progress-trail-bg-color: #d0f2f1;
   --v-tab-popup-bg-color: #ffffff;
+  --v-download-btn-bg-color: linear-gradient(
+    135deg,
+    #eaee9e 10%,
+    #e7df9a 25%,
+    #a5eed7 50%,
+    #b1c3d6 85%,
+    #92c1e1 100%
+  );
+  --download-btn-hover-bg-color: linear-gradient(
+    135deg,
+    #eaee9e 10%,
+    #e7df9a 25%,
+    #a5eed7 50%,
+    #b1c3d6 85%,
+    #92c1e1 100%
+  );
 
   /* 按钮相关变量 */
   --v-download-btn-bg-color: linear-gradient(
@@ -187,6 +203,12 @@
   --v-sidebar-bg-color: #384244;
   --v-tab-popup-bg-color: rgba(255, 255, 255, 0.1); /* 半透明背景 */
   --tab-active-bg-color: #384244;
+  --v-download-btn-bg-color: linear-gradient(135deg, #61bdc4 30%, #427085 100%);
+  --download-btn-hover-bg-color: linear-gradient(
+    135deg,
+    #7dd4db 30%,
+    #568ba6 100%
+  );
   /* 字体相关颜色 */
   --v-text-primary-color: #b6d2d5;
   --v-content-color: #b9eceb;
