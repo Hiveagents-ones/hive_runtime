@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Statistic, Tree, Spin } from "antd";
 import {
   DownloadOutlined,
@@ -6,10 +7,12 @@ import {
   UpOutlined,
   FilePdfFilled,
   FileExcelFilled,
+  SettingOutlined,
+  ClockCircleOutlined,
 } from "@ant-design/icons";
 import CountUp from "react-countup";
-import type { StatisticProps, TreeDataNode } from "antd";
-import type { GetProps } from "antd";
+import type { StatisticProps, TreeDataNode, GetProps } from "antd";
+import type { Message, Requirement } from "../../components";
 import styles from "./Delivery.module.css";
 import { Dock, DockIcon } from "../../components/Dock/index";
 import { AnimatedThemeToggler } from "../../components/AnimatedThemeToggler/index";
@@ -119,6 +122,8 @@ function groupFilesByType(files: ApiFile[]): FileGroup[] {
 
 const Delivery = () => {
   const appRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
   const { project } = useAppContext();
   // API 数据状态
   const [stats, setStats] = useState<ProjectStats | null>(null);
@@ -128,6 +133,10 @@ const Delivery = () => {
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
 
   const prevProjectIdRef = useRef<number | null>(null);
+  const { messages = [], requirements = [] } = (location.state || {}) as {
+    messages?: Message[];
+    requirements?: Requirement[];
+  };
 
   // 当 project 变化时更新 projectId
   useEffect(() => {
@@ -225,6 +234,13 @@ const Delivery = () => {
   const runTimeData = stats
     ? parseRunTime(stats.runTime)
     : { hours: 0, minutes: 0 };
+
+  const handleOverview = useCallback(() => {
+    navigate("/overviewHistory", {
+      state: { messages, requirements },
+    });
+  }, [navigate, messages, requirements]);
+
   return (
     <>
       {loading ? (
@@ -411,6 +427,15 @@ const Delivery = () => {
           >
             <DockIcon>
               <Avatar fallback="M" className="dock-avatar" />
+            </DockIcon>
+            <DockIcon>
+              <SettingOutlined style={{ color: "#4f4d4d" }} />
+            </DockIcon>
+            <DockIcon>
+              <ClockCircleOutlined
+                style={{ color: "#4f4d4d" }}
+                onClick={() => handleOverview()}
+              />
             </DockIcon>
             <DockIcon>
               <AnimatedThemeToggler />
