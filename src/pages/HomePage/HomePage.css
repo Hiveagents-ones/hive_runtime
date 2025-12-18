@@ -321,6 +321,7 @@
   padding: 10px 20px;
   width: 458px;
   height: 187px;
+  border: none;
   border-radius: 37px;
   background: transparent;
   .icon-group {
@@ -328,15 +329,12 @@
     gap: 8px;
     margin-bottom: 16px;
     .agent-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
+      width: 60%;
       display: flex;
       align-items: center;
-      margin-left: -15px;
+      margin-top: -10px;
+      margin-left: -10px;
       justify-content: center;
-      box-shadow: 0 8px 8px 4px rgba(141, 141, 141, 0.4);
-      color: #fff;
       font-size: 16px;
       .icon-inner {
         transform: scale(0.8);
@@ -350,15 +348,16 @@
     font-weight: 600;
     display: block;
     margin-bottom: 12px;
+    margin-top: -40px;
     color: var(--color-brand-secondary);
-    margin-left: -10px;
+    margin-left: 15px;
   }
 
   .learn-more {
     color: var(--color-brand-secondary-light);
     font-size: 16px;
     text-decoration: underline;
-    margin-left: -10px;
+    margin-left: 15px;
     &:hover {
       color: #1890ff;
     }
