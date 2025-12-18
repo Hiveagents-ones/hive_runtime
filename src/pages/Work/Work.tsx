@@ -14,6 +14,7 @@ import type { CheckboxChangeEvent } from "antd/es/checkbox";
 import type { WorkProps, DocItemProps } from "@/type/work";
 import { fileApi } from "@/api";
 import type { Folder, File as ApiFile } from "@/api";
+import Loading from "@/components/Loading/Loading";
 
 type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
@@ -125,7 +126,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
   const [docAllDownload, setDocAllDownload] = useState<boolean>(false);
   const [docItems, setDocItems] = useState<DocItemProps[]>([]);
   const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(true);
   const [fileCount, setFileCount] = useState(0);
 
   // 加载文件数据
@@ -226,39 +227,50 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
   return (
     <DndContext>
       <div className={styles.workContainer}>
-        <div className={styles.workBody}>
-          {/* sidebar */}
-          <div className={styles.sidebar} onClick={handleClose}>
-            <DoubleLeftOutlined />
-          </div>
-          {/* search */}
-          <div className={styles.search}>
-            <div className={styles.inputBody}>
-              <Input
-                placeholder="Search for sth"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                onPressEnter={() => onSearch(searchText)}
-                suffix={<SearchOutlined style={{ color: "#999" }} />}
-                className={styles.customInput}
-              />
+        {loading ? (
+          <Loading />
+        ) : (
+          <div className={styles.workBody}>
+            {/* sidebar */}
+            <div className={styles.sidebar} onClick={handleClose}>
+              <DoubleLeftOutlined />
             </div>
-          </div>
-
-          <div className={styles.filesDocBody}>
-            {/* Files */}
-            <div className={styles.filesBody}>
-              <div className={styles.header}>
-                <div className={styles.title}>
-                  <div className={styles.name}>Files</div>
-                  <div className={styles.count}>{fileCount} files</div>
-                </div>
-                <Button type="primary" className={styles.downAllBtn}>
-                  Download All
-                </Button>
+            {/* search */}
+            <div className={styles.search}>
+              <div className={styles.inputBody}>
+                <Input
+                  placeholder="Search for sth"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  onPressEnter={() => onSearch(searchText)}
+                  suffix={<SearchOutlined style={{ color: "#999" }} />}
+                  className={styles.customInput}
+                />
               </div>
-              <div className={styles.filesList}>
-                {loading ? (
+            </div>
+
+            <div className={styles.filesDocBody}>
+              {/* Files */}
+              <div className={styles.filesBody}>
+                <div className={styles.header}>
+                  <div className={styles.title}>
+                    <div className={styles.name}>Files</div>
+                    <div className={styles.count}>{fileCount} files</div>
+                  </div>
+                  <Button type="primary" className={styles.downAllBtn}>
+                    Download All
+                  </Button>
+                </div>
+                <div className={styles.filesList}>
+                  <DirectoryTree
+                    multiple
+                    defaultExpandAll
+                    selectable={false}
+                    onExpand={onExpand}
+                    treeData={customTreeData}
+                    className={styles.customTree}
+                  />
+                  {/* {loading ? (
                   <div
                     style={{
                       display: "flex",
@@ -277,68 +289,71 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
                     treeData={customTreeData}
                     className={styles.customTree}
                   />
+                )} */}
+                </div>
+              </div>
+              <div className={styles.docBody}>
+                <div className={styles.docHeader}>
+                  <div className={styles.docTitle}>
+                    <Checkbox
+                      onChange={onSelectAllDoc}
+                      checked={docAllDownload}
+                      className={styles.docHeadCheckbox}
+                    ></Checkbox>
+                    <div className={styles.name}>documents</div>
+                    <div className={styles.docCount}>
+                      {docItems.length} files
+                    </div>
+                  </div>
+                  <Button type="primary" className={styles.docAllBtn}>
+                    Download
+                  </Button>
+                </div>
+                {docItems.length > 0 ? (
+                  <div className={styles.docList}>
+                    {docItems.map((item) => (
+                      <div className={styles.docItem} key={item.id}>
+                        <div className={styles.dcItemCheckboxBody}>
+                          <Checkbox
+                            onChange={onSelectDocItem(item.id)}
+                            checked={item.checked}
+                            className={styles.dcItemCheckbox}
+                          ></Checkbox>
+                        </div>
+
+                        <div className={styles.docInfo}>
+                          <div className={styles.docImg}>
+                            <Image width="100%" alt="basic" src={item.imgSrc} />
+                          </div>
+                          <div className={styles.docName}>{item.name}</div>
+                        </div>
+                        <div className={styles.docDetailBody}>
+                          <div className={styles.docIntroduction}>
+                            <div className={styles.docIntroductionText}>
+                              {item.introduction}
+                            </div>
+                          </div>
+                          <div className={styles.docOptions}>
+                            <DownloadOutlined />
+                            Download
+                          </div>
+                          <div className={styles.docOptions}>
+                            <EyeOutlined />
+                            preview
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className={styles.docListEmpty}>
+                    <Empty />
+                  </div>
                 )}
               </div>
             </div>
-            <div className={styles.docBody}>
-              <div className={styles.docHeader}>
-                <div className={styles.docTitle}>
-                  <Checkbox
-                    onChange={onSelectAllDoc}
-                    checked={docAllDownload}
-                    className={styles.docHeadCheckbox}
-                  ></Checkbox>
-                  <div className={styles.name}>documents</div>
-                  <div className={styles.docCount}>{docItems.length} files</div>
-                </div>
-                <Button type="primary" className={styles.docAllBtn}>
-                  Download
-                </Button>
-              </div>
-              {docItems.length > 0 ? (
-                <div className={styles.docList}>
-                  {docItems.map((item) => (
-                    <div className={styles.docItem} key={item.id}>
-                      <div className={styles.dcItemCheckboxBody}>
-                        <Checkbox
-                          onChange={onSelectDocItem(item.id)}
-                          checked={item.checked}
-                          className={styles.dcItemCheckbox}
-                        ></Checkbox>
-                      </div>
-
-                      <div className={styles.docInfo}>
-                        <div className={styles.docImg}>
-                          <Image width="100%" alt="basic" src={item.imgSrc} />
-                        </div>
-                        <div className={styles.docName}>{item.name}</div>
-                      </div>
-                      <div className={styles.docDetailBody}>
-                        <div className={styles.docIntroduction}>
-                          <div className={styles.docIntroductionText}>
-                            {item.introduction}
-                          </div>
-                        </div>
-                        <div className={styles.docOptions}>
-                          <DownloadOutlined />
-                          Download
-                        </div>
-                        <div className={styles.docOptions}>
-                          <EyeOutlined />
-                          preview
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className={styles.docListEmpty}>
-                  <Empty />
-                </div>
-              )}
-            </div>
           </div>
-        </div>
+        )}
       </div>
     </DndContext>
   );

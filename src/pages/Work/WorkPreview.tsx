@@ -14,6 +14,7 @@ import type {
 import styles from "./Work.module.css";
 import { projectApi } from "@/api";
 import type { TeamMember } from "@/api";
+import Loading from "@/components/Loading/Loading";
 
 const PreviewContainer = () => {
   return (
@@ -237,7 +238,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
   const tabRefs = useRef<Record<string, HTMLDivElement | null>>({});
   // API 数据状态
   const [tabData, setTabData] = useState<TabItemProps[]>([]);
-  const [_loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   // 加载团队成员数据
   useEffect(() => {
@@ -316,79 +317,84 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
 
   return (
     <DndContext>
-      <div className={styles.workPreviewContainer} ref={appRef}>
-        {/* sidebar */}
-        <div className={styles.leftBody}>
-          <div className={styles.previewSidebar} onClick={handlePageClose}>
-            <DoubleRightOutlined />
+      {loading ? (
+        <Loading />
+      ) : (
+        <div className={styles.workPreviewContainer} ref={appRef}>
+          {/* sidebar */}
+          <div className={styles.leftBody}>
+            <div className={styles.previewSidebar} onClick={handlePageClose}>
+              <DoubleRightOutlined />
+            </div>
           </div>
-        </div>
-        <div className={styles.previewWrapper}>
-          <div className={styles.previewBody}>
-            <div className={styles.customTabsContainer}>
-              {/* 自定义标签栏 */}
-              <div className={styles.customTabsHeader}>
-                {tabItems.map((item) => (
-                  <div
-                    key={item.key}
-                    ref={(el) => {
-                      tabRefs.current[item.key] = el;
-                    }}
-                    className={`${styles.customTab} ${
-                      item.isActive ? styles.customTabActive : ""
-                    }`}
-                    style={{
-                      backgroundColor: item.isActive
-                        ? "#fff"
-                        : item.style.bgColor,
-                    }}
-                    onClick={() => handleChange(item.key)}
-                    onMouseEnter={(e) => handleMouseEnter(item.key, e)}
-                    onMouseLeave={handleMouseLeave}
-                  >
-                    <div className={styles.tabLabelContent}>
-                      <div
-                        className={styles.tabAvatar}
-                        style={{
-                          backgroundImage: `url(${item.avatar})`,
-                        }}
-                      />
-                      <div
-                        className={styles.tabDot}
-                        style={{ backgroundColor: item.style.dotColor }}
-                      />
-                      <span
-                        className={styles.tabText}
-                        style={{
-                          color: item.isActive ? "#268687" : "#80b2b3",
-                          fontWeight: item.isActive ? 600 : "normal",
-                        }}
-                      >
-                        {item.label}
-                      </span>
+          <div className={styles.previewWrapper}>
+            <div className={styles.previewBody}>
+              <div className={styles.customTabsContainer}>
+                {/* 自定义标签栏 */}
+                <div className={styles.customTabsHeader}>
+                  {tabItems.map((item) => (
+                    <div
+                      key={item.key}
+                      ref={(el) => {
+                        tabRefs.current[item.key] = el;
+                      }}
+                      className={`${styles.customTab} ${
+                        item.isActive ? styles.customTabActive : ""
+                      }`}
+                      style={{
+                        backgroundColor: item.isActive
+                          ? "#fff"
+                          : item.style.bgColor,
+                      }}
+                      onClick={() => handleChange(item.key)}
+                      onMouseEnter={(e) => handleMouseEnter(item.key, e)}
+                      onMouseLeave={handleMouseLeave}
+                    >
+                      <div className={styles.tabLabelContent}>
+                        <div
+                          className={styles.tabAvatar}
+                          style={{
+                            backgroundImage: `url(${item.avatar})`,
+                          }}
+                        />
+                        <div
+                          className={styles.tabDot}
+                          style={{ backgroundColor: item.style.dotColor }}
+                        />
+                        <span
+                          className={styles.tabText}
+                          style={{
+                            color: item.isActive ? "#268687" : "#80b2b3",
+                            fontWeight: item.isActive ? 600 : "normal",
+                          }}
+                        >
+                          {item.label}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
 
-              {/* 内容区域 */}
-              <div className={styles.tabsContent}>
-                {tabItems.map((item) => (
-                  <div
-                    key={item.key}
-                    className={styles.tabPane}
-                    style={{
-                      display: item.isActive ? "block" : "none",
-                    }}
-                  >
-                    <PreviewContainer />
-                  </div>
-                ))}
+                {/* 内容区域 */}
+                <div className={styles.tabsContent}>
+                  {tabItems.map((item) => (
+                    <div
+                      key={item.key}
+                      className={styles.tabPane}
+                      style={{
+                        display: item.isActive ? "block" : "none",
+                      }}
+                    >
+                      <PreviewContainer />
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
+
       {/* Tab弹出框 */}
       <WorkerPopup
         visible={!!hoveredTab}
