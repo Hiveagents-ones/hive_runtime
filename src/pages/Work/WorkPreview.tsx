@@ -201,8 +201,8 @@ const getTabStyleByStatus = (status: number) => {
       };
     default:
       return {
-        bgColor: "#f4e5ce",
-        dotColor: "#c2c541",
+        bgColor: "#ceebf4",
+        dotColor: "#6cc7f5",
       };
   }
 };
