@@ -9,7 +9,8 @@ const Poke: React.FC<PokeProps> = ({
   initialPosition,
   visible = true,
 }) => {
-  // 先声明所有Hook，确保Hook顺序一致
+  // 添加一个标记来判断是否需要立即定位（无动画）
+  const [immediate, setImmediate] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [opacity, setOpacity] = useState(visible ? 1 : 0);
@@ -37,6 +38,20 @@ const Poke: React.FC<PokeProps> = ({
     }
   }, [visible]);
 
+  // 当 initialPosition 变化时更新位置
+  useEffect(() => {
+    if (initialPosition) {
+      // 立即跳转到新位置（无动画）
+      setImmediate(true);
+      setPosition(initialPosition);
+
+      // 短暂延迟后关闭立即模式，以便后续拖动有动画
+      setTimeout(() => {
+        setImmediate(false);
+      }, 50);
+    }
+  }, [initialPosition]);
+
   // 初始位置
   useEffect(() => {
     if (!isMounted) return;
@@ -53,20 +68,12 @@ const Poke: React.FC<PokeProps> = ({
       };
 
       if (!initialPosition) {
+        setImmediate(true);
         setPosition({
           x: 20,
           y: window.innerHeight - rect.height - 20,
         });
-      } else {
-        const safeX = Math.max(
-          constraints.minX,
-          Math.min(constraints.maxX, initialPosition.x)
-        );
-        const safeY = Math.max(
-          constraints.minY,
-          Math.min(constraints.maxY, initialPosition.y)
-        );
-        setPosition({ x: safeX, y: safeY });
+        setTimeout(() => setImmediate(false), 50);
       }
     };
 
@@ -264,9 +271,11 @@ const Poke: React.FC<PokeProps> = ({
     position: "fixed",
     cursor: isDragging ? "grabbing" : "grab",
     zIndex: 10000,
-    transition: isDragging
-      ? "none"
-      : "left 0.15s ease, top 0.15s ease, opacity 0.3s ease",
+    // 如果是立即跳转或者是拖动状态，禁用过渡动画
+    transition:
+      immediate || isDragging
+        ? "opacity 0.3s ease"
+        : "left 0.15s ease, top 0.15s ease, opacity 0.3s ease",
     userSelect: "none",
     WebkitUserSelect: "none",
     touchAction: "none",

@@ -23,6 +23,12 @@
   animation: dialogFadeOut 0.5s ease forwards;
 }
 
+.pokeChatContainer,
+.recordLogContainer {
+  /* 移除动画相关的过渡 */
+  transition: opacity 0.3s ease !important;
+}
+
 /* ========== 记录对话框样式 ========== */
 .recordLogContainer {
   position: fixed;
@@ -52,11 +58,9 @@
 @keyframes dialogFadeIn {
   0% {
     opacity: 0;
-    transform: translateY(30px) scale(0.95);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
@@ -64,11 +68,9 @@
 @keyframes dialogFadeOut {
   0% {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translateY(30px) scale(0.95);
   }
 }
 
@@ -102,8 +104,16 @@
   font-weight: bold;
   color: var(--v-ball-chat-title-color);
   text-align: center;
-  margin: 20px 0;
+  /* 修改 margin 为 padding */
+  margin: 0;
+  padding: 20px 0;
   flex-shrink: 0;
+  /* 添加背景色 */
+  background-color: var(--v-ball-chat-title-bg-color);
+  /* 保持边框 */
+  border-bottom: var(--v-ball-title-border-color);
+  /* 确保占据整个宽度 */
+  width: 100%;
 }
 
 /* 聊天内容区域 */
@@ -204,6 +214,15 @@
   margin: 0 auto 20px;
   position: relative;
   flex-shrink: 0;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+/* 确保拖动时不会影响到其他元素 */
+.pokeChatContainer.dragging .chatBody,
+.pokeChatContainer.dragging .inputContainer,
+.pokeChatContainer.dragging .confimBtnBody {
+  pointer-events: none;
 }
 
 /* 液态玻璃效果输入框样式 */

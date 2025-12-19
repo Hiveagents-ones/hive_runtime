@@ -167,6 +167,7 @@
 
   /* 精灵球对话框相关变量 */
   --v-ball-chat-page-color: rgba(252, 252, 252, 0.8);
+  --v-ball-chat-title-bg-color: rgba(252, 252, 252, 0.9);
   --v-ball-chat-title-color: #7da1a1;
   --v-ball-chat-message-color: #99c4c4;
   --v-ball-chat-header-color: #9cb9b5;
@@ -176,6 +177,7 @@
   --v-ball-chat-send-btn-bg-color: #39bcbc;
   --v-ball-chat-input-text-color: #000000;
   --v-ball-chat-placeholder-text-color: #92b2b3;
+  --v-ball-title-border-color: 1px solid #edeaea;
 
   /* 精灵球相关变量 */
   --v-ball-bg-color: rgba(255, 255, 255, 0.85);
@@ -239,6 +241,7 @@
   --v-tab-popup-border-color: #3b3d47;
   /* 精灵球对话框相关变量 */
   --v-ball-chat-page-color: rgba(91, 104, 104, 0.8);
+  --v-ball-chat-title-bg-color: rgba(91, 104, 104, 0.9);
   --v-ball-chat-title-color: #ffffff;
   --v-ball-chat-message-color: #c9c9cb;
   --v-ball-chat-header-color: #ffffff;
@@ -248,6 +251,7 @@
   --v-ball-chat-send-btn-bg-color: #114949;
   --v-ball-chat-input-text-color: #ffffff;
   --v-ball-chat-placeholder-text-color: #c7c7cd;
+  --v-ball-title-border-color: none;
 
   /* 精灵球相关变量 */
   --v-ball-bg-color: rgba(0, 0, 0, 0.4);
