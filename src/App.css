@@ -21,7 +21,8 @@
 .app__grid {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 0;
+  pointer-events: none;
   mask-image: radial-gradient(600px circle at center, white, transparent);
   -webkit-mask-image: radial-gradient(
     600px circle at center,

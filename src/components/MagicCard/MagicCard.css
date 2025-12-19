@@ -36,4 +36,5 @@
 
 .magic-card__content {
   position: relative;
+  height: 100%;
 }
