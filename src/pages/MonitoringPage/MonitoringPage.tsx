@@ -133,16 +133,13 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             <Avatar fallback="M" className="dock-avatar" />
           </DockIcon>
           <DockIcon>
-            <DockIconButton aria-label="Settings">
-              <SettingOutlined />
-            </DockIconButton>
             <HomeOutlined
               style={{ color: "#4f4d4d" }}
               onClick={() => handHome()}
             />
           </DockIcon>
           <DockIcon>
-            <SettingOutlined style={{ color: "#4f4d4d" }} />
+            <SettingOutlined style={{ color: "#4f4d4d",fontSize:"22px" }} />
           </DockIcon>
           <DockIcon>
             <DockIconButton aria-label="History" onClick={() => handleOverview()}>
