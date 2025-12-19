@@ -7,7 +7,7 @@ import {
   ProgressBar,
   Dock,
   DockIcon,
-  DockIconButton
+  DockIconButton,
 } from "../../components";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
@@ -50,9 +50,19 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const handleTogglePokeChat = useCallback(
     (position: { x: number; y: number }) => {
       const newVisible = !pokeChatVisible;
-      setPokeChatVisible(newVisible);
-      setPokePosition(position);
-      setPokeVisible(!newVisible);
+
+      if (newVisible) {
+        // 设置对话框位置为点击位置
+        setPokePosition(position);
+        setPokeChatVisible(true);
+        // 隐藏精灵球
+        setPokeVisible(false);
+      } else {
+        // 关闭对话框时，精灵球在对话框位置附近出现
+        // 这里需要计算对话框关闭时的位置
+        // 我们将在 onCloseChat 回调中处理
+        setPokeChatVisible(false);
+      }
 
       if (!newVisible) {
         setPokeChatKey((prev) => prev + 1);
@@ -61,12 +71,26 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     [pokeChatVisible]
   );
 
-  const handlePokeChatCompleteClose = useCallback(() => {
-    setPokeChatVisible(false);
-    setPokeVisible(true);
-  }, []);
+  const handlePokeChatClose = useCallback(
+    (dialogPosition?: { x: number; y: number }) => {
+      if (dialogPosition) {
+        // 精灵球在对话框中心位置出现
+        setPokePosition({
+          x: dialogPosition.x + 303, // 对话框中心
+          y: dialogPosition.y + 388 + 20, // 对话框下方
+        });
+      }
 
-  const handlePokeClose = useCallback(() => {
+      setPokeChatVisible(false);
+      // 立即显示精灵球（在对话框关闭位置）
+      setTimeout(() => {
+        setPokeVisible(true);
+      }, 10);
+    },
+    []
+  );
+
+  const handlePokeChatCompleteClose = useCallback(() => {
     setPokeChatVisible(false);
     setPokeVisible(true);
   }, []);
@@ -116,6 +140,29 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       });
     }
   }, []);
+
+  useEffect(() => {
+    if (!pokeVisible && pokePosition) {
+      // 确保精灵球位置在屏幕内
+      const ballWidth = 80; // 精灵球宽度
+      const ballHeight = 80; // 精灵球高度
+      const screenWidth = window.innerWidth;
+      const screenHeight = window.innerHeight;
+
+      const safeX = Math.max(
+        0,
+        Math.min(screenWidth - ballWidth, pokePosition.x)
+      );
+      const safeY = Math.max(
+        0,
+        Math.min(screenHeight - ballHeight, pokePosition.y)
+      );
+
+      if (safeX !== pokePosition.x || safeY !== pokePosition.y) {
+        setPokePosition({ x: safeX, y: safeY });
+      }
+    }
+  }, [pokePosition, pokeVisible]);
 
   return (
     <main ref={mainContentRef} className={`monitoring-page ${className || ""}`}>
@@ -184,7 +231,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         showChat={pokeChatVisible}
         showRecord={false}
         onClose={handlePokeChatCompleteClose}
-        onCloseChat={handlePokeClose}
+        onCloseChat={handlePokeChatClose}
         onMessageSend={handleMessageSend}
         onConfirmClick={handleConfirmClick}
         pokePosition={pokePosition}

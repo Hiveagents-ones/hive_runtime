@@ -1,26 +1,19 @@
 export interface PokeProps {
-  onClick?: (position: { x: number; y: number }) => void;
+  onClick: (position: { x: number; y: number }) => void;
   className?: string;
-  initialPosition?: {
-    x: number;
-    y: number;
-  };
-  visible: boolean;
+  initialPosition?: { x: number; y: number };
+  visible?: boolean;
 }
 export interface PokeChatProps {
   visible?: boolean;
   showChat?: boolean;
   showRecord?: boolean;
-  onCloseChat?: () => void;
+  onCloseChat?: (dialogPosition?: { x: number; y: number }) => void;
   onClose?: () => void;
-  // 添加其他可能需要的props
   initialMessages?: messageProps[];
   onMessageSend?: (content: string) => void;
   onConfirmClick?: () => void;
-  pokePosition: {
-    x: number;
-    y: number;
-  };
+  pokePosition?: { x: number; y: number };
   draggable?: boolean;
 }
 

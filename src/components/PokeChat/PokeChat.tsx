@@ -45,82 +45,66 @@ const PokeChat: React.FC<PokeChatProps> = ({
   const [chatPosition, setChatPosition] = useState({ x: 20, y: 100 });
   const [recordPosition, setRecordPosition] = useState({ x: 20, y: 100 });
 
+  // 修改拖拽状态管理
   const dragStateRef = useRef({
     isDragging: false,
-    hasMoved: false,
-    dialogType: "chat",
+    dialogType: "chat" as "chat" | "record",
+    startX: 0,
+    startY: 0,
+    startPosX: 0,
+    startPosY: 0,
   });
 
   const chatDialogRef = useRef<HTMLDivElement>(null);
   const recordDialogRef = useRef<HTMLDivElement>(null);
   const chatBodyRef = useRef<HTMLDivElement>(null);
   const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dragHandleRef = useRef<HTMLDivElement>(null);
 
-  // 更新位置
+  // 更新聊天对话框位置（基于精灵球位置）
   const updateChatPosition = useCallback(() => {
+    if (!chatDialogRef.current) return;
+
     const chatWidth = 606;
     const chatHeight = 388;
     const screenWidth = window.innerWidth;
     const screenHeight = window.innerHeight;
 
-    let targetX = pokePosition.x + 100;
-    let targetY = pokePosition.y - chatHeight - 20;
+    // 直接使用传入的 pokePosition（点击位置）
+    let targetX = pokePosition.x - chatWidth / 2;
+    let targetY = pokePosition.y - chatHeight / 2;
 
-    if (targetX + chatWidth > screenWidth - 20) {
-      targetX = pokePosition.x - chatWidth - 20;
-      if (targetX < 20) {
-        targetX = screenWidth - chatWidth - 20;
-      }
-    }
-
-    if (targetY < 20) {
-      targetY = pokePosition.y + 100;
-      if (targetY + chatHeight > screenHeight - 20) {
-        targetY = screenHeight - chatHeight - 20;
-      }
-    }
-
-    targetX = Math.max(20, Math.min(targetX, screenWidth - chatWidth - 20));
-    targetY = Math.max(20, Math.min(targetY, screenHeight - chatHeight - 20));
+    // 边界检查
+    targetX = Math.max(20, Math.min(screenWidth - chatWidth - 20, targetX));
+    targetY = Math.max(20, Math.min(screenHeight - chatHeight - 20, targetY));
 
     setChatPosition({ x: targetX, y: targetY });
   }, [pokePosition]);
 
   // 更新记录对话框位置
-  const updateRecordPosition = useCallback(
-    (basePosition: { x: number; y: number }) => {
-      const recordWidth = 606;
-      const recordHeight = 147;
-      const screenWidth = window.innerWidth;
-      const screenHeight = window.innerHeight;
+  const updateRecordPosition = useCallback(() => {
+    const chatWidth = 606;
+    const chatHeight = 388;
+    const recordWidth = 606;
+    const recordHeight = 147;
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
 
-      // 使用传入的位置作为基准
-      let targetX = basePosition.x;
-      let targetY = basePosition.y;
+    // 直接使用当前聊天对话框的位置
+    let targetX = chatPosition.x;
+    let targetY = chatPosition.y + chatHeight - recordHeight; // 稍微上移对齐
 
-      // 如果原位置不合适（例如被屏幕边缘遮挡），则调整
-      if (targetX + recordWidth > screenWidth - 20) {
-        targetX = screenWidth - recordWidth - 20;
-      }
-      if (targetY + recordHeight > screenHeight - 20) {
-        targetY = screenHeight - recordHeight - 20;
-      }
+    // 边界检查
+    targetX = Math.max(20, Math.min(screenWidth - recordWidth - 20, targetX));
+    targetY = Math.max(20, Math.min(screenHeight - recordHeight - 20, targetY));
 
-      targetX = Math.max(20, Math.min(targetX, screenWidth - recordWidth - 20));
-      targetY = Math.max(
-        20,
-        Math.min(targetY, screenHeight - recordHeight - 20)
-      );
-
-      setRecordPosition({ x: targetX, y: targetY });
-    },
-    []
-  );
+    setRecordPosition({ x: targetX, y: targetY });
+  }, [chatPosition]);
 
   // 当外部props变化时
   useEffect(() => {
     if (externalShowChat && !showChatDialog) {
-      // 计算聊天对话框位置
+      // 更新聊天对话框位置
       updateChatPosition();
       // 显示聊天对话框
       setChatVisible(true);
@@ -134,6 +118,10 @@ const PokeChat: React.FC<PokeChatProps> = ({
       setTimeout(() => {
         setShowChatDialog(false);
         setChatVisible(false);
+        // 对话框关闭后通知父组件更新精灵球位置
+        if (onCloseChat) {
+          onCloseChat(chatPosition);
+        }
       }, 300);
     }
 
@@ -227,7 +215,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
       setChatVisible(false);
 
       // 记录对话框在聊天对话框相同位置显示
-      updateRecordPosition(chatPosition);
+      updateRecordPosition();
       setRecordVisible(true);
       setTimeout(() => {
         setRecordOpacity(1);
@@ -291,97 +279,70 @@ const PokeChat: React.FC<PokeChatProps> = ({
       setShowChatDialog(false);
       setChatVisible(false);
       if (onCloseChat) {
-        onCloseChat();
+        // 传递对话框位置
+        onCloseChat(chatPosition);
       }
     }, 300);
   };
 
-  // 鼠标按下 - 开始拖动聊天对话框
-  const handleChatMouseDown = (e: React.MouseEvent) => {
-    if (!draggable || !chatDialogRef.current) return;
+  // 鼠标按下 - 开始拖动（只在标题栏）
+  const handleDragStart = (
+    e: React.MouseEvent,
+    dialogType: "chat" | "record"
+  ) => {
+    if (!draggable) return;
 
     e.preventDefault();
     e.stopPropagation();
 
-    const rect = chatDialogRef.current.getBoundingClientRect();
+    const dialogRef = dialogType === "chat" ? chatDialogRef : recordDialogRef;
+    if (!dialogRef.current) return;
+
+    const rect = dialogRef.current.getBoundingClientRect();
     dragStateRef.current = {
       isDragging: true,
-      hasMoved: false,
-      dialogType: "chat",
+      dialogType,
+      startX: e.clientX,
+      startY: e.clientY,
+      startPosX: dialogType === "chat" ? chatPosition.x : recordPosition.x,
+      startPosY: dialogType === "chat" ? chatPosition.y : recordPosition.y,
     };
 
-    document.addEventListener("mousemove", handleChatMouseMoveGlobal);
+    document.addEventListener("mousemove", handleMouseMoveGlobal);
     document.addEventListener("mouseup", handleMouseUpGlobal);
   };
 
-  // 鼠标按下 - 开始拖动记录对话框
-  const handleRecordMouseDown = (e: React.MouseEvent) => {
-    if (!draggable || !recordDialogRef.current) return;
+  // 全局鼠标移动处理
+  const handleMouseMoveGlobal = useCallback((e: MouseEvent) => {
+    const { isDragging, dialogType, startX, startY, startPosX, startPosY } =
+      dragStateRef.current;
 
-    e.preventDefault();
-    e.stopPropagation();
+    if (!isDragging) return;
 
-    dragStateRef.current = {
-      isDragging: true,
-      hasMoved: false,
-      dialogType: "record",
-    };
+    const deltaX = e.clientX - startX;
+    const deltaY = e.clientY - startY;
 
-    document.addEventListener("mousemove", handleRecordMouseMoveGlobal);
-    document.addEventListener("mouseup", handleMouseUpGlobal);
-  };
+    const newX = startPosX + deltaX;
+    const newY = startPosY + deltaY;
 
-  // 全局鼠标移动处理 - 聊天对话框
-  const handleChatMouseMoveGlobal = useCallback((e: MouseEvent) => {
-    if (
-      !dragStateRef.current.isDragging ||
-      dragStateRef.current.dialogType !== "chat"
-    )
-      return;
+    // 边界检查
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
+    const dialogWidth = dialogType === "chat" ? 606 : 606;
+    const dialogHeight = dialogType === "chat" ? 388 : 147;
 
-    if (!dragStateRef.current.hasMoved) {
-      dragStateRef.current.hasMoved = true;
-    }
+    const boundedX = Math.max(
+      20,
+      Math.min(screenWidth - dialogWidth - 20, newX)
+    );
+    const boundedY = Math.max(
+      20,
+      Math.min(screenHeight - dialogHeight - 20, newY)
+    );
 
-    if (dragStateRef.current.hasMoved && chatDialogRef.current) {
-      const rect = chatDialogRef.current.getBoundingClientRect();
-      const screenWidth = window.innerWidth;
-      const screenHeight = window.innerHeight;
-
-      // 计算新位置（基于鼠标位置和元素中心）
-      const newX = e.clientX - rect.width / 2;
-      const newY = e.clientY - rect.height / 2;
-
-      const boundedX = Math.max(0, Math.min(screenWidth - rect.width, newX));
-      const boundedY = Math.max(0, Math.min(screenHeight - rect.height, newY));
-
+    if (dialogType === "chat") {
       setChatPosition({ x: boundedX, y: boundedY });
-    }
-  }, []);
-
-  // 全局鼠标移动处理 - 记录对话框
-  const handleRecordMouseMoveGlobal = useCallback((e: MouseEvent) => {
-    if (
-      !dragStateRef.current.isDragging ||
-      dragStateRef.current.dialogType !== "record"
-    )
-      return;
-
-    if (!dragStateRef.current.hasMoved) {
-      dragStateRef.current.hasMoved = true;
-    }
-
-    if (dragStateRef.current.hasMoved && recordDialogRef.current) {
-      const rect = recordDialogRef.current.getBoundingClientRect();
-      const screenWidth = window.innerWidth;
-      const screenHeight = window.innerHeight;
-
-      const newX = e.clientX - rect.width / 2;
-      const newY = e.clientY - rect.height / 2;
-
-      const boundedX = Math.max(0, Math.min(screenWidth - rect.width, newX));
-      const boundedY = Math.max(0, Math.min(screenHeight - rect.height, newY));
-
+    } else {
       setRecordPosition({ x: boundedX, y: boundedY });
     }
   }, []);
@@ -389,27 +350,20 @@ const PokeChat: React.FC<PokeChatProps> = ({
   // 全局鼠标抬起处理
   const handleMouseUpGlobal = useCallback(() => {
     dragStateRef.current.isDragging = false;
-
-    if (dragStateRef.current.dialogType === "chat") {
-      document.removeEventListener("mousemove", handleChatMouseMoveGlobal);
-    } else if (dragStateRef.current.dialogType === "record") {
-      document.removeEventListener("mousemove", handleRecordMouseMoveGlobal);
-    }
-
+    document.removeEventListener("mousemove", handleMouseMoveGlobal);
     document.removeEventListener("mouseup", handleMouseUpGlobal);
-  }, [handleChatMouseMoveGlobal, handleRecordMouseMoveGlobal]);
+  }, [handleMouseMoveGlobal]);
 
   // 清理事件监听
   useEffect(() => {
     return () => {
-      document.removeEventListener("mousemove", handleChatMouseMoveGlobal);
-      document.removeEventListener("mousemove", handleRecordMouseMoveGlobal);
+      document.removeEventListener("mousemove", handleMouseMoveGlobal);
       document.removeEventListener("mouseup", handleMouseUpGlobal);
       if (autoCloseTimerRef.current) {
         clearTimeout(autoCloseTimerRef.current);
       }
     };
-  }, [handleChatMouseMoveGlobal, handleRecordMouseMoveGlobal]);
+  }, [handleMouseMoveGlobal]);
 
   if (!visible) {
     return null;
@@ -421,12 +375,11 @@ const PokeChat: React.FC<PokeChatProps> = ({
     top: `${chatPosition.y}px`,
     width: "606px",
     height: "388px",
-    cursor: draggable
-      ? dragStateRef.current.dialogType === "chat" &&
-        dragStateRef.current.isDragging
+    cursor:
+      dragStateRef.current.dialogType === "chat" &&
+      dragStateRef.current.isDragging
         ? "grabbing"
-        : "grab"
-      : "default",
+        : "default",
     transition:
       dragStateRef.current.dialogType === "chat" &&
       dragStateRef.current.isDragging
@@ -445,12 +398,11 @@ const PokeChat: React.FC<PokeChatProps> = ({
     top: `${recordPosition.y}px`,
     width: "606px",
     height: "147px",
-    cursor: draggable
-      ? dragStateRef.current.dialogType === "record" &&
-        dragStateRef.current.isDragging
+    cursor:
+      dragStateRef.current.dialogType === "record" &&
+      dragStateRef.current.isDragging
         ? "grabbing"
-        : "grab"
-      : "default",
+        : "default",
     transition:
       dragStateRef.current.dialogType === "record" &&
       dragStateRef.current.isDragging
@@ -477,10 +429,9 @@ const PokeChat: React.FC<PokeChatProps> = ({
               : ""
           }`}
           style={getChatDialogStyle()}
-          onMouseDown={handleChatMouseDown}
         >
           <div className={styles.pokeChatBody}>
-            {/* 拖动条区域 */}
+            {/* 拖动条区域 - 只在title部分 */}
             <div
               className={styles.dragHandle}
               style={{
@@ -489,8 +440,14 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 left: 0,
                 right: 0,
                 height: "40px",
-                cursor: draggable ? "grab" : "default",
+                cursor: draggable
+                  ? dragStateRef.current.dialogType === "chat" &&
+                    dragStateRef.current.isDragging
+                    ? "grabbing"
+                    : "grab"
+                  : "default",
               }}
+              onMouseDown={(e) => handleDragStart(e, "chat")}
             />
 
             <div
@@ -559,7 +516,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
               </Button>
             </div>
 
-            {/* 输入区域 */}
+            {/* 输入区域 - 修复输入框问题 */}
             <div className={styles.inputContainer}>
               <TextArea
                 className={styles.chatInput}
@@ -569,6 +526,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
+                style={{ pointerEvents: "auto" }}
               />
               <Button
                 type="primary"
@@ -594,10 +552,9 @@ const PokeChat: React.FC<PokeChatProps> = ({
               : ""
           }`}
           style={getRecordDialogStyle()}
-          onMouseDown={handleRecordMouseDown}
         >
           <div className={styles.recordLogBody}>
-            {/* 拖动条区域 */}
+            {/* 拖动条区域 - 只在title部分 */}
             <div
               className={styles.dragHandle}
               style={{
@@ -606,8 +563,14 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 left: 0,
                 right: 0,
                 height: "40px",
-                cursor: draggable ? "grab" : "default",
+                cursor: draggable
+                  ? dragStateRef.current.dialogType === "record" &&
+                    dragStateRef.current.isDragging
+                    ? "grabbing"
+                    : "grab"
+                  : "default",
               }}
+              onMouseDown={(e) => handleDragStart(e, "record")}
             />
 
             <div
