@@ -133,11 +133,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             <Avatar fallback="M" className="dock-avatar" />
           </DockIcon>
           <DockIcon>
-<<<<<<< HEAD
             <DockIconButton aria-label="Settings">
               <SettingOutlined />
             </DockIconButton>
-=======
             <HomeOutlined
               style={{ color: "#4f4d4d" }}
               onClick={() => handHome()}
@@ -145,7 +143,6 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
           </DockIcon>
           <DockIcon>
             <SettingOutlined style={{ color: "#4f4d4d" }} />
->>>>>>> 642d141 (登录页第三方登录新添加qq登录和谷歌登录，page页文件上传滚动优化，dock中添加主页按钮，历史页黑夜模式优化)
           </DockIcon>
           <DockIcon>
             <DockIconButton aria-label="History" onClick={() => handleOverview()}>
