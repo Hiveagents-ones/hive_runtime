@@ -15,10 +15,26 @@
   color: #d82020;
 }
 .custom-table .ant-table-tbody tr:hover td {
-  background-color: rgb(221, 248, 245) !important;
+  background-color: var(--color-brand-primary-lightest) !important;
   cursor: pointer;
+  color: var(--color-brand-primary-dark);
+}
+.parent-table .ant-table-thead > tr > th {
+  background-color: var(--color-bg-card) !important;
+  color: var(--color-brand-primary-dark);
+  font-size: 24px;
 }
 
+.custom-table .ant-table-tbody {
+  background-color: var(--color-bg-card) !important;
+  color: var(--color-brand-primary-dark);
+}
+.parent-table .ant-table-tbody {
+  background-color: var(--color-bg-card) !important;
+  color: var(--color-brand-primary-dark);
+  max-height: 800px;
+  overflow: auto;
+}
 .StartProject-layout {
   position: relative;
   z-index: 10;
@@ -83,14 +99,14 @@
   font-weight: 600;
   font-family: math;
   font-weight: bold;
-  color: var(--color-text-heading);
+  color: var(--color-brand-primary-dark);
   margin: 0 0 24px 0;
 }
 .StartProject-layout__Project_title2 {
   font-family: auto;
   font-size: 20px;
-  color: #627187;
-  margin-left: 10px;
+  color: var(--color-brand-primary-dark);
+  margin-left: 20px;
 }
 /* ========================================
  * Messages
@@ -162,7 +178,7 @@
   z-index: 1;
 }
 .StartProject-layout-Button-span {
-  color: var(--color-text-heading);
+  color: var(--color-brand-primary-dark);
 }
 .StartProject-layout__chat:has(
     .StartProject-layout__messages--has-more-above
@@ -550,6 +566,7 @@
 }
 .custom-Popover-span {
   text-align: right;
-  color: #ababaa;
+  color: var(--color-brand-primary-dark);
   cursor: pointer;
+  font-size: 17px;
 }

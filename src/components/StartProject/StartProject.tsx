@@ -242,11 +242,30 @@ export function StartProject({
         render: (_text, record) => (
           <Space align="center">
             <Avatar src={record.platform} alt={record.name} />
-            <Text type="secondary">¥{Math.floor(record.date)}/分钟</Text>
+            <Text
+              type="secondary"
+              style={{
+                color: "var(--color-brand-primary-dark)",
+                fontSize: "17px",
+                opacity: "0.4",
+              }}
+            >
+              ¥{Math.floor(record.date)}/分钟
+            </Text>
           </Space>
         ),
       },
-      { title: "", width: 80, dataIndex: "name", key: "name" },
+      {
+        title: "",
+        width: 80,
+        dataIndex: "name",
+        key: "name",
+        render: (record) => {
+          return (
+            <div style={{ fontWeight: "bold", fontSize: "22px" }}>{record}</div>
+          );
+        },
+      },
       {
         title: "",
         width: 120,
@@ -254,7 +273,7 @@ export function StartProject({
         key: "upgradeNum",
         render: (text, record) => (
           <div>
-            <span style={{ textAlign: "left" }}>{record.upgradeNum}</span>
+            <span style={{ fontSize: "22px" }}>{record.upgradeNum}</span>
             <div style={{ textAlign: "right" }}>
               <Popover
                 placement="leftTop"
@@ -271,15 +290,7 @@ export function StartProject({
                   },
                 }}
               >
-                <span
-                  style={{
-                    textAlign: "right",
-                    color: "#ababaa",
-                    cursor: "pointer",
-                  }}
-                >
-                  ... 更多
-                </span>
+                <span className="custom-Popover-span">... 更多</span>
               </Popover>
             </div>
           </div>
@@ -330,12 +341,39 @@ export function StartProject({
       render: (_text, record) => (
         <Space align="center">
           <Avatar src={record?.platform} alt={record?.name} />
-          <Text type="secondary">¥{Math.floor(record?.costPerMin)}/分钟</Text>
+          <Text
+            type="secondary"
+            style={{
+              color: "var(--color-brand-primary-dark)",
+              fontSize: "17px",
+              opacity: "0.4",
+            }}
+          >
+            ¥{Math.floor(record?.costPerMin)}/分钟
+          </Text>
         </Space>
       ),
     },
-    { title: "名称", width: 100, dataIndex: "name", key: "name" },
-    { title: "岗位", width: 100, dataIndex: "version", key: "version" },
+    {
+      title: "名称",
+      width: 100,
+      dataIndex: "name",
+      key: "name",
+      render: (record) => {
+        return (
+          <div style={{ fontWeight: "bold", fontSize: "22px" }}>{record}</div>
+        );
+      },
+    },
+    {
+      title: "岗位",
+      width: 100,
+      dataIndex: "version",
+      key: "version",
+      render: (record) => {
+        return <div style={{ fontSize: "22px" }}>{record}</div>;
+      },
+    },
     {
       title: "详细",
       width: 180,
@@ -343,13 +381,18 @@ export function StartProject({
       key: "upgradeNum",
       render: (text, record) => (
         <div>
-          <span style={{ textAlign: "left" }}>{record?.upgradeNum}</span>
+          <span style={{ textAlign: "center", fontSize: "22px" }}>
+            {record?.upgradeNum}
+          </span>
           <div style={{ textAlign: "right" }}>
             <Popover
               placement="leftTop"
               title={<div style={{ marginLeft: "20px" }}>{title}</div>}
               content={getContent(text)}
-             overlayInnerStyle={{ padding: "20px 0 0 0",backgroundColor:'var(--color-bg-card)' }}
+              overlayInnerStyle={{
+                padding: "20px 0 0 0",
+                backgroundColor: "var(--color-bg-card)",
+              }}
               trigger="click"
               styles={{
                 root: {
@@ -400,13 +443,14 @@ export function StartProject({
         </h2>
         <Table
           columns={columns2}
+          className="parent-table"
           style={{ maxHeight: "800px", overflow: "auto" }}
           pagination={false}
           expandable={{
             expandedRowRender,
             expandIcon: ({ onExpand, record }) => (
               <SwapOutlined
-                style={{ fontSize: "20px" }}
+                style={{ fontSize: "28px" }}
                 onClick={(e) => onExpandun(record, e, onExpand)}
               />
             ),
