@@ -59,7 +59,6 @@ const PokeChat: React.FC<PokeChatProps> = ({
   const recordDialogRef = useRef<HTMLDivElement>(null);
   const chatBodyRef = useRef<HTMLDivElement>(null);
   const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dragHandleRef = useRef<HTMLDivElement>(null);
 
   // 更新聊天对话框位置（基于精灵球位置）
   const updateChatPosition = useCallback(() => {
@@ -347,29 +346,59 @@ const PokeChat: React.FC<PokeChatProps> = ({
     }
   }, []);
 
-  // 全局鼠标抬起处理
-  const handleMouseUpGlobal = useCallback(() => {
-    dragStateRef.current.isDragging = false;
-    document.removeEventListener("mousemove", handleMouseMoveGlobal);
-    document.removeEventListener("mouseup", handleMouseUpGlobal);
-  }, [handleMouseMoveGlobal]);
+  // 修复：全局鼠标抬起处理 - 确保正确移除事件监听器
+  const handleMouseUpGlobal = useCallback(
+    (e: MouseEvent) => {
+      const { isDragging, dialogType } = dragStateRef.current;
 
-  // 清理事件监听
+      if (!isDragging) return;
+
+      // 立即重置拖拽状态
+      dragStateRef.current.isDragging = false;
+
+      // 强制移除事件监听器
+      document.removeEventListener("mousemove", handleMouseMoveGlobal);
+      document.removeEventListener("mouseup", handleMouseUpGlobal);
+
+      // 触发一次重渲染来更新样式
+      forceUpdate();
+    },
+    [handleMouseMoveGlobal]
+  );
+
+  // 添加一个强制更新的方法
+  const [_, forceUpdate] = useState({});
+  const forceUpdateCallback = useCallback(() => {
+    forceUpdate({});
+  }, []);
+
+  // 清理事件监听 - 修复：确保组件卸载时移除所有事件监听器
   useEffect(() => {
+    const handleMouseUp = () => {
+      if (dragStateRef.current.isDragging) {
+        dragStateRef.current.isDragging = false;
+        forceUpdateCallback();
+      }
+    };
+
+    // 添加全局鼠标抬起事件监听
+    document.addEventListener("mouseup", handleMouseUp);
+
     return () => {
       document.removeEventListener("mousemove", handleMouseMoveGlobal);
       document.removeEventListener("mouseup", handleMouseUpGlobal);
+      document.removeEventListener("mouseup", handleMouseUp);
       if (autoCloseTimerRef.current) {
         clearTimeout(autoCloseTimerRef.current);
       }
     };
-  }, [handleMouseMoveGlobal]);
+  }, [handleMouseMoveGlobal, forceUpdateCallback]);
 
   if (!visible) {
     return null;
   }
 
-  // 对话框样式
+  // 对话框样式 - 确保拖动状态正确反映在样式中
   const getChatDialogStyle = (): React.CSSProperties => ({
     left: `${chatPosition.x}px`,
     top: `${chatPosition.y}px`,
@@ -385,12 +414,13 @@ const PokeChat: React.FC<PokeChatProps> = ({
       dragStateRef.current.isDragging
         ? "none"
         : "left 0.15s ease, top 0.15s ease, opacity 0.3s ease",
-    userSelect: "none",
-    WebkitUserSelect: "none",
+    userSelect: "auto",
+    WebkitUserSelect: "auto",
     touchAction: "none",
     opacity: chatOpacity,
     position: "fixed" as const,
     zIndex: 10001,
+    pointerEvents: "auto",
   });
 
   const getRecordDialogStyle = (): React.CSSProperties => ({
@@ -408,12 +438,32 @@ const PokeChat: React.FC<PokeChatProps> = ({
       dragStateRef.current.isDragging
         ? "none"
         : "left 0.15s ease, top 0.15s ease, opacity 0.3s ease",
-    userSelect: "none",
-    WebkitUserSelect: "none",
+    userSelect: "auto",
+    WebkitUserSelect: "auto",
     touchAction: "none",
     opacity: recordOpacity,
     position: "fixed" as const,
     zIndex: 10002,
+    pointerEvents: "auto",
+  });
+
+  // 拖动句柄的样式
+  const getDragHandleStyle = (
+    dialogType: "chat" | "record"
+  ): React.CSSProperties => ({
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: "40px",
+    cursor: draggable
+      ? dragStateRef.current.dialogType === dialogType &&
+        dragStateRef.current.isDragging
+        ? "grabbing"
+        : "grab"
+      : "default",
+    zIndex: 5,
+    pointerEvents: "auto",
   });
 
   return (
@@ -434,26 +484,17 @@ const PokeChat: React.FC<PokeChatProps> = ({
             {/* 拖动条区域 - 只在title部分 */}
             <div
               className={styles.dragHandle}
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                height: "40px",
-                cursor: draggable
-                  ? dragStateRef.current.dialogType === "chat" &&
-                    dragStateRef.current.isDragging
-                    ? "grabbing"
-                    : "grab"
-                  : "default",
-              }}
+              style={getDragHandleStyle("chat")}
               onMouseDown={(e) => handleDragStart(e, "chat")}
             />
 
             <div
               className={styles.closeChatIcon}
               onClick={handleChatClose}
-              style={{ cursor: "pointer", pointerEvents: "auto" }}
+              style={{
+                cursor: "pointer",
+                pointerEvents: "auto",
+              }}
             >
               <CloseCircleFilled />
             </div>
@@ -511,12 +552,16 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 type="primary"
                 onClick={handleConfirm}
                 className={styles.confimBtn}
+                disabled={
+                  dragStateRef.current.dialogType === "chat" &&
+                  dragStateRef.current.isDragging
+                }
               >
                 确认需求
               </Button>
             </div>
 
-            {/* 输入区域 - 修复输入框问题 */}
+            {/* 输入区域 */}
             <div className={styles.inputContainer}>
               <TextArea
                 className={styles.chatInput}
@@ -526,7 +571,10 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
-                style={{ pointerEvents: "auto" }}
+                disabled={
+                  dragStateRef.current.dialogType === "chat" &&
+                  dragStateRef.current.isDragging
+                }
               />
               <Button
                 type="primary"
@@ -534,7 +582,11 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 className={styles.sendButton}
                 icon={<ArrowUpOutlined />}
                 onClick={sendMessage}
-                disabled={!inputValue.trim()}
+                disabled={
+                  !inputValue.trim() ||
+                  (dragStateRef.current.dialogType === "chat" &&
+                    dragStateRef.current.isDragging)
+                }
               />
             </div>
           </div>
@@ -557,26 +609,17 @@ const PokeChat: React.FC<PokeChatProps> = ({
             {/* 拖动条区域 - 只在title部分 */}
             <div
               className={styles.dragHandle}
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                height: "40px",
-                cursor: draggable
-                  ? dragStateRef.current.dialogType === "record" &&
-                    dragStateRef.current.isDragging
-                    ? "grabbing"
-                    : "grab"
-                  : "default",
-              }}
+              style={getDragHandleStyle("record")}
               onMouseDown={(e) => handleDragStart(e, "record")}
             />
 
             <div
               className={styles.closeIcon}
               onClick={handleManualClose}
-              style={{ cursor: "pointer", pointerEvents: "auto" }}
+              style={{
+                cursor: "pointer",
+                pointerEvents: "auto",
+              }}
             >
               <CloseCircleFilled />
             </div>
