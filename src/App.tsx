@@ -44,8 +44,7 @@ function AppContent() {
   const [api, contextHolder] = notification.useNotification();
 
   // Hide header on team building page (has its own navigation)
-  const hideHeader =
-    location.pathname === "/overviewHistory" 
+  const hideHeader = location.pathname === "/overviewHistory";
   const hideHeaderPage = location.pathname;
 
   // Hide header actions on monitoring page
@@ -67,19 +66,30 @@ function AppContent() {
 
   const openNotification = () => {
     api.open({
-      message: "Notification Title",
-      description:
-        "This is the content of the notification. This is the content of the notification. This is the content of the notification.",
+      message: (
+        <div style={{ color: "var( --color-text-heading)" }}>
+          Notification Title
+        </div>
+      ),
+      description: (
+        <div style={{ color: "var( --color-text-heading)" }}>
+          This is the content of the notification. This is the content of the
+          notification. This is the content of the notification
+        </div>
+      ),
       icon: (
         <div style={{ marginTop: "30px" }}>
           <Badge dot={true}>
-            <BellOutlined style={{ fontSize: "22px" }} />
+            <BellOutlined style={{ fontSize: "22px",color:"var( --color-text-heading)" }} />
           </Badge>
         </div>
       ),
       onClick: () => {
         // 点击消息  跳转对应界面。
         console.log("Notification Clicked!");
+      },
+      style: {
+        backgroundColor: "var(--color-brand-secondary-lightest)",
       },
     });
   };

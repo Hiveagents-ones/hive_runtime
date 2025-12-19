@@ -53,8 +53,21 @@ export function HomePage({ className }: HomePageProps) {
 
   const getContent = (param: string) => {
     return (
-      <div style={{ height: "380px" }}>
-        <p className="title-home">{param}</p>
+      <div>
+        <div className="agent-content">
+          {" "}
+          <img
+            style={{ height: "50px", width: "50px" }}
+            src="http://192.168.110.228:8000/static/avatars/Frame_1.png"
+            // className="avatar__image"
+          />{" "}
+          <span>@作者id</span>
+        </div>
+        <p className="agent-content-one">该智能体团队能完成哪些任务？</p>
+        <p className="title-home">
+          团建策划智能体团队是一支由多个专业 AI Agent
+          组成的协作团队，能够从用户的一句话需求出发，自动完成团建活动的整体策划与执行支持。它可以通过对话澄清活动目标与约束条件，拆解任务并分配给不同职能的智能体，协同完成主题创意、活动流程设计、文案输出、物料设计、供应商匹配、报价核算与下单生产等工作；在关键节点主动与用户确认方案与费用，并最终交付完整的团建策划方案以及线下寄送的活动物料，实现从“想法”到“落地执行”的一站式团建策划体验。
+        </p>
         <div>
           <p className="home-review">预览:</p>
           <div style={{ textAlign: "center" }}>
@@ -339,16 +352,8 @@ export function HomePage({ className }: HomePageProps) {
                     {renderFileItem(file)}
                   </div>
                 ))}
-                {fileList.length > 0 && (
-                  <div
-                    style={{
-                      width: "100%",
-                      height: "1px",
-                      background: "var(--color-brand-secondary-lighter)",
-                    }}
-                  ></div>
-                )}
               </div>
+              {fileList.length > 0 && <div className="transverse-line"></div>}
 
               <textarea
                 className="input-card__input"
@@ -409,10 +414,12 @@ export function HomePage({ className }: HomePageProps) {
                   <div
                     style={{
                       marginLeft: "20px",
-                      color: "var(--color-text-heading)",
+                      color: "var(--color-brand-primary-dark)",
+                      fontSize: "26px",
+                      textAlign: "center",
                     }}
                   >
-                    What can Agent Group actually do?
+                    团建策划智能体团队
                   </div>
                 }
                 content={getContent("text")}
@@ -423,7 +430,8 @@ export function HomePage({ className }: HomePageProps) {
                 trigger="click"
                 styles={{
                   root: {
-                    width: "550px",
+                    width: "754px",
+                    height: "657px",
                   },
                 }}
               >

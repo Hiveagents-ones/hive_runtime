@@ -138,7 +138,8 @@
 .input-card {
   border-radius: 37px;
   background: transparent;
-  width: 906px;
+  width: 857px;
+  height: 197px;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
@@ -150,7 +151,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 32px 37px;
+  padding: 15px 37px;
   background: transparent;
   border-radius: 37px;
 }
@@ -168,6 +169,7 @@
   resize: none;
   overflow-y: auto;
   min-height: 24px;
+  margin-top: -15px;
   max-height: calc((100vh - 80px) * 0.5);
   line-height: 1.5;
   field-sizing: content;
@@ -247,7 +249,12 @@
 .file-list-container {
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
+  width: 770px;
+  height: 70px;
+  white-space: nowrap;
+  overflow-y: hidden;
+  overflow-x: auto;
+  /* flex-wrap: wrap; */
 }
 
 .file-card {
@@ -258,7 +265,8 @@
   border-radius: 13px;
   background: #fff;
   height: 56px;
-  min-width: 163px;
+  font-size: 10px;
+  /* width: 163px; */
 }
 
 .error-card {
@@ -284,6 +292,10 @@
 
 .file-name {
   font-size: 14px;
+  width: 153px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: rgba(0, 0, 0, 0.88);
 }
 
@@ -366,18 +378,47 @@
 .agent-input-card {
   border-radius: 37px;
   background: transparent;
-  width: 458px;
+  width: 906px;
   margin-left: 25px;
+  height: 197px;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 .title-home {
   font-size: 16x;
-  color:var(--color-text-heading);
+  color: var(--color-brand-primary-dark);
   margin-left: 20px;
+  margin-right: 20px;
 }
 .home-review {
   text-decoration: underline solid 1px var(--color-text-heading);
   font-size: 18px;
-  color:var(--color-text-heading);
+  color: var(--color-brand-primary-dark);
   margin-left: 20px;
+}
+.agent-content {
+  display: flex;
+  justify-content: center;
+}
+.agent-content span {
+  margin-left: 15px;
+  color: var(--color-brand-primary-dark);
+  font-size: 15px;
+  text-align: center;
+  height: 45px;
+  width: 100px;
+  background-color: var(--color-brand-primary-lightest);
+  border-radius: 10px;
+  line-height: 45px;
+}
+.agent-content-one {
+  margin-left: 20px;
+  color: var(--color-brand-primary-dark);
+  text-decoration: underline;
+  font-size: 18px;
+}
+.transverse-line {
+  width: 780px;
+  height: 1px;
+  margin-top: -30px;
+  background: var(--color-brand-secondary-lighter);
 }

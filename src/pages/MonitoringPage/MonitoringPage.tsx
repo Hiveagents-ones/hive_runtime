@@ -11,7 +11,11 @@ import {
 } from "../../components";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
-import { ClockCircleOutlined, SettingOutlined } from "@ant-design/icons";
+import {
+  ClockCircleOutlined,
+  SettingOutlined,
+  HomeOutlined,
+} from "@ant-design/icons";
 import "./MonitoringPage.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
@@ -80,6 +84,11 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       state: { messages, requirements },
     });
   }, [navigate, messages, requirements]);
+  const handHome = useCallback(() => {
+    navigate("/homePage", {
+      state: { messages, requirements },
+    });
+  }, [navigate, messages, requirements]);
 
   const getAllProject = async () => {
     try {
@@ -124,9 +133,19 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             <Avatar fallback="M" className="dock-avatar" />
           </DockIcon>
           <DockIcon>
+<<<<<<< HEAD
             <DockIconButton aria-label="Settings">
               <SettingOutlined />
             </DockIconButton>
+=======
+            <HomeOutlined
+              style={{ color: "#4f4d4d" }}
+              onClick={() => handHome()}
+            />
+          </DockIcon>
+          <DockIcon>
+            <SettingOutlined style={{ color: "#4f4d4d" }} />
+>>>>>>> 642d141 (登录页第三方登录新添加qq登录和谷歌登录，page页文件上传滚动优化，dock中添加主页按钮，历史页黑夜模式优化)
           </DockIcon>
           <DockIcon>
             <DockIconButton aria-label="History" onClick={() => handleOverview()}>

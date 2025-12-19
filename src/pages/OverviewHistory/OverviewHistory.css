@@ -20,14 +20,14 @@
 }
 .overview-project {
   font-size: 20px;
-  color: var(--color-text-heading);
+  color: var(--color-brand-primary);
   margin: 10px 0 0 20px;
 }
 .overview-total {
   text-align: center;
   margin-top: 10px;
   font-size: 20px;
-  color: var(--color-text-heading);
+  color: var(--color-brand-primary);
 }
 .overview-card {
   /* margin: 20px 0; */
@@ -85,8 +85,15 @@
   width: 1270px;
   margin-bottom: 10;
 }
-.overview-project-Tabs .ant-tabs .atnd-tabs-tab {
-  color: var(--color-text-heading) !important;
+
+.ant-tabs .ant-tabs-tab{
+  color: var(--color-brand-primary)!important;
+}
+.ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn{
+ color: var(--color-brand-primary-active)!important;
+}
+.ant-tabs-top > .ant-tabs-nav .ant-tabs-ink-bar{
+  background-color: var(--color-brand-primary-active)!important;
 }
 .overview-project-content {
   width: 424px;
@@ -109,6 +116,10 @@
 .overview-project-Progress {
   border-top: 1px solid #e0dbdbff;
   padding-top: 16px;
+}
+
+.ant-progress .ant-progress-text {
+  color: var(--color-brand-primary)!important;
 }
 .overview-project-span {
   display: flex;

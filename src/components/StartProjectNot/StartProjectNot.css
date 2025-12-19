@@ -42,7 +42,7 @@
   text-align: center;
   font-size: 40px;
   margin: 0 auto;
-  color: var(--color-text-heading);
+  color: var(--color-brand-primary-dark);
   display: flex;
   width: 80%;
 }
@@ -79,7 +79,7 @@
   font-size: 24px;
   font-weight: 600;
   font-family: cursive;
-  color: var(--color-text-heading);
+ color: var(--color-brand-primary-dark);
   margin: 0 0 24px 0;
 }
 
@@ -88,7 +88,7 @@
   font-weight: 600;
   font-family: math;
   font-weight: bold;
-  color: var(--color-text-heading);
+ color: var(--color-brand-primary-dark);
   margin: 0 0 24px 0;
 }
 
