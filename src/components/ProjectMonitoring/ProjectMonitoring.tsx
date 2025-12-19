@@ -85,7 +85,7 @@ export function ProjectMonitoring() {
           projectApi.getProjectTeam(currentProjectId),
           projectApi.getProjectStats(currentProjectId),
         ]);
-        console.log("tasksData:", tasksData);
+        console.log("tasksData:", teamData);
 
         setTeamMembers(teamData);
         setStats(statsData);
@@ -108,7 +108,7 @@ export function ProjectMonitoring() {
     setIsRightHovered(false);
   };
 
-  const handleRightClick = (id: number | null) => {
+  const handleRightNote = (id: number | null) => {
     // console.log("右侧图标被点击", id);
     setAgentId(id);
     setIsWorkPreviewOpen(true); // 右侧点击任务 → 打开 WorkPreview（团队成员/任务详情）
@@ -224,7 +224,7 @@ export function ProjectMonitoring() {
         )}
         onMouseEnter={handleRightMouseEnter}
         onMouseLeave={handleRightMouseLeave}
-        onClick={() => handleRightClick(null)}
+        onClick={() => handleRightNote(null)}
       >
         <div className={cn("project-notebook-detail")}>
           <img
@@ -345,7 +345,7 @@ export function ProjectMonitoring() {
                     ? "project-linear-progress-working"
                     : "project-linear-progress-await"
                 )}
-                onClick={() => handleRightClick(task.id)}
+                onClick={() => handleRightNote(member.id)}
               >
                 {member.status}
                 <RightOutlined />
@@ -354,7 +354,10 @@ export function ProjectMonitoring() {
                 <div style={{ marginTop: "8px", fontSize: "14px" }}>
                   <Space align="center">
                     <span style={{ height: "40px", width: "40px" }}>
-                      <Avatar src={member.agent?.avatar} alt={member.agent?.name} />
+                      <Avatar
+                        src={member.agent?.avatar}
+                        alt={member.agent?.name}
+                      />
                     </span>
                     <Text className={cn("project-linear-task")}>
                       {member.role}
@@ -390,7 +393,9 @@ export function ProjectMonitoring() {
                     percent={(member.progress / member.progressTotal) * 100}
                     style={{ width: "200px" }}
                     size="small"
-                    format={() => `(${member.progress}/${member.progressTotal})`}
+                    format={() =>
+                      `(${member.progress}/${member.progressTotal})`
+                    }
                     strokeColor="var(--color-brand-primary-light)"
                     strokeWidth={5}
                   />

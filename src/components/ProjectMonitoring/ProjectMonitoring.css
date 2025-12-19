@@ -84,6 +84,7 @@
   width: 340px;
   margin: 24px;
   background: var(--color-bg-project);
+  opacity: 0.9;
   color: var(--color-text-secondary);
   border-radius: 10px;
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
