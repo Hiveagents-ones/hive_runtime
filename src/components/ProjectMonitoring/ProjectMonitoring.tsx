@@ -425,7 +425,10 @@ export function ProjectMonitoring() {
           agentId={agentId}
         />
       </Drawer>
-      <Button style={{ marginTop: "40px" }} onClick={onToDelivery}>
+      <Button
+        style={{ marginTop: "40px", position: "relative", zIndex: "10" }}
+        onClick={onToDelivery}
+      >
         前往交付页面
       </Button>
     </div>

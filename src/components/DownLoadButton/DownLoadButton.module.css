@@ -1,4 +1,5 @@
 .downloadBtn {
+  position: relative;
   padding: 4px 8px;
   height: fit-content;
   border-radius: 20px;
@@ -16,6 +17,7 @@
     /* 主阴影 */ 0 2px 4px rgba(146, 193, 225, 0.3),
     /* 次阴影 */ 0 0 8px rgba(20, 201, 201, 0.3);
   font-weight: 8 00;
+  z-index: 10;
 }
 
 /* 覆盖悬停样式 */

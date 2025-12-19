@@ -2,7 +2,6 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Statistic, Tree, Spin } from "antd";
 import {
-  DownloadOutlined,
   DownOutlined,
   UpOutlined,
   FilePdfFilled,
@@ -247,27 +246,13 @@ const Delivery = () => {
         <Loading />
       ) : (
         <div className={styles.deliveryContainer} ref={appRef}>
-          {/* header */}
-          <div className={styles.deliveryHeader}>
-            <div className={styles.headerItem}>
-              <div className={styles.headerItemNumber}>
-                <Statistic
-                  value={stats?.memberCount ?? 0}
-                  valueStyle={{
-                    fontSize: "50px",
-                    fontWeight: "600",
-                    color: "var(--v-text-primary-color)",
-                  }}
-                  formatter={formatter}
-                />
-              </div>
-              <div className={styles.headerItemText}>Member</div>
-            </div>
-            <div className={styles.headerItem}>
-              <div className={styles.headerItemBody}>
+          <div className={styles.deliveryBox}>
+            {/* header */}
+            <div className={styles.deliveryHeader}>
+              <div className={styles.headerItem}>
                 <div className={styles.headerItemNumber}>
                   <Statistic
-                    value={runTimeData.hours}
+                    value={stats?.memberCount ?? 0}
                     valueStyle={{
                       fontSize: "50px",
                       fontWeight: "600",
@@ -276,10 +261,55 @@ const Delivery = () => {
                     formatter={formatter}
                   />
                 </div>
-                <div className={styles.headerItemTime}>h</div>
-                <div className={styles.headerItemNumber}>
+                <div className={styles.headerItemText}>Member</div>
+              </div>
+              <div className={styles.headerItem}>
+                <div className={styles.headerItemBody}>
+                  <div className={styles.headerItemNumber}>
+                    <Statistic
+                      value={runTimeData.hours}
+                      valueStyle={{
+                        fontSize: "50px",
+                        fontWeight: "600",
+                        color: "var(--v-text-primary-color)",
+                      }}
+                      formatter={formatter}
+                    />
+                  </div>
+                  <div className={styles.headerItemTime}>h</div>
+                  <div className={styles.headerItemNumber}>
+                    <Statistic
+                      value={runTimeData.minutes}
+                      valueStyle={{
+                        fontSize: "50px",
+                        fontWeight: "600",
+                        color: "var(--v-text-primary-color)",
+                      }}
+                      formatter={formatter}
+                    />
+                  </div>
+                  <div className={styles.headerItemTime}>mins</div>
+                </div>
+
+                <div className={styles.headerItemText}>Run Time</div>
+              </div>
+              <div className={styles.headerItem}>
+                <Statistic
+                  value={stats?.creditsUsage ?? 0}
+                  valueStyle={{
+                    fontSize: "50px",
+                    fontWeight: "600",
+                    color: "var(--v-text-primary-color)",
+                  }}
+                  formatter={formatter}
+                />
+                <div className={styles.headerItemText}>Credits Usage</div>
+              </div>
+              <div className={styles.headerItem}>
+                <div className={styles.headerItemBody}>
+                  <div className={styles.headerItemUnit}>$</div>
                   <Statistic
-                    value={runTimeData.minutes}
+                    value={stats?.totalCost ?? 0}
                     valueStyle={{
                       fontSize: "50px",
                       fontWeight: "600",
@@ -288,159 +318,130 @@ const Delivery = () => {
                     formatter={formatter}
                   />
                 </div>
-                <div className={styles.headerItemTime}>mins</div>
-              </div>
 
-              <div className={styles.headerItemText}>Run Time</div>
-            </div>
-            <div className={styles.headerItem}>
-              <Statistic
-                value={stats?.creditsUsage ?? 0}
-                valueStyle={{
-                  fontSize: "50px",
-                  fontWeight: "600",
-                  color: "var(--v-text-primary-color)",
-                }}
-                formatter={formatter}
-              />
-              <div className={styles.headerItemText}>Credits Usage</div>
-            </div>
-            <div className={styles.headerItem}>
-              <div className={styles.headerItemBody}>
-                <div className={styles.headerItemUnit}>$</div>
-                <Statistic
-                  value={stats?.totalCost ?? 0}
-                  valueStyle={{
-                    fontSize: "50px",
-                    fontWeight: "600",
-                    color: "var(--v-text-primary-color)",
-                  }}
-                  formatter={formatter}
-                />
+                <div className={styles.headerItemText}>Cost</div>
               </div>
-
-              <div className={styles.headerItemText}>Cost</div>
             </div>
-          </div>
-          <div className={styles.deliveryBody}>
-            <div className={styles.treeBody}>
-              <div className={styles.deliveryBodyHeader}>
-                <div className={styles.bodyHeaderItem}>
-                  <div className={styles.headerItemTitle}>File Tree</div>
-                  <DownLoadButton />
+            <div className={styles.deliveryBody}>
+              <div className={styles.treeBody}>
+                <div className={styles.deliveryBodyHeader}>
+                  <div className={styles.bodyHeaderItem}>
+                    <div className={styles.headerItemTitle}>File Tree</div>
+                    <DownLoadButton />
+                  </div>
+                </div>
+                <div
+                  className={`${styles.deliveryDetail} ${styles.fileTreeBody}`}
+                >
+                  <DirectoryTree
+                    multiple
+                    defaultExpandAll
+                    onSelect={onSelect}
+                    onExpand={onExpand}
+                    treeData={treeData}
+                    className={styles.customTree}
+                  />
                 </div>
               </div>
-              <div
-                className={`${styles.deliveryDetail} ${styles.fileTreeBody}`}
-              >
-                <DirectoryTree
-                  multiple
-                  defaultExpandAll
-                  onSelect={onSelect}
-                  onExpand={onExpand}
-                  treeData={treeData}
-                  className={styles.customTree}
-                />
-              </div>
-            </div>
-            <div className={styles.fileBody}>
-              <div className={styles.deliveryBodyHeader}>
-                <div className={styles.bodyHeaderItem}>
-                  <div className={styles.headerItemTitle}>delivery File</div>
-                  <DownLoadButton />
+              <div className={styles.fileBody}>
+                <div className={styles.deliveryBodyHeader}>
+                  <div className={styles.bodyHeaderItem}>
+                    <div className={styles.headerItemTitle}>delivery File</div>
+                    <DownLoadButton />
+                  </div>
                 </div>
-              </div>
-              <div className={styles.deliveryDetail}>
-                {fileItems.map((item) => {
-                  return (
-                    <div className={styles.fileItem} key={item.id}>
-                      <div className={styles.fileItemHeader}>
-                        <div className={styles.fileTypeName}>{item.name}</div>
-                        <div
-                          className={styles.fileTypeIcon}
-                          onClick={() => toggleExpand(item.id)}
-                        >
-                          {item.expanded ? <UpOutlined /> : <DownOutlined />}
-                        </div>
-                      </div>
-                      {item.expanded && (
-                        <div
-                          className={`${styles.deliveryFileList} ${
-                            item.expanded ? styles.expanded : ""
-                          }`}
-                        >
-                          <div className={styles.deliveryFileListInner}>
-                            {item.files.map((file, index) => (
-                              <div
-                                key={file.id}
-                                className={styles.deliveryFileItem}
-                                style={
-                                  {
-                                    "--item-index": index,
-                                  } as React.CSSProperties
-                                }
-                              >
-                                {item.type === "pdf" && (
-                                  <FilePdfFilled
-                                    className={`${styles.fileIcon} ${styles.pdfIcon}`}
-                                  />
-                                )}
-                                {item.type === "excel" && (
-                                  <FileExcelFilled
-                                    className={`${styles.fileIcon} ${styles.csvIcon}`}
-                                  />
-                                )}
-                                <div className={styles.deliveryFileName}>
-                                  {file.name}
-                                </div>
-                              </div>
-                            ))}
+                <div className={styles.deliveryDetail}>
+                  {fileItems.map((item) => {
+                    return (
+                      <div className={styles.fileItem} key={item.id}>
+                        <div className={styles.fileItemHeader}>
+                          <div className={styles.fileTypeName}>{item.name}</div>
+                          <div
+                            className={styles.fileTypeIcon}
+                            onClick={() => toggleExpand(item.id)}
+                          >
+                            {item.expanded ? <UpOutlined /> : <DownOutlined />}
                           </div>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                        {item.expanded && (
+                          <div
+                            className={`${styles.deliveryFileList} ${
+                              item.expanded ? styles.expanded : ""
+                            }`}
+                          >
+                            <div className={styles.deliveryFileListInner}>
+                              {item.files.map((file, index) => (
+                                <div
+                                  key={file.id}
+                                  className={styles.deliveryFileItem}
+                                  style={
+                                    {
+                                      "--item-index": index,
+                                    } as React.CSSProperties
+                                  }
+                                >
+                                  {item.type === "pdf" && (
+                                    <FilePdfFilled
+                                      className={`${styles.fileIcon} ${styles.pdfIcon}`}
+                                    />
+                                  )}
+                                  {item.type === "excel" && (
+                                    <FileExcelFilled
+                                      className={`${styles.fileIcon} ${styles.csvIcon}`}
+                                    />
+                                  )}
+                                  <div className={styles.deliveryFileName}>
+                                    {file.name}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-            <div className={styles.previewBody}>
-              <div className={styles.deliveryBodyHeader}>
-                <div className={styles.bodyHeaderItem}>
-                  <div className={styles.headerItemTitle}>Preview</div>
+              <div className={styles.previewBody}>
+                <div className={styles.deliveryBodyHeader}>
+                  <div className={styles.bodyHeaderItem}>
+                    <div className={styles.headerItemTitle}>Preview</div>
+                  </div>
                 </div>
               </div>
             </div>
+            <Dock
+              className="app-dock"
+              draggable
+              dragConstraints={appRef}
+              collapsible
+              defaultCollapsed
+              collapsedIcon={<Avatar fallback="M" />}
+              expandIcon={<ChevronRight size={18} />}
+              collapseIcon={<ChevronLeft size={18} />}
+              initialPosition={{ x: 20, y: 20 }}
+              iconSize={40}
+              iconMagnification={52}
+              iconDistance={100}
+            >
+              <DockIcon>
+                <Avatar fallback="M" className="dock-avatar" />
+              </DockIcon>
+              <DockIcon>
+                <SettingOutlined style={{ color: "#4f4d4d" }} />
+              </DockIcon>
+              <DockIcon>
+                <ClockCircleOutlined
+                  style={{ color: "#4f4d4d" }}
+                  onClick={() => handleOverview()}
+                />
+              </DockIcon>
+              <DockIcon>
+                <AnimatedThemeToggler />
+              </DockIcon>
+            </Dock>
           </div>
-          <Dock
-            className="app-dock"
-            draggable
-            dragConstraints={appRef}
-            collapsible
-            defaultCollapsed
-            collapsedIcon={<Avatar fallback="M" />}
-            expandIcon={<ChevronRight size={18} />}
-            collapseIcon={<ChevronLeft size={18} />}
-            initialPosition={{ x: 20, y: 20 }}
-            iconSize={40}
-            iconMagnification={52}
-            iconDistance={100}
-          >
-            <DockIcon>
-              <Avatar fallback="M" className="dock-avatar" />
-            </DockIcon>
-            <DockIcon>
-              <SettingOutlined style={{ color: "#4f4d4d" }} />
-            </DockIcon>
-            <DockIcon>
-              <ClockCircleOutlined
-                style={{ color: "#4f4d4d" }}
-                onClick={() => handleOverview()}
-              />
-            </DockIcon>
-            <DockIcon>
-              <AnimatedThemeToggler />
-            </DockIcon>
-          </Dock>
         </div>
       )}
     </>

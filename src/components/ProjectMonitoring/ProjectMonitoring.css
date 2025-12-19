@@ -79,6 +79,8 @@
   color: var(--color-text-secondary);
 }
 .project-linear-Col {
+  position: relative;
+  z-index: 10;
   width: 340px;
   margin: 24px;
   background: var(--color-bg-project);

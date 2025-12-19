@@ -10,6 +10,7 @@ import {
   FilePreviewDialog,
   Dock,
   DockIcon,
+  InteractiveGridPattern,
 } from "./components";
 import {
   HomePage,
@@ -44,8 +45,7 @@ function AppContent() {
   const [api, contextHolder] = notification.useNotification();
 
   // Hide header on team building page (has its own navigation)
-  const hideHeader =
-    location.pathname === "/overviewHistory" 
+  const hideHeader = location.pathname === "/overviewHistory";
   const hideHeaderPage = location.pathname;
 
   // Hide header actions on monitoring page
@@ -87,6 +87,12 @@ function AppContent() {
   return (
     <div ref={appRef} className="app">
       {contextHolder}
+      <InteractiveGridPattern
+        width={40}
+        height={40}
+        squares={[50, 30]}
+        className="app__grid "
+      />
       {hideHeader && (
         <div
           className={`header-wrapper ${
