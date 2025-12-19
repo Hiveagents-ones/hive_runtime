@@ -129,6 +129,7 @@ export function StartProject({
     fetchTeamData();
   }, []);
   const [selectRowKey, setSelectRowKey] = useState<React.Key>("");
+  const [handleRowMouseLeave, setHandleRowMouseLeave] = useState(false);
   const messagesRef = useRef<HTMLDivElement>(null);
   const requirementsRef = useRef<HTMLDivElement>(null);
   const title = <div className="title-div">3号智能体能做些什么？</div>;
@@ -152,6 +153,12 @@ export function StartProject({
       </div>
     );
   };
+
+  // 鼠标移入到二级表格显示右边的对勾按钮
+  const handSeleKey = (key: any) => {
+    setSelectRowKey(key);
+    setHandleRowMouseLeave(true);
+  };
   const menuFun = () => {
     navigate("/homePage", {
       state: { messages, requirements },
@@ -161,7 +168,6 @@ export function StartProject({
     // setPprentData(record)
     onExpand(record, e);
   };
-
   const onReplaceRow = (recordKey: any, record: any) => {
     console.log(record);
     console.log(parentData);
@@ -309,14 +315,15 @@ export function StartProject({
         onExpandedRowsChange={() => setExpandedRowKeys}
         onRow={(record) => {
           return {
-            onMouseEnter: () => setSelectRowKey(record.key),
+            onMouseEnter: () => handSeleKey(record.key),
+            onMouseLeave: () => setHandleRowMouseLeave(false),
             // 鼠标移入行
           };
         }}
         expandable={{
           expandedRowRender,
           expandIcon: ({ record }) =>
-            selectRowKey === record.key ? (
+            handleRowMouseLeave && selectRowKey === record.key ? (
               <Button
                 style={{ border: "none", backgroundColor: "transparent" }}
                 onClick={() => onReplaceRow(record.key, record)}
