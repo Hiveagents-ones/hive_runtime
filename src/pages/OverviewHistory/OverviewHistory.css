@@ -1,7 +1,9 @@
 .overview {
+  position: relative;
   padding: 20px 30px;
   width: 1408px;
   margin: 40px auto;
+  z-index: 10;
 }
 .overview-h3 {
   font-size: 40px;
@@ -58,7 +60,7 @@
   padding: 0 20px;
   width: 240px;
   font-size: 30px;
- line-height: 80px;
+  line-height: 80px;
   border-left: 1px solid #bbb8b8ff;
   margin: 0 auto;
 }
