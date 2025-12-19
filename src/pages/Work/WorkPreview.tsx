@@ -228,6 +228,7 @@ function convertToTabData(members: TeamMember[]): TabItemProps[] {
 const WorkPreview: React.FC<WorkPreviewProps> = ({
   onClosePage,
   projectId,
+  agentId,
 }) => {
   const appRef = useRef<HTMLDivElement>(null);
   const [activeKey, setActiveKey] = useState("1");
@@ -250,10 +251,16 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
         setLoading(true);
         const teamMembers = await projectApi.getProjectTeam(projectId);
         const convertedData = convertToTabData(teamMembers);
-        setTabData(convertedData);
-        if (convertedData.length > 0) {
+        // console.log("convertedData:", convertedData);
+        if (agentId && agentId < 7) {
+          setActiveKey(agentId.toString());
+        } else {
           setActiveKey(convertedData[0].id.toString());
         }
+        setTabData(convertedData);
+        // if (convertedData.length > 0) {
+        //   setActiveKey(convertedData[0].id.toString());
+        // }
       } catch (err) {
         console.error("Failed to fetch team members:", err);
       } finally {
@@ -261,7 +268,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
       }
     }
     fetchData();
-  }, [projectId]);
+  }, [agentId]);
 
   const handleChange = (key: string) => {
     setActiveKey(key);

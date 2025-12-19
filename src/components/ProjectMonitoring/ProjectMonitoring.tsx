@@ -52,7 +52,7 @@ export function ProjectMonitoring() {
   const [isRightHovered, setIsRightHovered] = useState<boolean>(false);
   const [isWorkOpen, setIsWorkOpen] = useState<boolean>(false);
   const [isWorkPreviewOpen, setIsWorkPreviewOpen] = useState<boolean>(false);
-
+  const [agentId, setAgentId] = useState<number | null>(null);
   // API 数据状态
   const [tasks, setTasks] = useState<Task[]>([]);
   const [stats, setStats] = useState<ProjectStats | null>(null);
@@ -85,6 +85,7 @@ export function ProjectMonitoring() {
           projectApi.getProjectTasks(currentProjectId),
           projectApi.getProjectStats(currentProjectId),
         ]);
+        console.log("tasksData:", tasksData);
 
         setTasks(tasksData);
         setStats(statsData);
@@ -107,8 +108,9 @@ export function ProjectMonitoring() {
     setIsRightHovered(false);
   };
 
-  const handleRightClick = () => {
-    console.log("右侧图标被点击");
+  const handleRightClick = (id: number | null) => {
+    console.log("右侧图标被点击", id);
+    setAgentId(id);
     setIsWorkPreviewOpen(true); // 右侧点击任务 → 打开 WorkPreview（团队成员/任务详情）
   };
 
@@ -222,7 +224,7 @@ export function ProjectMonitoring() {
         )}
         onMouseEnter={handleRightMouseEnter}
         onMouseLeave={handleRightMouseLeave}
-        onClick={handleRightClick}
+        onClick={() => handleRightClick(null)}
       >
         <div className={cn("project-notebook-detail")}>
           <img
@@ -337,7 +339,7 @@ export function ProjectMonitoring() {
                     ? "project-linear-progress-working"
                     : "project-linear-progress-await"
                 )}
-                onClick={handleRightClick}
+                onClick={() => handleRightClick(task.id)}
               >
                 {task.status}
                 <RightOutlined />
@@ -414,6 +416,7 @@ export function ProjectMonitoring() {
         <WorkPreview
           onClosePage={handleCloseWorkPreview}
           projectId={project?.id}
+          agentId={agentId}
         />
       </Drawer>
       <Button style={{ marginTop: "40px" }} onClick={onToDelivery}>
