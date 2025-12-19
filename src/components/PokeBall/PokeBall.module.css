@@ -160,3 +160,8 @@
   font-size: 24px;
   z-index: 10;
 }
+
+.pokeBall {
+  /* 添加淡入淡出过渡 */
+  transition: opacity 0.3s ease, left 0.15s ease, top 0.15s ease;
+}
