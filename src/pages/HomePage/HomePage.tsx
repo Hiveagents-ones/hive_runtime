@@ -33,22 +33,26 @@ const CONVERSATION_CONFIG = {
   upload_doc: {
     id: 1,
     label: "上传文档",
-    firstMessage: "你好，我们公司要组建一次团建，详细资料已上传。请你定制蛋糕名牌，联系旅行社，出具完整规划方案以及真实报价。",
+    firstMessage:
+      "你好，我们公司要组建一次团建，详细资料已上传。请你定制蛋糕名牌，联系旅行社，出具完整规划方案以及真实报价。",
   },
   memory: {
     id: 2,
     label: "读取记忆",
-    firstMessage: "你好，请参照去年的团建方案帮我出具今年的团建方案。时间改为10月底，地点改为阳澄湖，去吃螃蟹。经费扩增至2.5w。其余需求保持不变。",
+    firstMessage:
+      "你好，请参照去年的团建方案帮我出具今年的团建方案。时间改为10月底，地点改为阳澄湖，去吃螃蟹。经费扩增至2.5w。其余需求保持不变。",
   },
   community: {
     id: 3,
     label: "社区论坛",
-    firstMessage: "你好，请你从社区中查找有关团建方案的信息。我们公司要组建一次团建，去崇明岛。",
+    firstMessage:
+      "你好，请你从社区中查找有关团建方案的信息。我们公司要组建一次团建，去崇明岛。",
   },
   no_data: {
     id: 4,
     label: "无数据来源",
-    firstMessage: "你好，我是我们公司的行政部门，临近年底，我们需要组建一场年会作为团建。大概有50人参与团建，预算在1.5-w2w左右。基本节目包括前往崇明岛露营烧烤+k歌+户外台球。上海市区出发。晚宴需要定制名牌，定制公司蛋糕。需要你定制蛋糕名牌，联系旅行社，出具完整规划方案以及真实报价。",
+    firstMessage:
+      "你好，我是我们公司的行政部门，临近年底，我们需要组建一场年会作为团建。大概有50人参与团建，预算在1.5-w2w左右。基本节目包括前往崇明岛露营烧烤+k歌+户外台球。上海市区出发。晚宴需要定制名牌，定制公司蛋糕。需要你定制蛋糕名牌，联系旅行社，出具完整规划方案以及真实报价。",
   },
 } as const;
 
@@ -57,27 +61,27 @@ type ConversationType = keyof typeof CONVERSATION_CONFIG;
 // 上传文档模式的假文件列表
 const MOCK_FILES: UploadFile[] = [
   {
-    uid: 'mock-1',
-    name: '公司组织架构.pdf',
-    status: 'done',
+    uid: "mock-1",
+    name: "公司组织架构.pdf",
+    status: "done",
     size: 2.5 * 1024 * 1024, // 2.5MB
   },
   {
-    uid: 'mock-2',
-    name: '2024年团建活动预算书.pdf',
-    status: 'done',
+    uid: "mock-2",
+    name: "2024年团建活动预算书.pdf",
+    status: "done",
     size: 1.8 * 1024 * 1024, // 1.8MB
   },
   {
-    uid: 'mock-3',
-    name: '员工名单.csv',
-    status: 'done',
+    uid: "mock-3",
+    name: "员工名单.csv",
+    status: "done",
     size: 0.5 * 1024 * 1024, // 0.5MB
   },
   {
-    uid: 'mock-4',
-    name: '往期团建方案汇总.zip',
-    status: 'done',
+    uid: "mock-4",
+    name: "往期团建方案汇总.zip",
+    status: "done",
     size: 15 * 1024 * 1024, // 15MB
   },
 ];
@@ -94,18 +98,18 @@ const getLastYearSameDay = (): string => {
   const today = new Date();
   const lastYear = new Date(today);
   lastYear.setFullYear(today.getFullYear() - 1);
-  return lastYear.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
+  return lastYear.toLocaleDateString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
   });
 };
 
 // 读取记忆模式的假记忆列表
 const MOCK_MEMORIES: MemoryItem[] = [
   {
-    id: 'memory-1',
-    title: 'Memory',
+    id: "memory-1",
+    title: "Memory",
     date: getLastYearSameDay(),
   },
 ];
@@ -132,7 +136,8 @@ export function HomePage({ className }: HomePageProps) {
   const [previewImage, setPreviewImage] = useState("");
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   // 当前选中的对话类型（点击按钮后设置）
-  const [selectedConversationType, setSelectedConversationType] = useState<ConversationType | null>(null);
+  const [selectedConversationType, setSelectedConversationType] =
+    useState<ConversationType | null>(null);
   // 控制输入框内容淡入淡出动画
   const [isContentFading, setIsContentFading] = useState(false);
   // 是否显示 Agent Group（用于动画控制）
@@ -151,7 +156,19 @@ export function HomePage({ className }: HomePageProps) {
             src="http://192.168.110.228:8000/static/avatars/Frame_1.png"
             // className="avatar__image"
           />{" "}
-          <span>@作者id</span>
+          <span 
+            style={{
+              height: "45px",
+              width: "90px",
+              lineHeight: "45px",
+              backgroundColor: "var(--color-brand-primary-lightest)",
+              textAlign: "center",
+              borderRadius: "10px",
+              color: "var(--color-brand-primary-dark)",
+            }}
+          >
+            @作者id
+          </span>
         </div>
         <p className="agent-content-one">该智能体团队能完成哪些任务？</p>
         <p className="title-home">
@@ -227,49 +244,52 @@ export function HomePage({ className }: HomePageProps) {
   }, [setHeaderHidden]);
 
   // 按钮点击处理：填充输入框并记录对话类型（带动画）
-  const handleButtonClick = useCallback((type: ConversationType) => {
-    const config = CONVERSATION_CONFIG[type];
-    const willShowGroup = type === "community";
-    const currentShowGroup = showAgentGroup;
-    // 根据模式决定是否显示假文件
-    const newFileList = type === "upload_doc" ? MOCK_FILES : [];
-    // 根据模式决定是否显示记忆列表
-    const newMemoryList = type === "memory" ? MOCK_MEMORIES : [];
+  const handleButtonClick = useCallback(
+    (type: ConversationType) => {
+      const config = CONVERSATION_CONFIG[type];
+      const willShowGroup = type === "community";
+      const currentShowGroup = showAgentGroup;
+      // 根据模式决定是否显示假文件
+      const newFileList = type === "upload_doc" ? MOCK_FILES : [];
+      // 根据模式决定是否显示记忆列表
+      const newMemoryList = type === "memory" ? MOCK_MEMORIES : [];
 
-    // 如果 group 显示状态会变化，执行动画
-    if (willShowGroup !== currentShowGroup) {
-      // 1. 先淡出内容和 group（如果有）
-      setIsContentFading(true);
-      if (currentShowGroup) {
-        setIsGroupFading(true);
-      }
+      // 如果 group 显示状态会变化，执行动画
+      if (willShowGroup !== currentShowGroup) {
+        // 1. 先淡出内容和 group（如果有）
+        setIsContentFading(true);
+        if (currentShowGroup) {
+          setIsGroupFading(true);
+        }
 
-      // 2. 等淡出完成后，更新状态（触发宽度变化）
-      setTimeout(() => {
+        // 2. 等淡出完成后，更新状态（触发宽度变化）
+        setTimeout(() => {
+          setInputValue(config.firstMessage);
+          setSelectedConversationType(type);
+          setShowAgentGroup(willShowGroup);
+          setIsGroupFading(false);
+          // 更新文件列表：上传文档模式显示假文件，其他模式清除
+          setFileList(newFileList);
+          // 更新记忆列表：读取记忆模式显示记忆卡片，其他模式清除
+          setMemoryList(newMemoryList);
+
+          // 3. 等宽度变化完成后，淡入内容
+          setTimeout(() => {
+            setIsContentFading(false);
+          }, 400); // 等待宽度变化动画
+        }, 200); // 等待淡出动画
+      } else {
+        // group 状态不变，直接更新
         setInputValue(config.firstMessage);
         setSelectedConversationType(type);
-        setShowAgentGroup(willShowGroup);
-        setIsGroupFading(false);
         // 更新文件列表：上传文档模式显示假文件，其他模式清除
         setFileList(newFileList);
         // 更新记忆列表：读取记忆模式显示记忆卡片，其他模式清除
         setMemoryList(newMemoryList);
-
-        // 3. 等宽度变化完成后，淡入内容
-        setTimeout(() => {
-          setIsContentFading(false);
-        }, 400); // 等待宽度变化动画
-      }, 200); // 等待淡出动画
-    } else {
-      // group 状态不变，直接更新
-      setInputValue(config.firstMessage);
-      setSelectedConversationType(type);
-      // 更新文件列表：上传文档模式显示假文件，其他模式清除
-      setFileList(newFileList);
-      // 更新记忆列表：读取记忆模式显示记忆卡片，其他模式清除
-      setMemoryList(newMemoryList);
-    }
-  }, [showAgentGroup]);
+      }
+    },
+    [showAgentGroup]
+  );
 
   const handleSendMessage = useCallback(async () => {
     if (!inputValue.trim()) return;
@@ -480,14 +500,24 @@ export function HomePage({ className }: HomePageProps) {
         )}
         <div className="input-flex-container">
           <MagicCard
-            className={`input-card ${!showAgentGroup ? "input-card--expanded" : ""} ${fileList.length > 0 || memoryList.length > 0 ? "input-card--has-files" : ""}`}
+            className={`input-card ${
+              !showAgentGroup ? "input-card--expanded" : ""
+            } ${
+              fileList.length > 0 || memoryList.length > 0
+                ? "input-card--has-files"
+                : ""
+            }`}
             gradientSize={300}
             gradientColor="#37D4CF"
             gradientOpacity={0.15}
             gradientFrom="#14C9C9"
             gradientTo="#5EDFD6"
           >
-            <div className={`input-card__content ${isContentFading ? "input-card__content--fading" : ""}`}>
+            <div
+              className={`input-card__content ${
+                isContentFading ? "input-card__content--fading" : ""
+              }`}
+            >
               {fileList.length > 0 && (
                 <>
                   <div className="file-list-container">
@@ -577,7 +607,9 @@ export function HomePage({ className }: HomePageProps) {
           {/* Agent Group 卡片 - 仅在选择"社区论坛"时显示 */}
           {showAgentGroup && (
             <MagicCard
-              className={`agent-input-card ${isGroupFading ? "agent-input-card--fading" : ""}`}
+              className={`agent-input-card ${
+                isGroupFading ? "agent-input-card--fading" : ""
+              }`}
               gradientColor="#37D4CF"
               gradientOpacity={0.15}
               gradientFrom="#14C9C9"
