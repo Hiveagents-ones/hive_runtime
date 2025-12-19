@@ -142,6 +142,124 @@
   background: rgba(13, 61, 66, 0.8);
 }
 
+/* ========================================
+ * Markdown Styles in Messages
+ * ======================================== */
+.requirements-layout__message p {
+  margin: 0 0 0.75em 0;
+}
+
+.requirements-layout__message p:last-child {
+  margin-bottom: 0;
+}
+
+.requirements-layout__message h1,
+.requirements-layout__message h2,
+.requirements-layout__message h3,
+.requirements-layout__message h4,
+.requirements-layout__message h5,
+.requirements-layout__message h6 {
+  margin: 0 0 0.5em 0;
+  font-weight: 600;
+  color: var(--color-text-heading);
+}
+
+.requirements-layout__message h1 { font-size: 1.4em; }
+.requirements-layout__message h2 { font-size: 1.25em; }
+.requirements-layout__message h3 { font-size: 1.1em; }
+
+.requirements-layout__message ul,
+.requirements-layout__message ol {
+  margin: 0.5em 0;
+  padding-left: 1.5em;
+}
+
+.requirements-layout__message li {
+  margin: 0.25em 0;
+}
+
+.requirements-layout__message code {
+  background: var(--color-bg-hover);
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  font-size: 0.9em;
+  font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
+}
+
+.theme-dark .requirements-layout__message code {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.requirements-layout__message pre {
+  background: var(--color-bg-hover);
+  padding: 12px 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 0.75em 0;
+}
+
+.theme-dark .requirements-layout__message pre {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.requirements-layout__message pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.requirements-layout__message blockquote {
+  margin: 0.75em 0;
+  padding-left: 1em;
+  border-left: 3px solid var(--color-brand-primary);
+  color: var(--color-text-secondary);
+}
+
+.requirements-layout__message a {
+  color: var(--color-brand-primary);
+  text-decoration: none;
+}
+
+.requirements-layout__message a:hover {
+  text-decoration: underline;
+}
+
+.requirements-layout__message strong {
+  font-weight: 600;
+  color: var(--color-text-heading);
+}
+
+.requirements-layout__message em {
+  font-style: italic;
+}
+
+.requirements-layout__message hr {
+  border: none;
+  border-top: 1px solid var(--color-border-divider);
+  margin: 1em 0;
+}
+
+.requirements-layout__message table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75em 0;
+}
+
+.requirements-layout__message th,
+.requirements-layout__message td {
+  border: 1px solid var(--color-border-default);
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.requirements-layout__message th {
+  background: var(--color-bg-hover);
+  font-weight: 600;
+}
+
+.theme-dark .requirements-layout__message th {
+  background: rgba(0, 0, 0, 0.2);
+}
+
 
 /* ========================================
  * Divider

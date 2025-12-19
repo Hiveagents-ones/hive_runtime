@@ -132,6 +132,7 @@ export function HomePage({ className }: HomePageProps) {
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [_loading, setLoading] = useState(false);
   const mainContentRef = useRef<HTMLElement>(null);
+  const inputContainerRef = useRef<HTMLDivElement>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState("");
   const [fileList, setFileList] = useState<UploadFile[]>([]);
@@ -243,6 +244,27 @@ export function HomePage({ className }: HomePageProps) {
     return () => setHeaderHidden(false);
   }, [setHeaderHidden]);
 
+  // 监听输入框容器高度变化，动态更新 CSS 变量
+  useEffect(() => {
+    const inputContainer = inputContainerRef.current;
+    const mainContent = mainContentRef.current;
+    if (!inputContainer || !mainContent) return;
+
+    const updateHeight = () => {
+      const height = inputContainer.offsetHeight + 24; // 加上底部间距
+      mainContent.style.setProperty('--input-container-height', `${height}px`);
+    };
+
+    // 初始化
+    updateHeight();
+
+    // 监听高度变化
+    const resizeObserver = new ResizeObserver(updateHeight);
+    resizeObserver.observe(inputContainer);
+
+    return () => resizeObserver.disconnect();
+  }, []);
+
   // 按钮点击处理：填充输入框并记录对话类型（带动画）
   const handleButtonClick = useCallback(
     (type: ConversationType) => {
@@ -310,6 +332,10 @@ export function HomePage({ className }: HomePageProps) {
     };
     setMessages((prev) => [...prev, userMessage]);
     setInputValue("");
+    // 重置文件和记忆列表
+    setFileList([]);
+    setMemoryList([]);
+    setSelectedConversationType(null);
 
     // 从 API 加载真实数据
     setLoading(true);
@@ -457,7 +483,7 @@ export function HomePage({ className }: HomePageProps) {
       )}
 
       {/* Input Area */}
-      <div className="input-container">
+      <div ref={inputContainerRef} className="input-container">
         {!showRequirements && (
           <div style={{ margin: "15px 60px" }}>
             <Button

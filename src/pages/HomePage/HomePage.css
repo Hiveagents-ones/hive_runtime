@@ -4,21 +4,25 @@
   max-width: 1920px;
   margin: 0 auto;
   padding: 24px;
+  padding-top: 93px; /* 68px header + 1px divider + 24px padding */
+  padding-bottom: var(--input-container-height, 245px); /* 动态避让输入框 */
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: calc(100vh - 69px); /* 68px header + 1px divider */
+  height: 100vh;
   overflow: hidden;
+  transition: padding-top 0.3s ease; /* 与 header 渐隐动画同步 */
 }
 
 .home-page--full-height {
-  height: 100vh;
+  padding-top: 24px; /* header 隐藏后恢复正常 padding */
 }
 
 .home-page:has(.requirements-container) {
   justify-content: flex-start;
   height: 100vh;
+  overflow-y: auto;
 }
 
 .home-page__grid {
@@ -123,11 +127,13 @@
 
 /* Input Container */
 .input-container {
-  position: relative;
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 10;
   width: min(1358px, calc(100% - 48px));
   flex-shrink: 0;
-  margin-bottom: 24px;
   pointer-events: none;
 }
 

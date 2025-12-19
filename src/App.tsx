@@ -50,8 +50,8 @@ function AppContent() {
   const appRef = useRef<HTMLDivElement>(null);
   const [api, contextHolder] = notification.useNotification();
   const navigate = useNavigate();
-  // Hide header on team building page (has its own navigation)
-  const hideHeader = location.pathname === "/overviewHistory";
+  // Show header on home page and overview history page
+  const showHeader = location.pathname === "/homePage" || location.pathname === "/overviewHistory";
   const hideHeaderPage = location.pathname;
   const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
@@ -120,7 +120,7 @@ function AppContent() {
         squares={[50, 30]}
         className="app__grid "
       />
-      {hideHeader && (
+      {showHeader && (
         <div
           className={`header-wrapper ${
             shouldFadeHeader ? "header-wrapper--hidden" : ""
@@ -172,7 +172,7 @@ function AppContent() {
       )}
 
       {/* Dock - Header隐藏后显示，配置与MonitoringPage一致 */}
-      {showDock && hideHeader && (
+      {showDock && showHeader && (
         <Dock
           className="app-dock"
           draggable
