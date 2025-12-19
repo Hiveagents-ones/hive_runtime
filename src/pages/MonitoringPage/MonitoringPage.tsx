@@ -7,11 +7,15 @@ import {
   ProgressBar,
   Dock,
   DockIcon,
-  DockIconButton
+  DockIconButton,
 } from "../../components";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
-import { ClockCircleOutlined, SettingOutlined } from "@ant-design/icons";
+import {
+  ClockCircleOutlined,
+  SettingOutlined,
+  HomeOutlined,
+} from "@ant-design/icons";
 import "./MonitoringPage.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
@@ -85,6 +89,11 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     });
   }, [navigate, messages, requirements]);
 
+  const handHome = useCallback(() => {
+    navigate("/homePage", {
+      state: { messages, requirements },
+    });
+  }, [navigate, messages, requirements]);
   const getAllProject = async () => {
     try {
       setIsLoading(true);
@@ -137,6 +146,15 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
           <DockIcon>
             <Avatar fallback="M" className="dock-avatar" />
           </DockIcon>
+          <DockIcon>
+            <DockIconButton aria-label="Settings">
+              <HomeOutlined
+                style={{ color: "#4f4d4d", fontSize: "20px" }}
+                onClick={() => handHome()}
+              />
+            </DockIconButton>
+          </DockIcon>
+
           <DockIcon>
             <DockIconButton aria-label="Settings">
               <SettingOutlined />
