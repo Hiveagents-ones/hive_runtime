@@ -37,6 +37,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     x: number;
     y: number;
   }>({ x: 0, y: 0 });
+  // 控制精灵球显示状态
+  const [pokeVisible, setPokeVisible] = useState(true);
+
   const { setProject, project: globalProject } = useAppContext();
 
   // Loading state: true = showing progress bar, false = showing monitoring
@@ -54,17 +57,29 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   // Poke Chat 处理函数
   const handleTogglePokeChat = useCallback(
     (position: { x: number; y: number }) => {
-      if (!pokeChatVisible) {
+      const newVisible = !pokeChatVisible;
+      setPokeChatVisible(newVisible);
+
+      // 控制精灵球显示/隐藏
+      setPokeVisible(!newVisible);
+
+      if (!newVisible) {
         setPokeChatKey((prev) => prev + 1);
       }
-      setPokeChatVisible(!pokeChatVisible);
       setPokePosition(position);
     },
     [pokeChatVisible]
   );
 
-  const handlePokeChatClose = useCallback(() => {
+  // 修改PokeChat组件的onClose处理
+  const handlePokeChatCompleteClose = useCallback(() => {
     setPokeChatVisible(false);
+    setPokeVisible(true);
+  }, []);
+
+  const handlePokeClose = useCallback(() => {
+    setPokeChatVisible(false);
+    setPokeVisible(true);
   }, []);
 
   const handleMessageSend = useCallback((content: string) => {
@@ -129,7 +144,10 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             </DockIconButton>
           </DockIcon>
           <DockIcon>
-            <DockIconButton aria-label="History" onClick={() => handleOverview()}>
+            <DockIconButton
+              aria-label="History"
+              onClick={() => handleOverview()}
+            >
               <ClockCircleOutlined />
             </DockIconButton>
           </DockIcon>
@@ -154,10 +172,22 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       )}
 
       {/* 全局 Poke 精灵球 */}
-      <Poke onClick={handleTogglePokeChat} />
+      <Poke onClick={handleTogglePokeChat} visible={pokeVisible} />
 
       {/* 全局 PokeChat 对话框 */}
-      {pokeChatVisible && (
+      <PokeChat
+        key={pokeChatKey}
+        visible={true}
+        showChat={pokeChatVisible}
+        showRecord={false}
+        onClose={handlePokeChatCompleteClose}
+        onCloseChat={handlePokeClose}
+        onMessageSend={handleMessageSend}
+        onConfirmClick={handleConfirmClick}
+        pokePosition={pokePosition}
+        draggable={true} // 启用拖动
+      />
+      {/* {pokeChatVisible && (
         <PokeChat
           key={pokeChatKey}
           visible={true}
@@ -168,7 +198,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
           onConfirmClick={handleConfirmClick}
           pokePosition={pokePosition}
         />
-      )}
+      )} */}
     </main>
   );
 }

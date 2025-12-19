@@ -1,4 +1,3 @@
-// Poke.tsx - 使用拖动距离判断的版本
 import React, { useState, useRef, useEffect } from "react";
 import { MessageFilled } from "@ant-design/icons";
 import styles from "./PokeBall.module.css";
@@ -8,7 +7,12 @@ const Poke: React.FC<PokeProps> = ({
   onClick,
   className = "",
   initialPosition,
+  visible = true, // 新增可见性控制
 }) => {
+  // 如果不显示，返回null
+  if (!visible) {
+    return null;
+  }
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const ballRef = useRef<HTMLDivElement>(null);
