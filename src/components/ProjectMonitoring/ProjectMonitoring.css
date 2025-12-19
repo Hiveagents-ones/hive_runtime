@@ -102,7 +102,7 @@
 }
 .project-linear-progress-complete {
   background: linear-gradient(to right, #bbe1b1, #cbdb9d, #d6db98);
-  animation: hueRotate 2s linear infinite;
+  /* animation: hueRotate 5s linear infinite; */
 }
 @keyframes hueRotate{
   0% {filter: hue-rotate(0deg);}
@@ -110,17 +110,17 @@
 }
 .project-linear-progress-error {
   background: linear-gradient(to right, #eb6b7c, #ef866e, #ffc1b6);
-   animation: hueRotate 2s linear infinite;
+   /* animation: hueRotate 5s linear infinite; */
 }
 
 .project-linear-progress-working {
   background: linear-gradient(to right, #9fb6d9, #7fbcd4, #c2ecff);
-   animation: hueRotate 2s linear infinite;
+   /* animation: hueRotate 5s linear infinite; */
 }
 
 .project-linear-progress-await {
   background: linear-gradient(to right, #f5e6c8, #d4a373, #e7b8b2);
-   animation: hueRotate 2s linear infinite;
+   /* animation: hueRotate 5s linear infinite; */
 }
 .avatar-img {
   width: 40px;

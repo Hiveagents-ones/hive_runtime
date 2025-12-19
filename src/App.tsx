@@ -1,5 +1,11 @@
-import { useState, useEffect, useRef,useCallback } from "react";
-import { BrowserRouter, Routes, Route, useLocation,useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef, useCallback } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { FileSearch, ChevronRight, ChevronLeft } from "lucide-react";
 import { Badge, Avatar as AvataAnt, notification, Input } from "antd";
 import type { GetProps } from "antd";
@@ -22,8 +28,8 @@ import {
 } from "./pages";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import "./App.css";
-import { BellOutlined, SearchOutlined,HomeOutlined } from "@ant-design/icons";
-import type { Message, Requirement,PreviewFile } from "./components";
+import { BellOutlined, SearchOutlined, HomeOutlined } from "@ant-design/icons";
+import type { Message, Requirement, PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
 const { Search } = Input;
 type SearchProps = GetProps<typeof Input.Search>;
@@ -47,7 +53,7 @@ function AppContent() {
   // Hide header on team building page (has its own navigation)
   const hideHeader = location.pathname === "/overviewHistory";
   const hideHeaderPage = location.pathname;
- const { messages = [], requirements = [] } = (location.state || {}) as {
+  const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
   };
@@ -88,7 +94,9 @@ function AppContent() {
       icon: (
         <div style={{ marginTop: "30px" }}>
           <Badge dot={true}>
-            <BellOutlined style={{ fontSize: "22px",color:"var( --color-text-heading)" }} />
+            <BellOutlined
+              style={{ fontSize: "22px", color: "var( --color-text-heading)" }}
+            />
           </Badge>
         </div>
       ),
@@ -101,7 +109,7 @@ function AppContent() {
       },
     });
   };
-  
+
   //全局搜索
   return (
     <div ref={appRef} className="app">
@@ -142,10 +150,10 @@ function AppContent() {
                 </button> */}
                 <AnimatedThemeToggler />
                 <HomeOutlined
-              style={{ color: "#4f4d4d",fontSize:"25px" }}
-              onClick={() => handHome()}
-            />
-            
+                  style={{ color: "#4f4d4d", fontSize: "25px" }}
+                  onClick={() => handHome()}
+                />
+
                 <Badge dot={true}>
                   <AvataAnt
                     size={43}
