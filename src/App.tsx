@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { useState, useEffect, useRef,useCallback } from "react";
+import { BrowserRouter, Routes, Route, useLocation,useNavigate } from "react-router-dom";
 import { FileSearch, ChevronRight, ChevronLeft } from "lucide-react";
 import { Badge, Avatar as AvataAnt, notification, Input } from "antd";
 import type { GetProps } from "antd";
@@ -21,9 +21,9 @@ import {
   StartUsingPage,
 } from "./pages";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
-import type { PreviewFile } from "./components";
 import "./App.css";
-import { BellOutlined, SearchOutlined } from "@ant-design/icons";
+import { BellOutlined, SearchOutlined,HomeOutlined } from "@ant-design/icons";
+import type { Message, Requirement,PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
 const { Search } = Input;
 type SearchProps = GetProps<typeof Input.Search>;
@@ -43,16 +43,23 @@ function AppContent() {
   const [showDock, setShowDock] = useState(false);
   const appRef = useRef<HTMLDivElement>(null);
   const [api, contextHolder] = notification.useNotification();
-
+  const navigate = useNavigate();
   // Hide header on team building page (has its own navigation)
   const hideHeader = location.pathname === "/overviewHistory";
   const hideHeaderPage = location.pathname;
-
+ const { messages = [], requirements = [] } = (location.state || {}) as {
+    messages?: Message[];
+    requirements?: Requirement[];
+  };
   // Hide header actions on monitoring page
   const isMonitoringPage = location.pathname === "/monitoring";
   // Header should fade out when headerHidden is true (from context)
   const shouldFadeHeader = headerHidden;
-
+  const handHome = useCallback(() => {
+    navigate("/homePage", {
+      state: { messages, requirements },
+    });
+  }, [navigate, messages, requirements]);
   // Dock显示逻辑：等header渐隐完成后再显示
   useEffect(() => {
     if (headerHidden) {
@@ -94,6 +101,7 @@ function AppContent() {
       },
     });
   };
+  
   //全局搜索
   return (
     <div ref={appRef} className="app">
@@ -133,6 +141,11 @@ function AppContent() {
                   <FileSearch size={20} />
                 </button> */}
                 <AnimatedThemeToggler />
+                <HomeOutlined
+              style={{ color: "#4f4d4d",fontSize:"25px" }}
+              onClick={() => handHome()}
+            />
+            
                 <Badge dot={true}>
                   <AvataAnt
                     size={43}

@@ -9,6 +9,7 @@ export { RainbowButton } from './RainbowButton';
 export { StartProject } from './StartProject';
 export { StartProjectNot } from './StartProjectNot';
 export { ProjectMonitoring } from './ProjectMonitoring';
+export { WordRotate } from './WordRotate';
 export { PDFViewer } from './PDFViewer';
 export { ProgressBar } from './ProgressBar';
 export { RequirementsLayout, type RequirementsLayoutProps, type Message, type Requirement } from './RequirementsLayout';
