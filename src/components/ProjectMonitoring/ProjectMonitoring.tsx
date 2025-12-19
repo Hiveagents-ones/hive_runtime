@@ -109,7 +109,7 @@ export function ProjectMonitoring() {
   };
 
   const handleRightClick = (id: number | null) => {
-    console.log("右侧图标被点击", id);
+    // console.log("右侧图标被点击", id);
     setAgentId(id);
     setIsWorkPreviewOpen(true); // 右侧点击任务 → 打开 WorkPreview（团队成员/任务详情）
   };
@@ -117,7 +117,7 @@ export function ProjectMonitoring() {
   const handleFolderClick = () => {
     setIsFolderClicked(true);
     handleOpenWork(); // 左侧点击文件夹 → 打开 Work（文件树）
-    console.log("左侧图标被点击");
+    // console.log("左侧图标被点击");
   };
 
   const handleMouseEnter = () => {
@@ -313,12 +313,18 @@ export function ProjectMonitoring() {
             <Text strong className={cn("card-property-Text")}>
               进度
             </Text>
-            <Progress
-              percent={progressPercent}
-              strokeWidth={5}
-              showInfo={false}
-              strokeColor="var(--color-brand-primary-light)"
-            />
+            <div className={cn("card-propetry-progress")}>
+              <Progress
+                percent={progressPercent}
+                strokeWidth={5}
+                showInfo={false}
+                strokeColor="var(--color-brand-primary-light)"
+                className={cn("card-propetry-progress-complete")}
+              />
+              <div className={cn("card-propetry-progress-value")}>
+                ({stats?.progress ?? 0} / {stats?.progressTotal ?? 0})
+              </div>
+            </div>
           </div>
         </Row>
       </Card>

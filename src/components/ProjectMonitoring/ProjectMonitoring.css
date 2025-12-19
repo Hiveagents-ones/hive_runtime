@@ -45,6 +45,11 @@
   font-size: 30px;
   border-left: 1px solid #bbb8b8ff;
 }
+.card-propetry-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
 .project-linear-progress {
   display: flex;
   justify-content: space-between;
@@ -53,6 +58,18 @@
   border-top-right-radius: 10px;
   padding: 15px 25px;
   cursor: pointer;
+}
+
+.card-propetry-progress-value {
+  flex: 1;
+  color: var(--color-brand-primary-active);
+  font-weight: 600;
+  font-size: 16px;
+  /* margin-left: 10px; */
+}
+
+.card-propetry-progress-complete {
+  flex: 2;
 }
 .project-linear-Space {
   padding: 30px;
