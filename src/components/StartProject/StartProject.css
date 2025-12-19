@@ -521,17 +521,17 @@
 .title-div {
   text-decoration: underline solid 1px var(--color-text-heading);
   font-size: 18px;
-  color:var(--color-text-heading)
+  color: var(--color-text-heading);
 }
 .title-param {
   font-size: 16x;
-  color:var(--color-text-heading);
+  color: var(--color-text-heading);
   margin-left: 20px;
 }
 .title-review {
   text-decoration: underline solid 1px var(--color-text-heading);
   font-size: 18px;
-  color:var(--color-text-heading);
+  color: var(--color-text-heading);
   margin-left: 20px;
 }
 .Image-review {

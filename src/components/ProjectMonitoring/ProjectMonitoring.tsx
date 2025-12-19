@@ -52,7 +52,7 @@ export function ProjectMonitoring() {
   const [isRightHovered, setIsRightHovered] = useState<boolean>(false);
   const [isWorkOpen, setIsWorkOpen] = useState<boolean>(false);
   const [isWorkPreviewOpen, setIsWorkPreviewOpen] = useState<boolean>(false);
-
+  const [agentId, setAgentId] = useState<number | null>(null);
   // API 数据状态
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [stats, setStats] = useState<ProjectStats | null>(null);
@@ -85,6 +85,7 @@ export function ProjectMonitoring() {
           projectApi.getProjectTeam(currentProjectId),
           projectApi.getProjectStats(currentProjectId),
         ]);
+        console.log("tasksData:", teamData);
 
         setTeamMembers(teamData);
         setStats(statsData);
@@ -107,15 +108,16 @@ export function ProjectMonitoring() {
     setIsRightHovered(false);
   };
 
-  const handleRightClick = () => {
-    console.log("右侧图标被点击");
+  const handleRightNote = (id: number | null) => {
+    // console.log("右侧图标被点击", id);
+    setAgentId(id);
     setIsWorkPreviewOpen(true); // 右侧点击任务 → 打开 WorkPreview（团队成员/任务详情）
   };
 
   const handleFolderClick = () => {
     setIsFolderClicked(true);
     handleOpenWork(); // 左侧点击文件夹 → 打开 Work（文件树）
-    console.log("左侧图标被点击");
+    // console.log("左侧图标被点击");
   };
 
   const handleMouseEnter = () => {
@@ -222,7 +224,7 @@ export function ProjectMonitoring() {
         )}
         onMouseEnter={handleRightMouseEnter}
         onMouseLeave={handleRightMouseLeave}
-        onClick={handleRightClick}
+        onClick={() => handleRightNote(null)}
       >
         <div className={cn("project-notebook-detail")}>
           <img
@@ -311,12 +313,18 @@ export function ProjectMonitoring() {
             <Text strong className={cn("card-property-Text")}>
               进度
             </Text>
-            <Progress
-              percent={progressPercent}
-              strokeWidth={5}
-              showInfo={false}
-              strokeColor="var(--color-brand-primary-light)"
-            />
+            <div className={cn("card-propetry-progress")}>
+              <Progress
+                percent={progressPercent}
+                strokeWidth={5}
+                showInfo={false}
+                strokeColor="var(--color-brand-primary-light)"
+                className={cn("card-propetry-progress-complete")}
+              />
+              <div className={cn("card-propetry-progress-value")}>
+                ({stats?.progress ?? 0} / {stats?.progressTotal ?? 0})
+              </div>
+            </div>
           </div>
         </Row>
       </Card>
@@ -337,7 +345,7 @@ export function ProjectMonitoring() {
                     ? "project-linear-progress-working"
                     : "project-linear-progress-await"
                 )}
-                onClick={handleRightClick}
+                onClick={() => handleRightNote(member.id)}
               >
                 {member.status}
                 <RightOutlined />
@@ -346,7 +354,10 @@ export function ProjectMonitoring() {
                 <div style={{ marginTop: "8px", fontSize: "14px" }}>
                   <Space align="center">
                     <span style={{ height: "40px", width: "40px" }}>
-                      <Avatar src={member.agent?.avatar} alt={member.agent?.name} />
+                      <Avatar
+                        src={member.agent?.avatar}
+                        alt={member.agent?.name}
+                      />
                     </span>
                     <Text className={cn("project-linear-task")}>
                       {member.role}
@@ -382,7 +393,9 @@ export function ProjectMonitoring() {
                     percent={(member.progress / member.progressTotal) * 100}
                     style={{ width: "200px" }}
                     size="small"
-                    format={() => `(${member.progress}/${member.progressTotal})`}
+                    format={() =>
+                      `(${member.progress}/${member.progressTotal})`
+                    }
                     strokeColor="var(--color-brand-primary-light)"
                     strokeWidth={5}
                   />
@@ -414,9 +427,13 @@ export function ProjectMonitoring() {
         <WorkPreview
           onClosePage={handleCloseWorkPreview}
           projectId={project?.id}
+          agentId={agentId}
         />
       </Drawer>
-      <Button style={{ marginTop: "40px" }} onClick={onToDelivery}>
+      <Button
+        style={{ marginTop: "40px", position: "relative", zIndex: "10" }}
+        onClick={onToDelivery}
+      >
         前往交付页面
       </Button>
     </div>

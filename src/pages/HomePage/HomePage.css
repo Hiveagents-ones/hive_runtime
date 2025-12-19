@@ -1,5 +1,5 @@
 .home-page {
-  position: relative;
+  /* position: relative; */
   width: 100%;
   max-width: 1920px;
   margin: 0 auto;
@@ -19,19 +19,6 @@
 .home-page:has(.requirements-container) {
   justify-content: flex-start;
   height: 100vh;
-}
-
-.home-page__grid {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  mask-image: radial-gradient(600px circle at center, white, transparent);
-  -webkit-mask-image: radial-gradient(
-    600px circle at center,
-    white,
-    transparent
-  );
-  opacity: 0.6;
 }
 
 /* Welcome Message */
@@ -77,8 +64,8 @@
 
 /* Requirements Container */
 .requirements-container {
-  position: relative;
-  z-index: 10;
+  /* position: relative;
+  z-index: 10; */
   width: min(1358px, calc(100% - 48px));
   flex: 1;
   min-height: 0;
@@ -372,12 +359,12 @@
 }
 .title-home {
   font-size: 16x;
-  color:var(--color-text-heading);
+  color: var(--color-text-heading);
   margin-left: 20px;
 }
 .home-review {
   text-decoration: underline solid 1px var(--color-text-heading);
   font-size: 18px;
-  color:var(--color-text-heading);
+  color: var(--color-text-heading);
   margin-left: 20px;
 }

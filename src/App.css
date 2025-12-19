@@ -16,6 +16,22 @@
 }
 
 /* ========================================
+ * App Grid
+ * ======================================== */
+.app__grid {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  mask-image: radial-gradient(600px circle at center, white, transparent);
+  -webkit-mask-image: radial-gradient(
+    600px circle at center,
+    white,
+    transparent
+  );
+  opacity: 0.6;
+}
+
+/* ========================================
  * Demo Link Button (Header)
  * ======================================== */
 .demo-link-btn {
@@ -121,6 +137,22 @@
   --v-progress-stroke-bg-color: #32a8a8;
   --v-progress-trail-bg-color: #d0f2f1;
   --v-tab-popup-bg-color: #ffffff;
+  --v-download-btn-bg-color: linear-gradient(
+    135deg,
+    #eaee9e 10%,
+    #e7df9a 25%,
+    #a5eed7 50%,
+    #b1c3d6 85%,
+    #92c1e1 100%
+  );
+  --download-btn-hover-bg-color: linear-gradient(
+    135deg,
+    #eaee9e 10%,
+    #e7df9a 25%,
+    #a5eed7 50%,
+    #b1c3d6 85%,
+    #92c1e1 100%
+  );
 
   /* 按钮相关变量 */
   --v-download-btn-bg-color: linear-gradient(
@@ -133,7 +165,7 @@
   );
 
   /* 精灵球对话框相关变量 */
-  --v-ball-chat-page-color: #fcfcfc;
+  --v-ball-chat-page-color: rgba(252, 252, 252, 0.8);
   --v-ball-chat-title-color: #7da1a1;
   --v-ball-chat-message-color: #99c4c4;
   --v-ball-chat-header-color: #9cb9b5;
@@ -187,6 +219,12 @@
   --v-sidebar-bg-color: #384244;
   --v-tab-popup-bg-color: rgba(255, 255, 255, 0.1); /* 半透明背景 */
   --tab-active-bg-color: #384244;
+  --v-download-btn-bg-color: linear-gradient(135deg, #61bdc4 30%, #427085 100%);
+  --download-btn-hover-bg-color: linear-gradient(
+    135deg,
+    #7dd4db 30%,
+    #568ba6 100%
+  );
   /* 字体相关颜色 */
   --v-text-primary-color: #b6d2d5;
   --v-content-color: #b9eceb;
@@ -199,7 +237,7 @@
   /* 边框相关变量 */
   --v-tab-popup-border-color: #3b3d47;
   /* 精灵球对话框相关变量 */
-  --v-ball-chat-page-color: #5b6868;
+  --v-ball-chat-page-color: rgba(91, 104, 104, 0.8);
   --v-ball-chat-title-color: #ffffff;
   --v-ball-chat-message-color: #c9c9cb;
   --v-ball-chat-header-color: #ffffff;
