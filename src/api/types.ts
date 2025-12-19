@@ -105,10 +105,17 @@ export interface ProjectStats {
 
 // ============ Team Member Types ============
 
+export type MemberStatus = 'Complete' | 'Error' | 'Working' | 'Await';
+
 export interface TeamMember {
   id: number;
   agent: AgentListItem;
   role: string;
+  status: MemberStatus;
+  timeSpent: string;
+  cost: number;
+  progress: number;
+  progressTotal: number;
   joinedAt: string;
 }
 

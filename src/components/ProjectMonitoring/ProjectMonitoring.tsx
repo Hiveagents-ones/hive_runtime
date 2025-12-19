@@ -21,7 +21,7 @@ import file from "../../assets/file.png";
 import Work from "@/pages/Work/Work";
 import WorkPreview from "@/pages/Work/WorkPreview";
 import { projectApi } from "@/api";
-import type { Task, ProjectStats } from "@/api";
+import type { TeamMember, ProjectStats } from "@/api";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
 import { useNavigate } from "react-router-dom";
@@ -54,7 +54,7 @@ export function ProjectMonitoring() {
   const [isWorkPreviewOpen, setIsWorkPreviewOpen] = useState<boolean>(false);
 
   // API 数据状态
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [stats, setStats] = useState<ProjectStats | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,12 +81,12 @@ export function ProjectMonitoring() {
         setLoading(true);
         setError(null);
 
-        const [tasksData, statsData] = await Promise.all([
-          projectApi.getProjectTasks(currentProjectId),
+        const [teamData, statsData] = await Promise.all([
+          projectApi.getProjectTeam(currentProjectId),
           projectApi.getProjectStats(currentProjectId),
         ]);
 
-        setTasks(tasksData);
+        setTeamMembers(teamData);
         setStats(statsData);
       } catch (err) {
         console.error("Failed to fetch project data:", err);
@@ -321,50 +321,50 @@ export function ProjectMonitoring() {
         </Row>
       </Card>
 
-      {/* 任务列表卡片 */}
+      {/* Agent 列表卡片 */}
       <Row style={{ width: "1598px" }}>
-        {tasks.map((task) => (
-          <Col className={cn("project-linear-Col")} key={task.id}>
+        {teamMembers.map((member) => (
+          <Col className={cn("project-linear-Col")} key={member.id}>
             <div>
               <div
                 className={cn(
                   "project-linear-progress",
-                  task.status === "Complete"
+                  member.status === "Complete"
                     ? "project-linear-progress-complete"
-                    : task.status === "Error"
+                    : member.status === "Error"
                     ? "project-linear-progress-error"
-                    : task.status === "Working"
+                    : member.status === "Working"
                     ? "project-linear-progress-working"
                     : "project-linear-progress-await"
                 )}
                 onClick={handleRightClick}
               >
-                {task.status}
+                {member.status}
                 <RightOutlined />
               </div>
               <div className={cn("project-linear-Space")}>
                 <div style={{ marginTop: "8px", fontSize: "14px" }}>
                   <Space align="center">
                     <span style={{ height: "40px", width: "40px" }}>
-                      <Avatar src={task.agent?.avatar} alt={task.agent?.name} />
+                      <Avatar src={member.agent?.avatar} alt={member.agent?.name} />
                     </span>
                     <Text className={cn("project-linear-task")}>
-                      {task.title.split(" | ")[0]}
+                      {member.role}
                     </Text>
                     |
                     <Text className={cn("project-linear-task")}>
-                      {task.agent?.agentNo ?? "N/A"}
+                      {member.agent?.agentNo ?? "N/A"}
                     </Text>
                   </Space>
                 </div>
                 <div style={{ marginTop: "8px", fontSize: "14px" }}>
                   <Text className={cn("project-linear-task")}>
-                    时间: {task.timeSpent}
+                    时间: {member.timeSpent}
                   </Text>
                 </div>
                 <div style={{ marginTop: "4px", fontSize: "14px" }}>
                   <Text className={cn("project-linear-task")}>
-                    花费: $ {Math.floor(task.cost)}
+                    花费: $ {Math.floor(member.cost)}
                   </Text>
                 </div>
                 <div className={cn("project-linear-div")}>
@@ -379,10 +379,10 @@ export function ProjectMonitoring() {
                     进度:
                   </Text>
                   <Progress
-                    percent={(task.progress / task.progressTotal) * 100}
+                    percent={(member.progress / member.progressTotal) * 100}
                     style={{ width: "200px" }}
                     size="small"
-                    format={() => `(${task.progress}/${task.progressTotal})`}
+                    format={() => `(${member.progress}/${member.progressTotal})`}
                     strokeColor="var(--color-brand-primary-light)"
                     strokeWidth={5}
                   />
