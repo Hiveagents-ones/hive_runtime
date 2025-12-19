@@ -13,3 +13,4 @@ export { PDFViewer } from './PDFViewer';
 export { ProgressBar } from './ProgressBar';
 export { RequirementsLayout, type RequirementsLayoutProps, type Message, type Requirement } from './RequirementsLayout';
 export { FilePreviewDialog, type FilePreviewDialogProps, type PreviewFile, type FileType } from './FilePreviewDialog';
+export { DockIconButton, type DockIconButtonProps } from './DockIconButton';

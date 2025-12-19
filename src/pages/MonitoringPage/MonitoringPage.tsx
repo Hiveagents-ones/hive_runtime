@@ -7,6 +7,7 @@ import {
   ProgressBar,
   Dock,
   DockIcon,
+  DockIconButton,
 } from "../../components";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
@@ -123,13 +124,14 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             <Avatar fallback="M" className="dock-avatar" />
           </DockIcon>
           <DockIcon>
-            <SettingOutlined style={{ color: "#4f4d4d" }} />
+            <DockIconButton aria-label="Settings">
+              <SettingOutlined />
+            </DockIconButton>
           </DockIcon>
           <DockIcon>
-            <ClockCircleOutlined
-              style={{ color: "#4f4d4d" }}
-              onClick={() => handleOverview()}
-            />
+            <DockIconButton aria-label="History" onClick={() => handleOverview()}>
+              <ClockCircleOutlined />
+            </DockIconButton>
           </DockIcon>
           <DockIcon>
             <AnimatedThemeToggler />
