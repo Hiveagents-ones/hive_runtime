@@ -11,11 +11,7 @@ import {
 } from "../../components";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
-import {
-  ClockCircleOutlined,
-  SettingOutlined,
-  HomeOutlined,
-} from "@ant-design/icons";
+import { ClockCircleOutlined, SettingOutlined } from "@ant-design/icons";
 import "./MonitoringPage.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
@@ -37,38 +33,42 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     messages?: Message[];
     requirements?: Requirement[];
   };
-  const [pokePosition, setPokePosition] = useState<{
-    x: number;
-    y: number;
-  }>({ x: 0, y: 0 });
+  const [pokePosition, setPokePosition] = useState<{ x: number; y: number }>({
+    x: 20,
+    y: 100,
+  });
+  const [pokeVisible, setPokeVisible] = useState(true);
   const { setProject, project: globalProject } = useAppContext();
-
-  // Loading state: true = showing progress bar, false = showing monitoring
   const [isLoading, setIsLoading] = useState(false);
-
-  // Poke Chat 状态
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
   const [pokeChatKey, setPokeChatKey] = useState(0);
 
-  // Handle progress complete - show monitoring
   const handleProgressComplete = useCallback(() => {
     setIsLoading(false);
   }, []);
 
-  // Poke Chat 处理函数
   const handleTogglePokeChat = useCallback(
     (position: { x: number; y: number }) => {
-      if (!pokeChatVisible) {
+      const newVisible = !pokeChatVisible;
+      setPokeChatVisible(newVisible);
+      setPokePosition(position);
+      setPokeVisible(!newVisible);
+
+      if (!newVisible) {
         setPokeChatKey((prev) => prev + 1);
       }
-      setPokeChatVisible(!pokeChatVisible);
-      setPokePosition(position);
     },
     [pokeChatVisible]
   );
 
-  const handlePokeChatClose = useCallback(() => {
+  const handlePokeChatCompleteClose = useCallback(() => {
     setPokeChatVisible(false);
+    setPokeVisible(true);
+  }, []);
+
+  const handlePokeClose = useCallback(() => {
+    setPokeChatVisible(false);
+    setPokeVisible(true);
   }, []);
 
   const handleMessageSend = useCallback((content: string) => {
@@ -84,27 +84,20 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       state: { messages, requirements },
     });
   }, [navigate, messages, requirements]);
-  const handHome = useCallback(() => {
-    navigate("/homePage", {
-      state: { messages, requirements },
-    });
-  }, [navigate, messages, requirements]);
 
   const getAllProject = async () => {
     try {
       setIsLoading(true);
       const projects = await projectApi.getProjects();
       console.log("项目列表:", projects);
-      // 将第一个项目保存到全局状态
       if (projects.length > 0) {
         const firstProject = projects[0];
-        setProject(firstProject); // 使用封装的 setProject 函数
+        setProject(firstProject);
         console.log("已将第一个项目保存到全局状态:", firstProject.name);
       }
     } catch (error) {
       console.error("获取项目列表失败:", error);
     } finally {
-      //  使用 finally 确保无论成功失败都会执行
       handleProgressComplete();
     }
   };
@@ -112,6 +105,18 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   useEffect(() => {
     getAllProject();
   }, []);
+
+  // 更新精灵球初始位置
+  useEffect(() => {
+    if (mainContentRef.current) {
+      const rect = mainContentRef.current.getBoundingClientRect();
+      setPokePosition({
+        x: 20,
+        y: window.innerHeight - 100 - 20,
+      });
+    }
+  }, []);
+
   return (
     <main ref={mainContentRef} className={`monitoring-page ${className || ""}`}>
       {!isLoading && (
@@ -133,16 +138,15 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             <Avatar fallback="M" className="dock-avatar" />
           </DockIcon>
           <DockIcon>
-            <HomeOutlined
-              style={{ color: "#4f4d4d" }}
-              onClick={() => handHome()}
-            />
+            <DockIconButton aria-label="Settings">
+              <SettingOutlined />
+            </DockIconButton>
           </DockIcon>
           <DockIcon>
-            <SettingOutlined style={{ color: "#4f4d4d",fontSize:"22px" }} />
-          </DockIcon>
-          <DockIcon>
-            <DockIconButton aria-label="History" onClick={() => handleOverview()}>
+            <DockIconButton
+              aria-label="History"
+              onClick={() => handleOverview()}
+            >
               <ClockCircleOutlined />
             </DockIconButton>
           </DockIcon>
@@ -167,21 +171,25 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       )}
 
       {/* 全局 Poke 精灵球 */}
-      <Poke onClick={handleTogglePokeChat} />
+      <Poke
+        onClick={handleTogglePokeChat}
+        visible={pokeVisible}
+        initialPosition={pokePosition}
+      />
 
       {/* 全局 PokeChat 对话框 */}
-      {pokeChatVisible && (
-        <PokeChat
-          key={pokeChatKey}
-          visible={true}
-          showChat={true}
-          showRecord={false}
-          onClose={handlePokeChatClose}
-          onMessageSend={handleMessageSend}
-          onConfirmClick={handleConfirmClick}
-          pokePosition={pokePosition}
-        />
-      )}
+      <PokeChat
+        key={pokeChatKey}
+        visible={true}
+        showChat={pokeChatVisible}
+        showRecord={false}
+        onClose={handlePokeChatCompleteClose}
+        onCloseChat={handlePokeClose}
+        onMessageSend={handleMessageSend}
+        onConfirmClick={handleConfirmClick}
+        pokePosition={pokePosition}
+        draggable={true}
+      />
     </main>
   );
 }
