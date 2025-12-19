@@ -7,7 +7,7 @@ import {
   ProgressBar,
   Dock,
   DockIcon,
-  DockIconButton,
+  DockIconButton
 } from "../../components";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";

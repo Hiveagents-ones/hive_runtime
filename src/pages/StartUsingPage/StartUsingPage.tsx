@@ -1,23 +1,17 @@
-import {
-  Button,
-  Input,
-  Typography,
-  message as messageAnt,
-  Space,
-} from "antd";
+import { Button, Input, Typography, message as messageAnt, Space } from "antd";
 import { useState, useEffect } from "react";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
-import { AnimatedThemeToggler } from "../../components";
+import { WordRotate, AnimatedThemeToggler } from "../../components";
 import {
   UserOutlined,
   LockOutlined,
   AppleOutlined,
   WechatOutlined,
   QqOutlined,
-  GoogleOutlined
+  GoogleOutlined,
 } from "@ant-design/icons";
 import "./StartUsingPage.css"; // 样式文件
 const { Text } = Typography;
@@ -113,6 +107,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
         <div className="logo">ONES</div>
         <div className="debug-text">
           <p style={{ fontWeight: "bold" }}>我们是</p>
+          {/* <WordRotate words={["注重交付质量的低门槛多智能", "体协作平台"]} /> */}
           <p>注重交付质量的低门槛多智能</p>
           <p>体协作平台</p>
         </div>
