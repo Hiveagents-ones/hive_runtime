@@ -1,24 +1,18 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Statistic, Tree, Spin } from "antd";
+import { Statistic, Tree } from "antd";
 import {
   DownOutlined,
   UpOutlined,
   FilePdfFilled,
   FileExcelFilled,
-  SettingOutlined,
-  ClockCircleOutlined,
 } from "@ant-design/icons";
 import CountUp from "react-countup";
 import type { StatisticProps, TreeDataNode, GetProps } from "antd";
 import type { Message, Requirement } from "../../components";
 import styles from "./Delivery.module.css";
-import { Dock, DockIcon } from "../../components/Dock/index";
-import { AnimatedThemeToggler } from "../../components/AnimatedThemeToggler/index";
-import { Avatar } from "../../components/Avatar/index";
-import { ChevronRight, ChevronLeft } from "lucide-react";
 import { projectApi, fileApi } from "@/api";
-import type { ProjectStats, FileTree, Folder, File as ApiFile } from "@/api";
+import type { ProjectStats, Folder, File as ApiFile } from "@/api";
 import { useAppContext } from "@/contexts/AppContext";
 import Loading from "@/components/Loading/Loading";
 import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
@@ -411,36 +405,6 @@ const Delivery = () => {
                 </div>
               </div>
             </div>
-            <Dock
-              className="app-dock"
-              draggable
-              dragConstraints={appRef}
-              collapsible
-              defaultCollapsed
-              collapsedIcon={<Avatar fallback="M" />}
-              expandIcon={<ChevronRight size={18} />}
-              collapseIcon={<ChevronLeft size={18} />}
-              initialPosition={{ x: 20, y: 20 }}
-              iconSize={40}
-              iconMagnification={52}
-              iconDistance={100}
-            >
-              <DockIcon>
-                <Avatar fallback="M" className="dock-avatar" />
-              </DockIcon>
-              <DockIcon>
-                <SettingOutlined style={{ color: "#4f4d4d" }} />
-              </DockIcon>
-              <DockIcon>
-                <ClockCircleOutlined
-                  style={{ color: "#4f4d4d" }}
-                  onClick={() => handleOverview()}
-                />
-              </DockIcon>
-              <DockIcon>
-                <AnimatedThemeToggler />
-              </DockIcon>
-            </Dock>
           </div>
         </div>
       )}
