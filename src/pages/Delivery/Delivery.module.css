@@ -1,9 +1,15 @@
 .deliveryContainer {
-  width: 95vw;
+  width: 100vw;
   height: 100vh;
   margin: 0 auto;
   overflow: hidden;
   background-color: var(--v-page-bg-color);
+}
+
+.deliveryBox {
+  width: 95%;
+  height: 100%;
+  margin: 0 auto;
 }
 
 .deliveryHeader {
@@ -155,10 +161,12 @@
 }
 
 .fileTypeIcon {
+  position: relative;
   width: fit-content;
   font-size: 14px;
   cursor: pointer;
   padding-right: 20px;
+  z-index: 10;
 }
 
 .deliveryFileList {

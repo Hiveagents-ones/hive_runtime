@@ -10,6 +10,7 @@ import {
   FilePreviewDialog,
   Dock,
   DockIcon,
+  InteractiveGridPattern,
 } from "./components";
 import {
   HomePage,
@@ -97,6 +98,12 @@ function AppContent() {
   return (
     <div ref={appRef} className="app">
       {contextHolder}
+      <InteractiveGridPattern
+        width={40}
+        height={40}
+        squares={[50, 30]}
+        className="app__grid "
+      />
       {hideHeader && (
         <div
           className={`header-wrapper ${

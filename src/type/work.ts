@@ -23,6 +23,7 @@ export interface DocItemProps {
 export interface WorkPreviewProps {
   onClosePage: () => void;
   projectId?: number;
+  agentId?: number | null;
 }
 
 export interface TabItemProps {

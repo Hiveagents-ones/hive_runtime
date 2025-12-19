@@ -2,11 +2,11 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Send } from "lucide-react";
 import {
-  InteractiveGridPattern,
   MagicCard,
   InteractiveHoverButton,
   RainbowButton,
   RequirementsLayout,
+  InteractiveGridPattern,
 } from "../../components";
 import { Button, Upload, Image, Card, Typography, Popover } from "antd";
 import type { GetProp, UploadFile, UploadProps } from "antd";
@@ -258,13 +258,6 @@ export function HomePage({ className }: HomePageProps) {
         showRequirements ? "home-page--full-height" : ""
       } ${className || ""}`}
     >
-      <InteractiveGridPattern
-        width={40}
-        height={40}
-        squares={[50, 30]}
-        className="home-page__grid"
-      />
-
       {/* Welcome Message */}
       {!showRequirements && (
         <div
