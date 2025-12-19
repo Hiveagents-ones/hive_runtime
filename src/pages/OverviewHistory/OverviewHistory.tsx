@@ -171,6 +171,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
           ],
           label: { show: true, position: "inside" },
           labelLine: { show: false },
+         
           itemStyle: {
             color: (params: { name: string }) => {
               if (params.name === "进行中") {
@@ -188,6 +189,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
         orient: "vertical",
         right: 10,
         top: "center",
+        //  textStyle: { color:" var(--color-brand-primary)" },
         formatter: (name: string) =>
           `${name}: ${
             name === "进行中"
@@ -256,10 +258,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
 
           {/* 配额卡片 */}
           <Card className="overview-card">
-            <Row
-              className="overview-Usage"
-              align="middle"
-            >
+            <Row className="overview-Usage" align="middle">
               <div className="overview-property">
                 <Text strong className="overview-property-Text">
                   运行时间
@@ -371,6 +370,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
                 <Progress
                   percent={project.progress}
                   size="small"
+                  strokeColor="var(--color-brand-primary-light)"
                   className="overview-project-Progress"
                 />
               </div>

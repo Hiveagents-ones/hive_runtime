@@ -3,11 +3,9 @@ import {
   Input,
   Typography,
   message as messageAnt,
-  Radio,
   Space,
-  Modal,
 } from "antd";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useEffect } from "react";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -18,7 +16,8 @@ import {
   LockOutlined,
   AppleOutlined,
   WechatOutlined,
-  GithubOutlined,
+  QqOutlined,
+  GoogleOutlined
 } from "@ant-design/icons";
 import "./StartUsingPage.css"; // 样式文件
 const { Text } = Typography;
@@ -166,7 +165,8 @@ export function StartUsingPage({}: StartUsingPageProps) {
             <Space className="third-party-page">
               <AppleOutlined className="third-icon-page" />
               <WechatOutlined className="third-icon-page" />
-              <GithubOutlined className="third-icon-page" />
+              <QqOutlined className="third-icon-page" />
+              <GoogleOutlined className="third-icon-page" />
             </Space>
             {/* <Button
             type="primary"
