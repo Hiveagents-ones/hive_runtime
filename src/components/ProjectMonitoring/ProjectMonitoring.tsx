@@ -306,7 +306,7 @@ export function ProjectMonitoring() {
             </Text>
             <div className={cn("card-property-value")}>
               <span style={{ fontSize: "22px", color: "#bfbdbd" }}>$</span>
-              {formatNumber(stats?.totalCost ?? 0)}
+              {Math.floor(formatNumber(stats?.totalCost ?? 0))}
             </div>
           </div>
           <div className={cn("project-linear-Text")}>
@@ -330,7 +330,7 @@ export function ProjectMonitoring() {
       </Card>
 
       {/* Agent 列表卡片 */}
-      <Row style={{ width: "1598px" }}>
+      <Row style={{ width: "69vw" }}>
         {teamMembers.map((member) => (
           <Col className={cn("project-linear-Col")} key={member.id}>
             <div>
@@ -347,7 +347,7 @@ export function ProjectMonitoring() {
                 )}
                 onClick={() => handleRightNote(member.id)}
               >
-               <span style={{ fontFamily:'Iowan Old Style',fontWeight:"bold"}}> {member.status === "Complete"
+               <span style={{ fontFamily:'Iowan Old Style',color:'var(--color-text-heading)'}}> {member.status === "Complete"
                   ? "已完成"
                   : member.status === "Error"
                   ? "报错"
