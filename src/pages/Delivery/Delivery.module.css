@@ -139,6 +139,11 @@
   color: var(--v-text-file-tree-color);
 }
 
+/* 添加悬停效果 */
+.deliveryDetail .customTree :global(.ant-tree-treenode:hover) {
+  background-color: #d8e7e7 !important;
+}
+
 .deliveryContainer .fileTreeBody {
   background-color: var(--v-file-tree-bg-page-color);
 }
