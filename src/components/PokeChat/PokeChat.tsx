@@ -1,6 +1,6 @@
 import { Button, Input, Avatar } from "antd";
 import { ArrowUpOutlined, CloseCircleFilled } from "@ant-design/icons";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useReducer } from "react";
 import styles from "./PokeChat.module.css";
 import type { messageProps, PokeChatProps } from "@/type/poke";
 
@@ -14,6 +14,9 @@ const defaultInitialMessages: messageProps[] = [
     avatar: "A",
   },
 ];
+
+// 强制更新reducer
+const forceUpdateReducer = (i: number) => i + 1;
 
 const PokeChat: React.FC<PokeChatProps> = ({
   visible = true,
@@ -45,6 +48,9 @@ const PokeChat: React.FC<PokeChatProps> = ({
   const [chatPosition, setChatPosition] = useState({ x: 20, y: 100 });
   const [recordPosition, setRecordPosition] = useState({ x: 20, y: 100 });
 
+  // 强制更新
+  const [_, forceUpdate] = useReducer(forceUpdateReducer, 0);
+
   // 修改拖拽状态管理
   const dragStateRef = useRef({
     isDragging: false,
@@ -59,6 +65,30 @@ const PokeChat: React.FC<PokeChatProps> = ({
   const recordDialogRef = useRef<HTMLDivElement>(null);
   const chatBodyRef = useRef<HTMLDivElement>(null);
   const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 确保位置在页面边界内的函数
+  const ensureInBoundary = useCallback(
+    (position: { x: number; y: number }, elementSize = 60) => {
+      const screenWidth = window.innerWidth;
+      const screenHeight = window.innerHeight;
+
+      // 元素的安全边距
+      const margin = 20;
+
+      // 计算可用的边界
+      const minX = margin;
+      const maxX = Math.max(minX, screenWidth - elementSize - margin);
+      const minY = margin;
+      const maxY = Math.max(minY, screenHeight - elementSize - margin);
+
+      // 确保位置在边界内
+      return {
+        x: Math.max(minX, Math.min(maxX, position.x)),
+        y: Math.max(minY, Math.min(maxY, position.y)),
+      };
+    },
+    []
+  );
 
   // 更新聊天对话框位置（基于精灵球位置）
   const updateChatPosition = useCallback(() => {
@@ -91,7 +121,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
 
     // 直接使用当前聊天对话框的位置
     let targetX = chatPosition.x;
-    let targetY = chatPosition.y + chatHeight - recordHeight; // 稍微上移对齐
+    let targetY = chatPosition.y + chatHeight - recordHeight;
 
     // 边界检查
     targetX = Math.max(20, Math.min(screenWidth - recordWidth - 20, targetX));
@@ -117,10 +147,6 @@ const PokeChat: React.FC<PokeChatProps> = ({
       setTimeout(() => {
         setShowChatDialog(false);
         setChatVisible(false);
-        // 对话框关闭后通知父组件更新精灵球位置
-        if (onCloseChat) {
-          onCloseChat(chatPosition);
-        }
       }, 300);
     }
 
@@ -253,12 +279,19 @@ const PokeChat: React.FC<PokeChatProps> = ({
     }, 300);
   };
 
-  // 手动点击关闭按钮
-  const handleManualClose = () => {
+  // 手动点击关闭按钮（记录对话框）- 捕获点击位置
+  const handleManualClose = (e: React.MouseEvent) => {
+    e.stopPropagation();
+
     if (autoCloseTimerRef.current) {
       clearTimeout(autoCloseTimerRef.current);
       autoCloseTimerRef.current = null;
     }
+
+    // 获取点击位置
+    const clickPosition = { x: e.clientX, y: e.clientY };
+
+    console.log("记录对话框关闭，点击位置:", clickPosition);
 
     setRecordOpacity(0);
     setTimeout(() => {
@@ -268,18 +301,31 @@ const PokeChat: React.FC<PokeChatProps> = ({
       if (onClose) {
         onClose();
       }
+
+      // 调用onCloseChat来更新精灵球位置（使用点击位置）
+      if (onCloseChat) {
+        onCloseChat(clickPosition);
+      }
     }, 300);
   };
 
-  // 关闭聊天对话框
-  const handleChatClose = () => {
+  // 关闭聊天对话框 - 捕获点击位置
+  const handleChatClose = (e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    // 获取点击位置
+    const clickPosition = { x: e.clientX, y: e.clientY };
+
+    console.log("聊天对话框关闭，点击位置:", clickPosition);
+
     setChatOpacity(0);
     setTimeout(() => {
       setShowChatDialog(false);
       setChatVisible(false);
+
       if (onCloseChat) {
-        // 传递对话框位置
-        onCloseChat(chatPosition);
+        // 直接传递点击位置给父组件，由父组件处理边界检查
+        onCloseChat(clickPosition);
       }
     }, 300);
   };
@@ -346,59 +392,41 @@ const PokeChat: React.FC<PokeChatProps> = ({
     }
   }, []);
 
-  // 修复：全局鼠标抬起处理 - 确保正确移除事件监听器
-  const handleMouseUpGlobal = useCallback(
-    (e: MouseEvent) => {
-      const { isDragging, dialogType } = dragStateRef.current;
+  // 修复：全局鼠标抬起处理
+  const handleMouseUpGlobal = useCallback(() => {
+    if (!dragStateRef.current.isDragging) return;
 
-      if (!isDragging) return;
+    // 重置拖拽状态
+    dragStateRef.current.isDragging = false;
 
-      // 立即重置拖拽状态
-      dragStateRef.current.isDragging = false;
+    // 移除事件监听器
+    document.removeEventListener("mousemove", handleMouseMoveGlobal);
+    document.removeEventListener("mouseup", handleMouseUpGlobal);
 
-      // 强制移除事件监听器
-      document.removeEventListener("mousemove", handleMouseMoveGlobal);
-      document.removeEventListener("mouseup", handleMouseUpGlobal);
+    // 强制更新以刷新样式
+    forceUpdate();
+  }, [handleMouseMoveGlobal]);
 
-      // 触发一次重渲染来更新样式
-      forceUpdate();
-    },
-    [handleMouseMoveGlobal]
-  );
-
-  // 添加一个强制更新的方法
-  const [_, forceUpdate] = useState({});
-  const forceUpdateCallback = useCallback(() => {
-    forceUpdate({});
-  }, []);
-
-  // 清理事件监听 - 修复：确保组件卸载时移除所有事件监听器
+  // 清理事件监听
   useEffect(() => {
-    const handleMouseUp = () => {
-      if (dragStateRef.current.isDragging) {
-        dragStateRef.current.isDragging = false;
-        forceUpdateCallback();
-      }
-    };
-
-    // 添加全局鼠标抬起事件监听
-    document.addEventListener("mouseup", handleMouseUp);
-
     return () => {
+      // 清理所有事件监听器
       document.removeEventListener("mousemove", handleMouseMoveGlobal);
       document.removeEventListener("mouseup", handleMouseUpGlobal);
-      document.removeEventListener("mouseup", handleMouseUp);
+
+      // 清理定时器
       if (autoCloseTimerRef.current) {
         clearTimeout(autoCloseTimerRef.current);
+        autoCloseTimerRef.current = null;
       }
     };
-  }, [handleMouseMoveGlobal, forceUpdateCallback]);
+  }, [handleMouseMoveGlobal, handleMouseUpGlobal]);
 
   if (!visible) {
     return null;
   }
 
-  // 对话框样式 - 确保拖动状态正确反映在样式中
+  // 对话框样式
   const getChatDialogStyle = (): React.CSSProperties => ({
     left: `${chatPosition.x}px`,
     top: `${chatPosition.y}px`,
