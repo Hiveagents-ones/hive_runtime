@@ -347,7 +347,13 @@ export function ProjectMonitoring() {
                 )}
                 onClick={() => handleRightNote(member.id)}
               >
-                {member.status}
+               <span style={{ fontFamily:'Iowan Old Style',fontWeight:"bold"}}> {member.status === "Complete"
+                  ? "已完成"
+                  : member.status === "Error"
+                  ? "报错"
+                  : member.status === "Working"
+                  ? "工作中"
+                  : "等待中"}</span>
                 <RightOutlined />
               </div>
               <div className={cn("project-linear-Space")}>
