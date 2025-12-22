@@ -51,7 +51,9 @@ function AppContent() {
   const [api, contextHolder] = notification.useNotification();
   const navigate = useNavigate();
   // Show header on home page and overview history page
-  const showHeader = location.pathname === "/homePage" || location.pathname === "/overviewHistory";
+  const showHeader =
+    location.pathname === "/homePage" ||
+    location.pathname === "/overviewHistory";
   const hideHeaderPage = location.pathname;
   const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
@@ -197,10 +199,10 @@ function AppContent() {
       )}
 
       <Routes>
-        <Route path="/" element={<StartUsingPage />} /> {/* 首页Ones */}
+        <Route path="/" element={<HomePage />} />
+        <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
         <Route path="/team" element={<TeamBuildingPage />} />
-        <Route path="/homePage" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
+        {/* <Route path="/login" element={<LoginPage />} /> */}
         {/* 登录页 */}
         <Route path="/monitoring" element={<MonitoringPage />} />
         <Route path="/overviewHistory" element={<OverviewHistory />} />

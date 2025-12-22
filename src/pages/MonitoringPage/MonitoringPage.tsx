@@ -63,7 +63,6 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         setPokeVisible(false);
       } else {
         // 关闭对话框时，精灵球在对话框位置附近出现
-        // 这里需要计算对话框关闭时的位置
         // 我们将在 onCloseChat 回调中处理
         setPokeChatVisible(false);
       }
@@ -76,17 +75,31 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   );
 
   const handlePokeChatClose = useCallback(
-    (dialogPosition?: { x: number; y: number }) => {
-      if (dialogPosition) {
-        // 精灵球在对话框中心位置出现
-        setPokePosition({
-          x: dialogPosition.x + 303, // 对话框中心
-          y: dialogPosition.y + 388 + 20, // 对话框下方
-        });
+    (clickPosition?: { x: number; y: number }) => {
+      console.log("PokeChat关闭，点击位置:", clickPosition);
+
+      if (clickPosition) {
+        // 确保精灵球位置在屏幕内
+        const ballWidth = 80; // 精灵球宽度
+        const ballHeight = 80; // 精灵球高度
+        const screenWidth = window.innerWidth;
+        const screenHeight = window.innerHeight;
+
+        // 计算精灵球应该在点击位置的左上角（而不是中心）
+        // 这样看起来更像是从点击位置出现的
+        let targetX = clickPosition.x - ballWidth / 2;
+        let targetY = clickPosition.y - ballHeight / 2;
+
+        // 边界检查
+        const safeX = Math.max(0, Math.min(screenWidth - ballWidth, targetX));
+        const safeY = Math.max(0, Math.min(screenHeight - ballHeight, targetY));
+
+        console.log("设置精灵球位置:", safeX, safeY);
+        setPokePosition({ x: safeX, y: safeY });
       }
 
       setPokeChatVisible(false);
-      // 立即显示精灵球（在对话框关闭位置）
+      // 立即显示精灵球（在点击位置）
       setTimeout(() => {
         setPokeVisible(true);
       }, 10);
@@ -150,9 +163,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     }
   }, []);
 
+  // 确保精灵球位置在屏幕内
   useEffect(() => {
-    if (!pokeVisible && pokePosition) {
-      // 确保精灵球位置在屏幕内
+    if (pokeVisible && pokePosition) {
       const ballWidth = 80; // 精灵球宽度
       const ballHeight = 80; // 精灵球高度
       const screenWidth = window.innerWidth;

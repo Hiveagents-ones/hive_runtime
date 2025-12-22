@@ -1,6 +1,6 @@
 // Work.tsx
-import { useEffect, useState, useRef } from "react";
-import { Input, Button, Tree, Checkbox, Image, Spin, Empty } from "antd";
+import { useEffect, useState } from "react";
+import { Input, Button, Tree, Checkbox, Image, Empty } from "antd";
 import {
   SearchOutlined,
   DownloadOutlined,
@@ -130,7 +130,6 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
   const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [fileCount, setFileCount] = useState(0);
-  const [previewVisible, setPreviewVisible] = useState(false);
 
   // 加载文件数据
   useEffect(() => {
@@ -278,9 +277,6 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
                     <div className={styles.name}>Files</div>
                     <div className={styles.count}>{fileCount} files</div>
                   </div>
-                  {/* <Button type="primary" className={styles.downAllBtn}>
-                    Download All
-                  </Button> */}
                   <div className={styles.downAllBtn}>
                     <DownLoadButton />
                   </div>
