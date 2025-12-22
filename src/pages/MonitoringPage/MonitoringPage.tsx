@@ -235,12 +235,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       )}
 
       {/* Loading Progress Bar Overlay */}
-      {isLoading && (
-        <div className="monitoring-page__loading-overlay">
-          <ProgressBar projectDisplay={handleProgressComplete} />
-        </div>
-      )}
-
+      {isLoading && <ProgressBar projectDisplay={handleProgressComplete} />}
       {/* Project Monitoring Content */}
       {!isLoading && (
         <div className="monitoring-page__content">
