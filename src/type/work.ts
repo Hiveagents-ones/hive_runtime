@@ -30,7 +30,7 @@ export interface TabItemProps {
   id: number;
   label: string;
   avatar: string;
-  status: number;
+  status: string;
   workerName?: string;
   workerPosition?: string;
   workerDescription?: string;

@@ -182,19 +182,19 @@ const WorkerPopup: React.FC<WorkerPopupProps> = ({
   );
 };
 // 根据status获取样式配置
-const getTabStyleByStatus = (status: number) => {
+const getTabStyleByStatus = (status: string) => {
   switch (status) {
-    case 0:
+    case "Error":
       return {
         bgColor: "#fdeae7",
         dotColor: "#ff4d4f",
       };
-    case 1:
+    case "Await":
       return {
         bgColor: "#f4e5ce",
         dotColor: "#c2c541",
       };
-    case 3:
+    case "Complete":
       return {
         bgColor: "#e0efc0",
         dotColor: "#6fbb75",
@@ -213,11 +213,11 @@ const onChange = (key: string) => {
 
 // 将 TeamMember 转换为 TabItemProps
 function convertToTabData(members: TeamMember[]): TabItemProps[] {
-  return members.map((member, index) => ({
+  return members.map((member) => ({
     id: member.id,
     label: member.agent.name,
     avatar: member.agent.avatar,
-    status: index % 3, // 轮流分配状态 0, 1, 2
+    status: member.status,
     workerName: member.agent.name,
     workerPosition: member.role || member.agent.duty,
     workerDescription: `${member.agent.duty} - 每分钟成本: $${member.agent.costPerMin}`,
