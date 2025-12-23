@@ -3,23 +3,21 @@ import {
   Input,
   Typography,
   message as messageAnt,
-  Radio,
   Space,
   Modal,
 } from "antd";
-import { useState, useCallback, useEffect } from "react";
-import logoDay from "../../assets/logo-day.png";
-import logoNight from "../../assets/logo-night.png";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
-import { AnimatedThemeToggler } from "../../components";
 import {
   UserOutlined,
   LockOutlined,
   AppleOutlined,
   WechatOutlined,
-  GithubOutlined,
+  QqOutlined,
+  GoogleOutlined,
 } from "@ant-design/icons";
+import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import "./LoginPage.css"; // 样式文件
 const { Text } = Typography;
 
@@ -37,7 +35,6 @@ export function LoginPage({}: LoginPageProps) {
   const [codeError, setCodeError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(true);
   const phoneReg = /^1[3-9]\d{9}$/;
-  const defaultLogo = isDark ? logoNight : logoDay;
 
   const theme = isDark ? "dark" : "light";
   const { messages = [], requirements = [] } = (location.state || {}) as {
@@ -96,9 +93,6 @@ export function LoginPage({}: LoginPageProps) {
     }
     messageApi.success("验证码已发送（模拟）");
   };
-  const showModal = () => {
-    setIsModalOpen(true);
-  };
 
   const handleOk = () => {
     setIsModalOpen(false);
@@ -128,22 +122,25 @@ export function LoginPage({}: LoginPageProps) {
       >
         {/* 表单区域 */}
         <div className="form-card">
+          <div className="card-div">
+            <img src={loginModalIcon} alt="Logo" className="card-img" />
+          </div>
           <div className="title">登录</div>
 
           {/* 手机号输入框 */}
+
           <Input
-            prefix={<UserOutlined className="form-card-input" />}
+            prefix={<UserOutlined className="login-card-input" />}
             placeholder="请输入手机号"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             className="login-input"
           />
-
           {/* 验证码输入框 + 获login取按钮 */}
           <div className="code-wrapper">
             <Input
               className="code-wrapper-input"
-              prefix={<LockOutlined className="form-card-input" />}
+              prefix={<LockOutlined className="login-card-input" />}
               placeholder="请输入验证码"
               value={code}
               onChange={(e) => {
@@ -163,19 +160,17 @@ export function LoginPage({}: LoginPageProps) {
           )}
 
           {/* 登录按钮 */}
-          <Button type="primary" className="btn" onClick={handleLogin}>
+          <Button type="primary" className="login-btn" onClick={handleLogin}>
             登录
           </Button>
 
-          {/* 记住我 */}
-          <div>
-            <Radio className="remember-Radio">记住我</Radio>
-          </div>
+          <div className="split-line-text">其他方式登录</div>
           {/* 第三方登录 */}
-          <Space className="third-party">
-            <AppleOutlined className="third-icon" />
-            <WechatOutlined className="third-icon" />
-            <GithubOutlined className="third-icon" />
+          <Space className="third-party-page">
+            <AppleOutlined className="third-icon-page" />
+            <WechatOutlined className="third-icon-page" />
+            <QqOutlined className="third-icon-page" />
+            <GoogleOutlined className="third-icon-page" />
           </Space>
         </div>
 

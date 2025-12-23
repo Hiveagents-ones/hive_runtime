@@ -347,7 +347,7 @@ export function ProjectMonitoring() {
                 )}
                 onClick={() => handleRightNote(member.id)}
               >
-               <span style={{ fontFamily:'Iowan Old Style',color:'var(--color-text-heading)'}}> {member.status === "Complete"
+               <span style={{ fontFamily:'Iowan Old Style',color:'var(--color-text-heading)',fontWeight:"bold"}}> {member.status === "Complete"
                   ? "已完成"
                   : member.status === "Error"
                   ? "报错"
