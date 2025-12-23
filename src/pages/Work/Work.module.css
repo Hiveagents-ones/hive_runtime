@@ -366,7 +366,7 @@
 }
 
 .customTree :global(.ant-tree-treenode:hover) {
-  background-color: #d8e7e7 !important;
+  background-color: rgba(157, 194, 194, 0.3) !important;
 }
 
 .customTree :global(.ant-tree-switcher) {
@@ -1102,12 +1102,16 @@
   min-height: 0;
 }
 
+.thinkIcon {
+  color: var(--v-text-title-sub-main-color);
+}
+
 .thinkText {
   width: 100%;
   padding: 10px 0;
   margin: 4px 6px;
   border-left: 2px solid var(--v-line-border-color);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--v-text-title-sub-main-color);
   height: auto;
   min-height: 0;
