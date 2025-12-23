@@ -86,14 +86,14 @@
   margin-bottom: 10;
 }
 
-.ant-tabs .ant-tabs-tab{
-  color: var(--color-brand-primary)!important;
+.ant-tabs .ant-tabs-tab {
+  color: var(--color-brand-primary) !important;
 }
-.ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn{
- color: var(--color-brand-primary-active)!important;
+.ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--color-brand-primary-active) !important;
 }
-.ant-tabs-top > .ant-tabs-nav .ant-tabs-ink-bar{
-  background-color: var(--color-brand-primary-active)!important;
+.ant-tabs-top > .ant-tabs-nav .ant-tabs-ink-bar {
+  background-color: var(--color-brand-primary-active) !important;
 }
 .overview-project-content {
   width: 21vw;
@@ -119,7 +119,7 @@
 }
 
 .ant-progress .ant-progress-text {
-  color: var(--color-brand-primary)!important;
+  color: var(--color-brand-primary) !important;
 }
 .overview-project-span {
   display: flex;

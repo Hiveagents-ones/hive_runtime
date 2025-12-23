@@ -188,7 +188,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
 
   return (
     <main ref={mainContentRef} className={`monitoring-page ${className || ""}`}>
-      {!isLoading && (
+      {/* {!isLoading && (
         <Dock
           className="app-dock"
           draggable
@@ -232,7 +232,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             <AnimatedThemeToggler />
           </DockIcon>
         </Dock>
-      )}
+      )} */}
 
       {/* Loading Progress Bar Overlay */}
       {isLoading && <ProgressBar projectDisplay={handleProgressComplete} />}

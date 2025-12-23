@@ -17,6 +17,7 @@ import {
   Dock,
   DockIcon,
   InteractiveGridPattern,
+  DockIconButton,
 } from "./components";
 import {
   HomePage,
@@ -28,7 +29,13 @@ import {
 } from "./pages";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import "./App.css";
-import { BellOutlined, SearchOutlined, HomeOutlined } from "@ant-design/icons";
+import {
+  BellOutlined,
+  SearchOutlined,
+  HomeOutlined,
+  SettingOutlined,
+  ClockCircleOutlined,
+} from "@ant-design/icons";
 import type { Message, Requirement, PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
 const { Search } = Input;
@@ -46,15 +53,11 @@ function AppContent() {
   const location = useLocation();
   const { headerHidden } = useAppContext();
   const [showFilePreview, setShowFilePreview] = useState(false);
-  const [showDock, setShowDock] = useState(false);
+  const [showDock, setShowDock] = useState(true);
+  const [isLogin, setIsLogin] = useState(false);
   const appRef = useRef<HTMLDivElement>(null);
   const [api, contextHolder] = notification.useNotification();
   const navigate = useNavigate();
-  // Show header on home page and overview history page
-  const showHeader =
-    location.pathname === "/homePage" ||
-    location.pathname === "/overviewHistory";
-  const hideHeaderPage = location.pathname;
   const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
@@ -64,21 +67,37 @@ function AppContent() {
   // Header should fade out when headerHidden is true (from context)
   const shouldFadeHeader = headerHidden;
   const handHome = useCallback(() => {
-    navigate("/homePage", {
+    navigate("/", {
+      state: { messages, requirements },
+    });
+  }, [navigate, messages, requirements]);
+
+  const handleOverview = useCallback(() => {
+    navigate("/overviewHistory", {
       state: { messages, requirements },
     });
   }, [navigate, messages, requirements]);
   // Dock显示逻辑：等header渐隐完成后再显示
+  // useEffect(() => {
+  //   console.log("headerHidden:", headerHidden);
+
+  //   if (headerHidden) {
+  //     const timer = setTimeout(() => {
+  //       setShowDock(true);
+  //     }, 300); // 等header渐隐完成
+  //     return () => clearTimeout(timer);
+  //   } else {
+  //     // setShowDock(false);
+  //   }
+  // }, [headerHidden]);
+
   useEffect(() => {
-    if (headerHidden) {
-      const timer = setTimeout(() => {
-        setShowDock(true);
-      }, 300); // 等header渐隐完成
-      return () => clearTimeout(timer);
-    } else {
-      setShowDock(false);
-    }
-  }, [headerHidden]);
+    const hiddenDock =
+      location.pathname === "/" || location.pathname === "/overviewHistory";
+    setShowDock(!hiddenDock);
+    const login = location.pathname === "/login";
+    setIsLogin(login);
+  });
 
   const openNotification = () => {
     api.open({
@@ -122,7 +141,7 @@ function AppContent() {
         squares={[50, 30]}
         className="app__grid "
       />
-      {showHeader && (
+      {!showDock && !isLogin && (
         <div
           className={`header-wrapper ${
             shouldFadeHeader ? "header-wrapper--hidden" : ""
@@ -174,7 +193,7 @@ function AppContent() {
       )}
 
       {/* Dock - Header隐藏后显示，配置与MonitoringPage一致 */}
-      {showDock && showHeader && (
+      {showDock && !isLogin && (
         <Dock
           className="app-dock"
           draggable
@@ -191,6 +210,28 @@ function AppContent() {
         >
           <DockIcon>
             <Avatar fallback="M" className="dock-avatar" />
+          </DockIcon>
+          <DockIcon>
+            <DockIconButton aria-label="Settings">
+              <HomeOutlined
+                style={{ color: "#4f4d4d", fontSize: "20px" }}
+                onClick={() => handHome()}
+              />
+            </DockIconButton>
+          </DockIcon>
+
+          <DockIcon>
+            <DockIconButton aria-label="Settings">
+              <SettingOutlined />
+            </DockIconButton>
+          </DockIcon>
+          <DockIcon>
+            <DockIconButton
+              aria-label="History"
+              onClick={() => handleOverview()}
+            >
+              <ClockCircleOutlined />
+            </DockIconButton>
           </DockIcon>
           <DockIcon>
             <AnimatedThemeToggler />
