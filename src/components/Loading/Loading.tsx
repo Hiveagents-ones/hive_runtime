@@ -43,7 +43,6 @@ const Loading = () => {
       const logo = elementsRef.current.logo;
       logo.style.animation = "none";
 
-      // ✅ 只使用标准的 boxShadow
       logo.style.boxShadow = "none";
 
       logo.style.opacity = "0.3";
@@ -94,7 +93,6 @@ const Loading = () => {
     return elapsed / duration;
   };
 
-  // ✅ 修复Logo动画 - 确保初始无阴影
   const updateLogoStyle = (progress: number) => {
     const element = elementsRef.current.logo;
     if (!element) return;
@@ -105,7 +103,6 @@ const Loading = () => {
       return; // 动画真正开始前直接返回
     }
 
-    // 修复边框颜色逻辑
     let borderColor = "transparent";
     if (progress <= 0.15) {
       borderColor = "#fff transparent transparent transparent";
@@ -123,7 +120,6 @@ const Loading = () => {
     const opacity = Math.min(1, 0.3 + progress * 0.7);
     element.style.opacity = opacity.toString();
 
-    // ✅ 只在特定进度后才添加阴影
     if (progress >= 0.6) {
       const shadowIntensity = (progress - 0.6) * 2.5;
       if (shadowIntensity > 0) {
@@ -132,7 +128,6 @@ const Loading = () => {
         element.style.boxShadow = `0 0 ${blur}px rgba(255, 255, 255, ${alpha})`;
       }
     } else {
-      // ✅ 在60%进度前确保没有阴影
       element.style.boxShadow = "none";
     }
 
@@ -175,7 +170,6 @@ const Loading = () => {
     const element = elementsRef.current.round;
     if (!element) return;
 
-    // ✅ 确保初始无阴影
     if (progress <= 0.01) {
       element.style.boxShadow = "none";
     }
@@ -215,7 +209,6 @@ const Loading = () => {
 
     element.style.borderColor = borderColor;
 
-    // ✅ 只在特定进度后添加阴影
     if (progress >= 0.6) {
       const shadowIntensity = (progress - 0.6) * 2;
       if (shadowIntensity > 0) {
@@ -267,7 +260,6 @@ const Loading = () => {
   useEffect(() => {
     const startAnimation = () => {
       if (Object.values(elementsRef.current).every((el) => el !== null)) {
-        // ✅ 再次确保初始状态
         if (elementsRef.current.logo) {
           elementsRef.current.logo.style.boxShadow = "none";
         }
