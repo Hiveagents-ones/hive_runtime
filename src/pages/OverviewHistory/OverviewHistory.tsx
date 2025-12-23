@@ -171,7 +171,6 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
           ],
           label: { show: true, position: "inside" },
           labelLine: { show: false },
-         
           itemStyle: {
             color: (params: { name: string }) => {
               if (params.name === "进行中") {
@@ -187,9 +186,9 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
       ],
       legend: {
         orient: "vertical",
-        right: 10,
+        right: 30,
         top: "center",
-        //  textStyle: { color:" var(--color-brand-primary)" },
+        textStyle:{color:"#6f6f6f"},
         formatter: (name: string) =>
           `${name}: ${
             name === "进行中"
@@ -243,13 +242,20 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
       {/* 数据概览区域 */}
       <h3 className="overview-h3">我的数据</h3>
 
-      <div style={{ margin: "20px auto", width: "1380px" }}>
+      {/* <div style={{ margin: "20px auto", width: "1380px" }}> */}
+      <div style={{ margin: "20px auto", width: "72vw" }}>
         <Row>
           {/* 饼图卡片 */}
           <div className="overview-pie">
             <div className="overview-project">项目:</div>
-            <div style={{ height: "200px" }}>
-              <div style={{ height: "152px" }} ref={pieChartRef} />
+            <div
+              style={{
+                height: "18.7vh",
+                width: "16.88vw",
+                marginTop: "-1.5rem",
+              }}
+            >
+              <div style={{ height: "14vh" }} ref={pieChartRef} />
               <div className="overview-total">
                 总项目数量： {taskStats.doing + taskStats.done + taskStats.todo}
               </div>

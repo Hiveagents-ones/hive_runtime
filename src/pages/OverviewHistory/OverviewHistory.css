@@ -1,18 +1,20 @@
 .overview {
   position: relative;
-  padding: 20px 30px;
-  width: 1408px;
-  margin: 100px auto;
+  padding: 1.25rem 1.87rem;
+  /* width: 1408px; */
+  width: 70vw;
+  margin: 0 auto;
+  margin-top: 5.5rem;
   z-index: 10;
 }
 .overview-h3 {
-  font-size: 40px;
+  font-size: 2.5rem;
   font-family: math;
   color: #343c6a;
 }
 .overview-pie {
-  width: 424px;
-  height: 256px;
+  width: 21vw;
+  height: 258px;
   border-radius: 15px;
   margin-left: 10px;
   background: var(--color-avatar-bg);
@@ -21,70 +23,66 @@
     0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
 }
 .overview-project {
-  font-size: 20px;
+  font-size: 1.25rem;
   color: var(--color-brand-primary);
   margin: 10px 0 0 20px;
 }
 .overview-total {
-  text-align: center;
-  margin-top: 10px;
-  font-size: 20px;
+  font-size: 1.25rem;
   color: var(--color-brand-primary);
+  margin-top: 0.6rem;
+  margin-left: 12.5rem
 }
 .overview-card {
   /* margin: 20px 0; */
   background: var(--color-brand-primary-lightest);
   /* border: 1px solid #d1cfcfff; */
-  border-radius: 15px;
-  width: 851px;
+  border-radius: 0.93rem;
+  width: 44.32vw;
   border: none;
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
     0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
-  height: 256px;
-  margin-left: 20px;
+  height: 258px;
+  margin-left: 2rem;
 }
 .overview-Usage {
   height: 200px;
   text-align: center;
   line-height: 80px;
-  /* font-size: 20px;
-  color: var(--color-text-heading);
-  height: 200;
-  padding: 20px; */
 }
 .overview-property {
-  padding: 0 20px;
-  width: 240px;
+  padding: 0 1.25rem;
+  width: 12.5vw;
 }
 .overview-Usage-text {
-  padding: 0 20px;
-  width: 240px;
-  font-size: 30px;
+  padding: 0 1.25rem;
+  width: 12.5vw;
+  font-size: 1.875rem;
   line-height: 80px;
   border-left: 1px solid #bbb8b8ff;
   margin: 0 auto;
 }
 
 .overview-property-Text {
-  font-size: 24px;
+  font-size: 1.5rem;
   color: var(--color-brand-primary);
 }
 
 .overview-button {
   margin-top: 5px;
-  width: 113px;
+  width: 5.5vw;
   line-height: 32px;
-  font-size: 15px;
+  font-size: 0.93rem;
   border: 1px solid #bbb8b8ff;
   color: var(--color-brand-primary);
   background-color: transparent;
   border-radius: 4px;
-  margin-left: 88px;
+  margin-left: 5.5rem;
 }
 .overview-project-list {
   display: flex;
   justify-content: space-between;
-  width: 1270px;
+   width: 65vw;
   margin-bottom: 10;
 }
 
@@ -98,11 +96,11 @@
   background-color: var(--color-brand-primary-active) !important;
 }
 .overview-project-content {
-  width: 424px;
-  height: 472px;
+  width: 21vw;
+  height: 42.78vh;
   border-radius: 8px;
   background: var(--color-avatar-bg);
-  margin: 10px;
+  margin: 0.93rem;
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
     0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
 }
