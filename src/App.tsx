@@ -107,7 +107,7 @@ function AppContent() {
         </div>
       ),
       description: (
-        <div style={{ color: "var( --color-text-heading)" }}>
+        <div style={{ color: "var( --color-text-heading)" }} >
           This is the content of the notification. This is the content of the
           notification. This is the content of the notification
         </div>

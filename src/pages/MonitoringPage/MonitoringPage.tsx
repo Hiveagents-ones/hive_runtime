@@ -1,21 +1,10 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { ChevronRight, ChevronLeft } from "lucide-react";
 import {
-  Avatar,
-  AnimatedThemeToggler,
   ProjectMonitoring,
   ProgressBar,
-  Dock,
-  DockIcon,
-  DockIconButton,
 } from "../../components";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
-import {
-  ClockCircleOutlined,
-  SettingOutlined,
-  HomeOutlined,
-} from "@ant-design/icons";
 import "./MonitoringPage.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";

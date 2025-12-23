@@ -108,3 +108,37 @@ export function extractResults<T>(data: unknown): T[] {
   // Fallback: return empty array
   return [];
 }
+
+/**
+ * 通用埋点发送方法
+ * @param {Object} data - 埋点数据
+ * @param {string} data.eventId - 标准化事件ID
+ * @param {string} data.page - 页面名称
+ * @param {string} [data.userId] - 用户ID（可选）
+ * @param {Object} [data.extra] - 额外上报字段（可选）
+ */
+export function trackEvent(data:any) {
+  // 1. 补全基础数据
+  const trackData = {
+    eventId: data.eventId,
+    page: data.page,
+    userId: data.userId || localStorage.getItem('userId') || '匿名用户',
+    timestamp: new Date().getTime(), // 触发时间戳
+    ...data.extra // 扩展字段
+  };
+
+  // 2. 发送埋点数据（对接埋点平台SDK，这里以神策为例）
+  if (window.sa) {
+    // 神策SDK的track方法：上报事件
+    window.sa.track(trackData.eventId, trackData);
+  } else {
+    // 测试环境：打印数据，也可通过ajax/post发送到自己的后端
+    console.log('埋点数据上报：', trackData);
+    // 示例：用fetch发送到自定义埋点接口
+    fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(trackData)
+    });
+  }
+}

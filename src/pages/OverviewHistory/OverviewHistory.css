@@ -66,8 +66,15 @@
 .overview-property-Text {
   font-size: 1.5rem;
   color: var(--color-brand-primary);
+  font-family:"Poppins";
+  font-weight: none;
 }
-
+.overview-property-value{
+  font-size: 2rem;
+  color: var(--color-brand-primary);
+  font-family:"Poppins";
+  font-weight: bold;
+}
 .overview-button {
   margin-top: 5px;
   width: 5.5vw;

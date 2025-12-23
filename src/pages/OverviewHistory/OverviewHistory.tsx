@@ -269,7 +269,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
                 <Text strong className="overview-property-Text">
                   运行时间
                 </Text>
-                <div className="overview-property-Text">
+                <div className="overview-property-value">
                   {usageQuota.runtime}
                 </div>
               </div>
@@ -277,8 +277,8 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
                 <Text strong className="overview-property-Text">
                   token使用情况
                 </Text>
-                <div className="overview-property-Text">
-                  {usageQuota.creditsUsed.toLocaleString()}
+                <div className="overview-property-value">
+                  {usageQuota.creditsUsed.toLocaleString()} <span style={{fontSize:"1.25rem"}}>token</span>
                 </div>
               </div>
 
@@ -289,8 +289,8 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
                 <Text strong className="overview-property-Text">
                   剩余token数量
                 </Text>
-                <div className="overview-property-Text">
-                  {usageQuota.creditsRemaining.toLocaleString()}
+                <div className="overview-property-value" style={{marginTop:'10px'}}>
+                  {usageQuota.creditsRemaining.toLocaleString()} <span style={{fontSize:"1.25rem"}}>tokens</span>
                 </div>
                 <Progress
                   percent={Math.round((usageQuota.creditsUsed / 20000) * 100)}
