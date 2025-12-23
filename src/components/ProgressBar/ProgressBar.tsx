@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import lodingIcon from "../../../src/assets/loding-icon.png";
 import "./ProgressBar.css";
 
 // 进度组件 Props 类型
@@ -23,7 +24,7 @@ export function ProgressBar({
       await new Promise((resolve) => setTimeout(resolve, duration));
       // 接口返回成功后，进度直接到100%
       setProgress(100);
-      projectDisplay()
+      projectDisplay();
     } catch (error) {
       console.error("接口请求失败:", error);
     }
@@ -63,7 +64,15 @@ export function ProgressBar({
           <span className="progress-text">{progress}%</span>
         </div>
       </div>
-
+      <div className="progress-content">
+        <div>正在为各 Agent 分派第一轮任务......</div>
+        <div>正在准备进入协作工作状态......</div>
+        <div>
+          <img src={lodingIcon} />
+          AI 团队已准备就绪，即将进入工作界面
+          <img src={lodingIcon} />
+        </div>
+      </div>
       {/* 线性进度条 */}
       <div className="linear-progress">
         <div
