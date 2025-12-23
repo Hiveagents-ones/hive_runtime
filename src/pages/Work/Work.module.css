@@ -1102,6 +1102,10 @@
   min-height: 0;
 }
 
+.thinkIcon {
+  color: var(--v-text-title-sub-main-color);
+}
+
 .thinkText {
   width: 100%;
   padding: 10px 0;

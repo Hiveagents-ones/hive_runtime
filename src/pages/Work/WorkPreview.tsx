@@ -22,7 +22,7 @@ const PreviewContainer = () => {
       <div className={styles.previewDetailBody}>
         <div className={styles.previewChat}>
           <div className={styles.chatItemBody}>
-            <div className={styles.chatItemTitle}>Thinking:</div>
+            <div className={styles.chatItemTitle}>思考历史:</div>
             <div className={styles.thinkBody}>
               <div className={styles.thinkItem}>
                 <div className={styles.thinkIcon}>
@@ -43,7 +43,7 @@ const PreviewContainer = () => {
             </div>
           </div>
           <div className={styles.chatItemBody}>
-            <div className={styles.chatItemTitle}>Task Board:</div>
+            <div className={styles.chatItemTitle}>任务板:</div>
             <div className={styles.taskList}>
               <div className={styles.taskItem}>
                 <div className={styles.taskUserInfo}>
@@ -85,7 +85,7 @@ const PreviewContainer = () => {
             </div>
           </div>
           <div className={styles.chatItemBody}>
-            <div className={styles.chatItemTitle}>Collaboration:</div>
+            <div className={styles.chatItemTitle}>协作历史:</div>
             <div className={styles.collaborationBody}>
               <div className={styles.collaborationItem}>
                 <div className={styles.collabAvatar}>
@@ -154,7 +154,7 @@ const WorkerPopup: React.FC<WorkerPopupProps> = ({
         <div className={styles.workerHeader}>
           <div className={styles.workerAvatar}>
             {workerInfo.avatar ? (
-              <img src={workerInfo.avatar} alt={workerInfo.name} />
+              <AvataAnt src={workerInfo.avatar} size={48} />
             ) : (
               <AvataAnt
                 style={{ backgroundColor: "#3d5af1" }}
@@ -312,6 +312,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
         description:
           item.workerDescription || "This is a worker description...",
         department: item.workerDepartment || "Engineering",
+        avatar: item.avatar,
       },
     };
   });

@@ -274,7 +274,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
               <div className={styles.filesBody}>
                 <div className={styles.header}>
                   <div className={styles.title}>
-                    <div className={styles.name}>Files</div>
+                    <div className={styles.name}>文件目录</div>
                     <div className={styles.count}>{fileCount} files</div>
                   </div>
                   <div className={styles.downAllBtn}>
@@ -320,7 +320,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
                       checked={docAllDownload}
                       className={styles.docHeadCheckbox}
                     ></Checkbox>
-                    <div className={styles.name}>documents</div>
+                    <div className={styles.name}>可预览的文件</div>
                     <div className={styles.docCount}>
                       {docItems.length} files
                     </div>
