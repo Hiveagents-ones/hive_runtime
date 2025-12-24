@@ -24,6 +24,7 @@ export interface AgentListItem {
   duty: string;
   avatar: string;
   costPerMin: number;
+  description:string,
 }
 
 export interface AgentThinking {

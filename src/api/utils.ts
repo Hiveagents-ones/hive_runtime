@@ -28,7 +28,7 @@ export function keysToCamelCase<T>(obj: unknown): T {
     return obj.map((item) => keysToCamelCase(item)) as T;
   }
 
-  if (typeof obj === 'object') {
+  if (typeof obj === "object") {
     const result: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
       const camelKey = toCamelCase(key);
@@ -52,7 +52,7 @@ export function keysToSnakeCase<T>(obj: unknown): T {
     return obj.map((item) => keysToSnakeCase(item)) as T;
   }
 
-  if (typeof obj === 'object') {
+  if (typeof obj === "object") {
     const result: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
       const snakeKey = toSnakeCase(key);
@@ -71,13 +71,13 @@ export function buildQueryString(params: Record<string, unknown>): string {
   const searchParams = new URLSearchParams();
 
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== '') {
+    if (value !== undefined && value !== null && value !== "") {
       searchParams.append(toSnakeCase(key), String(value));
     }
   }
 
   const queryString = searchParams.toString();
-  return queryString ? `?${queryString}` : '';
+  return queryString ? `?${queryString}` : "";
 }
 
 /**
@@ -101,7 +101,7 @@ export function extractResults<T>(data: unknown): T[] {
   }
 
   // If it's a paginated response, extract results
-  if (data && typeof data === 'object' && 'results' in data) {
+  if (data && typeof data === "object" && "results" in data) {
     return (data as PaginatedResponse<T>).results;
   }
 
@@ -111,34 +111,38 @@ export function extractResults<T>(data: unknown): T[] {
 
 /**
  * 通用埋点发送方法
- * @param {Object} data - 埋点数据
- * @param {string} data.eventId - 标准化事件ID
- * @param {string} data.page - 页面名称
- * @param {string} [data.userId] - 用户ID（可选）
- * @param {Object} [data.extra] - 额外上报字段（可选）
+ * @param {Object} options - 埋点配置项
+ * @param {string} options.eventId - 标准化事件ID（必填）
+ * @param {string} options.page - 页面名称（必填）
+ * @param {Object} [options.extra] - 额外上报的自定义字段（可选）
  */
-export function trackEvent(data:any) {
-  // 1. 补全基础数据
+export function trackEvent(options: any) {
+  // 1. 校验必填参数，避免上报异常
+  if (!options.eventId || !options.page) {
+    console.error("埋点参数缺失：eventId和page为必填项");
+    return;
+  }
+
+  // 2. 构造标准埋点数据（统一字段格式）
   const trackData = {
-    eventId: data.eventId,
-    page: data.page,
-    userId: data.userId || localStorage.getItem('userId') || '匿名用户',
-    timestamp: new Date().getTime(), // 触发时间戳
-    ...data.extra // 扩展字段
+    eventId: options.eventId, // 事件ID（标准化）
+    page: options.page, // 页面名称
+    userId: localStorage.getItem("userId") || "匿名用户", // 用户唯一标识
+    timestamp: new Date().getTime(), // 事件触发时间戳
+    ...options.extra, // 扩展字段（如按钮名称、停留时长）
   };
 
-  // 2. 发送埋点数据（对接埋点平台SDK，这里以神策为例）
+  // 3. 对接埋点平台SDK（以神策分析为例，可替换为友盟/百度统计等）
   if (window.sa) {
-    // 神策SDK的track方法：上报事件
-    window.sa.track(trackData.eventId, trackData);
+    window.sa.track(trackData.eventId, trackData); // 神策SDK上报
   } else {
-    // 测试环境：打印数据，也可通过ajax/post发送到自己的后端
-    console.log('埋点数据上报：', trackData);
-    // 示例：用fetch发送到自定义埋点接口
-    fetch('/api/track', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(trackData)
+    // 测试环境：打印埋点数据，也可通过fetch发送到自定义后端接口
+    console.log("【埋点上报】", trackData);
+    // 可选：发送到自己的埋点服务接口
+    fetch("/api/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(trackData),
     });
   }
 }

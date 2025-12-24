@@ -68,7 +68,7 @@ export function StartProjectNot({ handleConfirmMenu }: StartProjectNotProps) {
   }, []);
 
   const menuFun = () => {
-    navigate("/homePage", {
+    navigate("/", {
       state: { messages, requirements },
     });
   };

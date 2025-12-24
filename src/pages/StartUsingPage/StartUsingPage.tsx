@@ -54,7 +54,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
   }, []);
   // 登录/激活逻辑
   const handleLogin = () => {
-    navigate("/homePage", {
+    navigate("/", {
       state: { messages, requirements },
     });
     if (!phone) {
