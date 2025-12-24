@@ -21,6 +21,7 @@ export interface ExpandedDataType {
   platform: string;
   name: string;
   upgradeNum: string;
+  duty: string;
 }
 export interface Message {
   id: string;
@@ -31,7 +32,8 @@ export interface DataType {
   key: React.Key;
   name: string;
   platform: string;
-  version: string;
+  duty: string;
+  date: string;
   upgradeNum: string;
   costPerMin: string;
 }
@@ -99,11 +101,11 @@ export function StartProject({
             id: member.id,
             name: member.agent.name,
             platform: member.agent.avatar,
-            version: member.agent.duty,
+            duty: member.agent.duty,
             upgradeNum:
               member.agent.description ||
               `${member.agent.name} - 专业的${member.agent.duty}`,
-            costPerMin: member.agent.costPerMin,
+            date: member.cost,
           })
         );
         // 转换所有 Agent 为可替换选项
@@ -114,6 +116,7 @@ export function StartProject({
             date: agent.costPerMin,
             platform: agent.avatar,
             name: agent.name,
+            duty:agent.duty,
             upgradeNum: agent.description || `${agent.name} - ${agent.duty}`,
           })
         );
@@ -153,6 +156,26 @@ export function StartProject({
       </div>
     );
   };
+  // 二级表格点击事件：替换对应父行数据
+  const handleChildRowClick = (
+    childRecord: ExpandedDataType,
+    parentKey: any
+  ) => {
+    setParentData((prev) =>
+      prev.map((item) =>
+        item.key === parentKey
+          ? {
+              ...item,
+              date: childRecord.date,
+              platform: childRecord.platform,
+              name: childRecord.name,
+              duty: childRecord.duty,
+              upgradeNum: childRecord.upgradeNum,
+            }
+          : item
+      )
+    );
+  };
 
   // 鼠标移入到二级表格显示右边的对勾按钮
   const handSeleKey = (key: any) => {
@@ -160,35 +183,12 @@ export function StartProject({
     setHandleRowMouseLeave(true);
   };
   const menuFun = () => {
-    navigate("/homePage", {
+    navigate("/", {
       state: { messages, requirements },
     });
   };
-  const onExpandun = (record: any, e: any, onExpand: any) => {
-    // setPprentData(record)
-    onExpand(record, e);
-  };
-  const onReplaceRow = (recordKey: any, record: any) => {
-    console.log(record);
-    console.log(parentData);
-    setParentData(
-      // parentData.map((item) => (item.id === record.id ? record : item))
-      (parentData) =>
-        parentData.map((item) => {
-          if (item.key === recordKey) {
-            return {
-              ...item,
-              name: record.name,
-              upgradeNum: record.upgradeNum,
-              version: record.version,
-              costPerMin: record.costPerMin,
-              platform: record.platform,
-            };
-          }
-          return item;
-        })
-    );
-    // setExpandedRowKeys([]);
+  const onExpandun = (record: { key: any }) => {
+    setExpandedRowKeys((prev) => (prev[0] === record.key ? [] : [record.key]));
   };
 
   const checkScrollPosition = useCallback(
@@ -238,108 +238,10 @@ export function StartProject({
   void setExpandedRequirements;
 
   const expandedRowRender = () => {
-    //二级表格的数据
-    const columns1: TableColumnsType<ExpandedDataType> = [
-      {
-        title: "",
-        width: 80,
-        dataIndex: ["date", "platform"],
-        key: "platform",
-        render: (_text, record) => (
-          <Space align="center">
-            <Avatar src={record.platform} alt={record.name} />
-            <Text
-              type="secondary"
-              style={{
-                color: "var(--color-brand-primary-dark)",
-                fontSize: "17px",
-                opacity: "0.4",
-              }}
-            >
-              ¥{Math.floor(record.date)}/分钟
-            </Text>
-          </Space>
-        ),
-      },
-      {
-        title: "",
-        width: 80,
-        dataIndex: "name",
-        key: "name",
-        render: (record) => {
-          return (
-            <div style={{ fontWeight: "bold", fontSize: "22px" }}>{record}</div>
-          );
-        },
-      },
-      {
-        title: "",
-        width: 120,
-        dataIndex: "upgradeNum",
-        key: "upgradeNum",
-        render: (text, record) => (
-          <div>
-            <span style={{ fontSize: "22px" }}>{record.upgradeNum}</span>
-            <div style={{ textAlign: "right" }}>
-              <Popover
-                placement="leftTop"
-                title={<div style={{ marginLeft: "20px" }}>{title}</div>}
-                content={getContent(text)}
-                overlayInnerStyle={{
-                  padding: "20px 0 0 0",
-                  backgroundColor: "var(--color-bg-card)",
-                }}
-                trigger="click"
-                styles={{
-                  root: {
-                    width: "550px",
-                  },
-                }}
-              >
-                <span className="custom-Popover-span">... 更多</span>
-              </Popover>
-            </div>
-          </div>
-        ),
-      },
-      Table.EXPAND_COLUMN,
-    ];
     // 使用 API 加载的可替换 Agent 数据
-    return (
-      <Table
-        className="custom-table"
-        columns={columns1}
-        showHeader={false}
-        dataSource={alternativeAgents}
-        expandedRowKeys={expandedRowKeys}
-        onExpandedRowsChange={() => setExpandedRowKeys}
-        onRow={(record) => {
-          return {
-            onMouseEnter: () => handSeleKey(record.key),
-            onMouseLeave: () => setHandleRowMouseLeave(false),
-            // 鼠标移入行
-          };
-        }}
-        expandable={{
-          expandedRowRender,
-          expandIcon: ({ record }) =>
-            handleRowMouseLeave && selectRowKey === record.key ? (
-              <Button
-                style={{ border: "none", backgroundColor: "transparent" }}
-                onClick={() => onReplaceRow(record.key, record)}
-              >
-                <CheckCircleOutlined className="custom-table-icon" />
-              </Button>
-            ) : (
-              ""
-            ),
-        }}
-        pagination={false}
-      />
-    );
   };
 
-  const columns2: TableColumnsType<DataType> = [
+  const parentColumns: TableColumnsType<DataType> = [
     {
       title: `智能体(${parentData.length})`,
       width: 120,
@@ -356,7 +258,7 @@ export function StartProject({
               opacity: "0.4",
             }}
           >
-            ¥{Math.floor(record?.costPerMin)}/分钟
+            ¥{Math.floor(record?.date)}/分钟
           </Text>
         </Space>
       ),
@@ -375,8 +277,8 @@ export function StartProject({
     {
       title: "岗位",
       width: 100,
-      dataIndex: "version",
-      key: "version",
+      dataIndex: "duty",
+      key: "duty",
       render: (record) => {
         return <div style={{ fontSize: "22px" }}>{record}</div>;
       },
@@ -433,7 +335,71 @@ export function StartProject({
       </div>
     );
   }
-
+  const childColumns: TableColumnsType<ExpandedDataType> = [
+    {
+      title: "",
+      width: 80,
+      dataIndex: ["date", "platform"],
+      key: "platform",
+      render: (_text, record) => (
+        <Space align="center">
+          <Avatar src={record.platform} alt={record.name} />
+          <Text
+            type="secondary"
+            style={{
+              color: "var(--color-brand-primary-dark)",
+              fontSize: "17px",
+              opacity: "0.4",
+            }}
+          >
+            ¥{Math.floor(record.date)}/分钟
+          </Text>
+        </Space>
+      ),
+    },
+    {
+      title: "",
+      width: 80,
+      dataIndex: "name",
+      key: "name",
+      render: (record) => {
+        return (
+          <div style={{ fontWeight: "bold", fontSize: "22px" }}>{record}</div>
+        );
+      },
+    },
+    {
+      title: "",
+      width: 120,
+      dataIndex: "upgradeNum",
+      key: "upgradeNum",
+      render: (text, record) => (
+        <div>
+          <span style={{ fontSize: "22px" }}>{record.upgradeNum}</span>
+          <div style={{ textAlign: "right" }}>
+            <Popover
+              placement="leftTop"
+              title={<div style={{ marginLeft: "20px" }}>{title}</div>}
+              content={getContent(text)}
+              overlayInnerStyle={{
+                padding: "20px 0 0 0",
+                backgroundColor: "var(--color-bg-card)",
+              }}
+              trigger="click"
+              styles={{
+                root: {
+                  width: "550px",
+                },
+              }}
+            >
+              <span className="custom-Popover-span">... 更多</span>
+            </Popover>
+          </div>
+        </div>
+      ),
+    },
+    Table.EXPAND_COLUMN,
+  ];
   return (
     <div className="StartProject-layout">
       <div className="StartProject-layout__chat">
@@ -449,16 +415,49 @@ export function StartProject({
           <span className="StartProject-layout__Project_title2">团队组建</span>
         </h2>
         <Table
-          columns={columns2}
+          columns={parentColumns}
           className="parent-table"
           style={{ maxHeight: "800px", overflow: "auto" }}
+          expandedRowKeys={expandedRowKeys}
           pagination={false}
+          expandedRowRender={(parentRecord) => (
+            <Table
+              dataSource={alternativeAgents}
+              className="custom-table"
+              columns={childColumns}
+              showHeader={false}
+              pagination={false}
+              // 子行点击事件：传递父行 key 用于匹配替换
+              onRow={(record) => {
+                return {
+                  onMouseEnter: () => handSeleKey(record.key),
+                  onMouseLeave: () => setHandleRowMouseLeave(false),
+                  // 鼠标移入行
+                };
+              }}
+              expandable={{
+                expandedRowRender,
+                expandIcon: ({ record }) =>
+                  handleRowMouseLeave && selectRowKey === record.key ? (
+                    <Button
+                      style={{ border: "none", backgroundColor: "transparent" }}
+                      onClick={() =>
+                        handleChildRowClick(record, parentRecord.key)
+                      }
+                    >
+                      <CheckCircleOutlined className="custom-table-icon" />
+                    </Button>
+                  ) : (
+                    ""
+                  ),
+              }}
+            />
+          )}
           expandable={{
-            expandedRowRender,
-            expandIcon: ({ onExpand, record }) => (
+            expandIcon: ({ record }) => (
               <SwapOutlined
                 style={{ fontSize: "28px" }}
-                onClick={(e) => onExpandun(record, e, onExpand)}
+                onClick={() => onExpandun(record)}
               />
             ),
           }}

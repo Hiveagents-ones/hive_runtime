@@ -58,7 +58,7 @@ export function LoginPage({}: LoginPageProps) {
   }, []);
   // 登录/激活逻辑
   const handleLogin = () => {
-    navigate("/homePage", {
+    navigate("/", {
       state: { messages, requirements },
     });
 
