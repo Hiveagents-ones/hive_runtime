@@ -26,6 +26,7 @@ import {
   MonitoringPage,
   OverviewHistory,
   StartUsingPage,
+  CommunityPage,
 } from "./pages";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import "./App.css";
@@ -249,6 +250,9 @@ function AppContent() {
         <Route path="/overviewHistory" element={<OverviewHistory />} />
         {/* 交付页面 */}
         <Route path="/delivery" element={<Delivery />} />
+        {/* 社区也米啊吗 */}
+        <Route path="/community" element={<CommunityPage />} />
+
       </Routes>
 
       {/* File Preview Dialog */}
