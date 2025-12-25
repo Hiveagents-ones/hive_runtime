@@ -269,7 +269,7 @@ function App() {
   return (
     <BrowserRouter>
       <AppProvider>
-        <CommunityProject />
+        <AppContent />
       </AppProvider>
     </BrowserRouter>
   );
