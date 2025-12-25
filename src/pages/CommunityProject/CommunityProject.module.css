@@ -192,3 +192,223 @@
   word-break: break-all;
   padding-bottom: 10px;
 }
+
+/* 项目详情样式 */
+.projectDetailContainer {
+  position: absolute;
+  bottom: 40px;
+  left: 20px;
+  display: flex;
+  width: 70vw;
+  height: 90vh;
+  background-color: rgba(241, 241, 241, 0.9);
+  border-radius: 20px;
+  z-index: 2;
+}
+
+.projectDetailBody {
+  display: flex;
+  width: 95%;
+  margin: 40px auto;
+}
+
+.preview {
+  flex: 3;
+  height: 100%;
+  border-radius: 10px;
+}
+
+.projectInfo {
+  position: relative;
+  flex: 1;
+  padding: 0 10px;
+}
+
+.projectInfo::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -10px; /* 改为右侧 */
+  width: 1px;
+  height: 100%;
+  background: linear-gradient(
+    to bottom,
+    /* 改为从上到下的渐变方向 */ transparent 0%,
+    var(--v-border-color, rgba(0, 0, 0, 0.1)) 20%,
+    var(--v-border-color, rgba(0, 0, 0, 0.2)) 50%,
+    var(--v-border-color, rgba(0, 0, 0, 0.1)) 80%,
+    transparent 100%
+  );
+}
+
+.infoItem {
+  width: 100%;
+  padding: 8px 0;
+  max-height: 33.33%;
+  overflow-y: scroll;
+  /* overflow: auto; */
+  position: relative;
+}
+
+/* 除了最后一个都有下边框 */
+.infoItem:not(:last-child) {
+  position: relative;
+}
+
+/* 渐变下边框 - 两头浅中间深 */
+.infoItem:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    var(--v-border-color, rgba(0, 0, 0, 0.1)) 20%,
+    var(--v-border-color, rgba(0, 0, 0, 0.2)) 50%,
+    var(--v-border-color, rgba(0, 0, 0, 0.1)) 80%,
+    transparent 100%
+  );
+}
+
+.infoItemTitle {
+  color: #6a696c;
+  font-weight: 500;
+  font-size: 16px;
+}
+
+.infoItemDesc {
+  font-size: 14px;
+  color: #6a696c;
+  line-height: 2;
+}
+
+.infoItemAvatar {
+  margin: 20px 0;
+}
+
+.agentDesc {
+  display: flex;
+  align-items: center;
+}
+
+.agentLink {
+  flex: 1;
+  font-size: 22px;
+}
+
+.commentList {
+  padding: 20px 0;
+}
+
+.commentItem {
+  display: flex;
+  align-items: center;
+  padding: 10px 20px;
+  background-color: #fff;
+  border-radius: 20px 20px 20px 0;
+  margin-bottom: 20px;
+  /* 立体阴影效果 */
+  box-shadow: 
+    /* 主阴影：柔和投影 */ 0 4px 12px rgba(0, 0, 0, 0.08),
+    /* 次阴影：增强立体感 */ 0 2px 6px rgba(0, 0, 0, 0.05),
+    /* 内阴影：顶部高光效果 */ inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.commentAvatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.commentContent {
+  flex: 1;
+  margin-left: 10px;
+}
+
+.commentHeader {
+  display: flex;
+  align-items: center;
+}
+
+.commentName {
+  font-size: 14px;
+  font-weight: 500;
+  color: #000;
+}
+
+.commentTime {
+  font-size: 14px;
+  color: #adadad;
+  margin-left: 10px;
+}
+
+.commentInfo {
+  font-size: 12px;
+  color: #000;
+  margin-top: 10px;
+}
+
+.infoFooter {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100px;
+  z-index: 10;
+}
+
+.footerBody {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.footerCost {
+  flex: 1;
+  text-align: center;
+  font-size: 18px;
+  color: #6a696c;
+  font-weight: 500;
+}
+
+.tryBtn {
+  width: 140px;
+  height: 60px;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 600;
+  font-size: 20px;
+  background: linear-gradient(
+    to right,
+    #89dfec 0%,
+    /* 天蓝色开始 */ #84b5da 50%,
+    /* 中间过渡色1 */ #7ca2cb 50%,
+    /* 中间蓝灰色 */ #84b5da 75%,
+    /* 中间过渡色2 */ #89dfec 100% /* 回到天蓝色 */
+  );
+
+  background-size: 200% 100%;
+  background-position: 100% 0;
+
+  border: none;
+  cursor: pointer;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 8px 20px rgba(137, 223, 236, 0.8), 0 10px 5px #84b5da;
+}
+
+.tryBtn:hover {
+  background-position: 0 0;
+
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(137, 223, 236, 0.4),
+    0 0 15px rgba(124, 162, 203, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.tryBtn:active {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(137, 223, 236, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}

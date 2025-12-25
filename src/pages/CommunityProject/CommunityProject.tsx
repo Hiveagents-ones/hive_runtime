@@ -5,6 +5,7 @@ import styles from "./CommunityProject.module.css";
 import type { projectItemProps } from "@/type/community";
 import CommunityBgImg from "@/assets/community-bg.png";
 import { projectList } from "@/data/MockCommunity";
+import ProjectDetail from "./ProjectDetail";
 
 const CommunityProject = () => {
   const [searchText, setSearchText] = useState("");
@@ -30,6 +31,7 @@ const CommunityProject = () => {
       className={styles.communityProjectContainer}
       style={{ backgroundImage: `url(${CommunityBgImg})` }}
     >
+      {/* <ProjectDetail /> */}
       <div className={styles.communityProjectBody}>
         <Row className={styles.search}>
           <Col lg={{ span: 8 }} xs={{ span: 20 }}>
