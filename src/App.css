@@ -135,6 +135,7 @@
   --v-focus-shadow-color: rgba(20, 201, 201, 0.2);
 
   /* 背景相关变量 */
+  --v-liked-bg-color: #f7696e;
   --v-file-tree-bg-page-color: #f1f7f7;
   --v-sidebar-bg-color: #e5faf2;
   --v-page-bg-color: #ffffff;

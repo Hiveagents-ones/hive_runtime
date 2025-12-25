@@ -1,0 +1,193 @@
+/* CommunityProject.module.css */
+.communityProjectContainer {
+  position: relative;
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow-y: scroll;
+}
+
+/* 噪点效果 */
+.communityProjectContainer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(#000 0 0.0001%, #fff 0 0.0002%) 60% 60%/3000px
+      3000px,
+    repeating-conic-gradient(#000 0 0.0001%, #fff 0 0.0002%) 40% 40%/2000px
+      3000px;
+  background-blend-mode: difference;
+  mix-blend-mode: overlay;
+  opacity: 0.6;
+  pointer-events: none; /* 防止噪点层干扰交互 */
+}
+
+.communityProjectBody {
+  flex: 1;
+  height: 100%;
+  position: relative; /* 确保内容在噪点层之上 */
+  z-index: 1;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  flex-shrink: 0;
+  margin: 100px 0;
+}
+
+.customInput {
+  width: 100%;
+  border-radius: 30px !important;
+  height: 48px !important;
+  padding-left: 15px !important;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background-color: #fff;
+  color: #333 !important;
+  font-size: 20px;
+  /* 外发光效果 */
+  box-shadow: 
+    /* 基础外发光 */ 0 0 15px rgba(0, 0, 0, 0.1),
+    0 0 30px rgba(0, 0, 0, 0.1), 0 0 45px rgba(255, 255, 255, 0.4),
+    /* 增强立体感的投影 */ 0 4px 20px rgba(0, 0, 0, 0.15),
+    0 2px 8px rgba(0, 0, 0, 0.1) !important;
+}
+
+.customInput :global(.ant-input) {
+  background: #fff !important;
+  color: #333 !important;
+  font-weight: 400;
+  padding: 8px !important;
+  padding-right: 0 !important;
+}
+
+.customInput :global(.ant-input::placeholder) {
+  color: #333 !important;
+}
+
+.customInput :global(.ant-input-suffix) {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.customInput:hover {
+  border-color: rgba(255, 255, 255, 0.8) !important;
+  transform: translateY(-1px);
+  /* 增强外发光 - 更亮更宽的光晕 */
+  box-shadow: 
+    /* 增强基础外发光 */ 0 0 18px rgba(0, 0, 0, 0.12),
+    0 0 35px rgba(0, 0, 0, 0.12), 0 0 60px rgba(255, 255, 255, 0.5),
+    /* 增强立体投影 */ 0 6px 25px rgba(0, 0, 0, 0.2),
+    0 3px 12px rgba(0, 0, 0, 0.15),
+    /* 添加白色光晕 */ 0 0 10px rgba(255, 255, 255, 0.6) !important;
+}
+
+.customInput:focus,
+.customInput:focus-within {
+  border-color: rgba(255, 255, 255, 1) !important;
+  outline: none;
+  transform: translateY(-2px);
+  box-shadow: 0 0 25px rgba(255, 255, 255, 0.7),
+    0 0 50px rgba(255, 255, 255, 0.6), 0 0 80px rgba(255, 255, 255, 0.5),
+    0 0 20px rgba(0, 0, 0, 0.15), 0 0 40px rgba(0, 0, 0, 0.15),
+    0 8px 35px rgba(0, 0, 0, 0.25), 0 4px 15px rgba(0, 0, 0, 0.2) !important;
+}
+
+.projectList {
+  width: 95%;
+  margin: 0 auto !important;
+}
+
+.projectItem {
+  margin-bottom: 30px;
+  border-radius: 20px;
+  background-color: rgba(241, 241, 241, 0.7);
+  box-shadow: 
+    /* 基础外发光 */ 0 0 15px rgba(0, 0, 0, 0.1),
+    0 0 30px rgba(0, 0, 0, 0.1), 0 0 45px rgba(255, 255, 255, 0.4),
+    /* 增强立体感的投影 */ 0 4px 20px rgba(0, 0, 0, 0.15),
+    0 2px 8px rgba(0, 0, 0, 0.1) !important;
+  cursor: pointer;
+}
+
+.projectItemContent {
+  position: relative;
+  width: 95%;
+  margin: 0 auto;
+  padding: 1px;
+}
+
+.likedContent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 20px;
+  left: 10px;
+  width: 40px;
+  height: 40px;
+  background-color: #f0f1ed;
+  border-radius: 50%;
+  font-size: 25px;
+  color: #a9aaaa;
+}
+
+.liked {
+  color: var(--v-liked-bg-color);
+}
+
+.projectItemImg {
+  width: 100%;
+  height: 200px;
+  border-radius: 20px;
+  margin-top: 10px;
+}
+
+.projectTaginfo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 0;
+  padding-bottom: 10px;
+}
+
+.projectTagList {
+  display: flex;
+  align-items: center;
+}
+
+.projectTag {
+  padding: 4px 6px;
+  border: 1px solid #e9e8dd;
+  border-radius: 8px;
+  font-size: 10px;
+  background-color: #e6eaea;
+}
+
+.projectTag:not(:last-child) {
+  margin-right: 10px;
+}
+
+.projectTitle {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 10px;
+}
+
+.projectDesc {
+  font-size: 14px;
+  color: var(--v-text-secondary-color);
+  line-height: 2;
+  /* 多行省略 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 4; /* 显示行数 */
+  -webkit-box-orient: vertical;
+  word-break: break-all;
+}

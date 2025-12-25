@@ -38,6 +38,7 @@ import {
 } from "@ant-design/icons";
 import type { Message, Requirement, PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
+import CommunityProject from "./pages/CommunityProject/CommunityProject";
 const { Search } = Input;
 type SearchProps = GetProps<typeof Input.Search>;
 // Demo file for FilePreviewDialog
@@ -107,7 +108,7 @@ function AppContent() {
         </div>
       ),
       description: (
-        <div style={{ color: "var( --color-text-heading)" }} >
+        <div style={{ color: "var( --color-text-heading)" }}>
           This is the content of the notification. This is the content of the
           notification. This is the content of the notification
         </div>
@@ -268,7 +269,7 @@ function App() {
   return (
     <BrowserRouter>
       <AppProvider>
-        <AppContent />
+        <CommunityProject />
       </AppProvider>
     </BrowserRouter>
   );
