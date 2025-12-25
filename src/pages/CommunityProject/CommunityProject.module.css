@@ -190,4 +190,5 @@
   -webkit-line-clamp: 4; /* 显示行数 */
   -webkit-box-orient: vertical;
   word-break: break-all;
+  padding-bottom: 10px;
 }
