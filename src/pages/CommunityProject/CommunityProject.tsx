@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Col, Row, Input, Avatar } from "antd";
 import { SearchOutlined, HeartFilled } from "@ant-design/icons";
+import { DndContext } from "@dnd-kit/core";
 import styles from "./CommunityProject.module.css";
 import type { projectItemProps } from "@/type/community";
 import CommunityBgImg from "@/assets/community-bg.png";
@@ -27,6 +28,8 @@ const CommunityProject = () => {
   const projectListRef = useRef<HTMLDivElement>(null);
   const globalCardRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Record<number, HTMLDivElement>>({});
+  // 控制卡片动画激活状态
+  const [cardAnimateActive, setCardAnimateActive] = useState(false);
 
   // 位置计算逻辑 + 新增视口坐标转换
   const calculateClickedPosition = useCallback(
@@ -144,9 +147,13 @@ const CommunityProject = () => {
       e.preventDefault();
 
       if (clickedProjectId === id) {
-        setClickedProjectId(null);
-        setClickedPosition(null);
-        setClickedProjectData(null);
+        // 关闭时重置动画状态
+        setCardAnimateActive(false);
+        setTimeout(() => {
+          setClickedProjectId(null);
+          setClickedPosition(null);
+          setClickedProjectData(null);
+        }, 300); // 等待动画结束
       } else {
         const projectData = projectListParams.find((item) => item.id === id);
         if (!projectData) return;
@@ -154,9 +161,15 @@ const CommunityProject = () => {
         const newPosition = calculateClickedPosition(id);
         console.log("点击项目ID:", id, "计算位置:", newPosition);
 
+        // 先设置位置和数据，再激活动画
         setClickedProjectId(id);
         setClickedPosition(newPosition);
         setClickedProjectData(projectData);
+
+        // 延迟激活动画（确保样式已更新）
+        setTimeout(() => {
+          setCardAnimateActive(true);
+        }, 50);
       }
     },
     [clickedProjectId, calculateClickedPosition, projectListParams]
@@ -289,24 +302,26 @@ const CommunityProject = () => {
     if (!clickedProjectId || !clickedPosition || !clickedProjectData)
       return null;
 
-    // 全局卡片样式（使用转换后的视口坐标）
     const globalCardStyle: React.CSSProperties = {
-      position: "fixed", // 全局fixed定位（解决遮挡）
-      top: `${clickedPosition.viewportTop}px`, // 转换后的视口top
-      left: `${clickedPosition.viewportLeft}px`, // 转换后的视口left
-      zIndex: 9999, // 最高层级
-      width: `calc(25% - 12px)`, // 匹配你原有的宽度
+      position: "fixed",
+      top: `${clickedPosition.viewportTop}px`,
+      left: `${clickedPosition.viewportLeft}px`,
+      zIndex: 9999,
+      width: `calc(25% - 12px)`,
       minWidth: "280px",
       height: "420px",
       pointerEvents: "auto",
-      transform: "translateZ(0)", // 硬件加速
-      transition: "all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)",
+      transform: "translateZ(0)",
+      transition: "all 0.6s cubic-bezier(0.25, 1, 0.5, 1)",
     };
 
     return (
       <div
         ref={globalCardRef}
-        className={`${styles.projectItem} ${styles.hovered}`}
+        // 增加动画激活类名
+        className={`${styles.projectItem} ${styles.hovered} ${
+          cardAnimateActive ? styles.active : ""
+        }`}
         style={globalCardStyle}
         onClick={(e) => e.stopPropagation()}
       >
@@ -355,7 +370,7 @@ const CommunityProject = () => {
     clickedProjectId,
     clickedPosition,
     clickedProjectData,
-    handleCloseClick,
+    cardAnimateActive,
     changeProjectLiked,
   ]);
 
