@@ -1,4 +1,4 @@
-/* CommunityProject.module.css */
+/* 基础容器 */
 .communityProjectContainer {
   position: relative;
   display: flex;
@@ -7,7 +7,7 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  /* overflow-y: scroll; */
+  overflow-x: hidden;
 }
 
 /* 噪点效果 */
@@ -23,16 +23,18 @@
   mix-blend-mode: overlay;
   opacity: 0.15;
   pointer-events: none;
+  z-index: 1;
 }
 
 .communityProjectBody {
   flex: 1;
   height: 100%;
   position: relative;
-  z-index: 1;
-  padding-bottom: 50px;
+  overflow-x: hidden;
+  z-index: 2;
 }
 
+/* 搜索区域 */
 .search {
   display: flex;
   align-items: center;
@@ -40,7 +42,9 @@
   width: 100%;
   height: 48px;
   flex-shrink: 0;
-  margin: 100px 0 50px 0;
+  margin: 100px 0;
+  position: relative;
+  z-index: 100;
 }
 
 .customInput {
@@ -58,112 +62,160 @@
   transition: all 0.3s ease;
 }
 
-.customInput :global(.ant-input) {
-  background: #fff !important;
-  color: #333 !important;
-  font-weight: 400;
-  padding: 8px !important;
-  padding-right: 0 !important;
-}
-
-.customInput :global(.ant-input::placeholder) {
-  color: #333 !important;
-}
-
-.customInput :global(.ant-input-suffix) {
-  color: rgba(255, 255, 255, 0.9) !important;
-}
-
-.customInput:hover {
-  border-color: rgba(255, 255, 255, 0.8) !important;
-  transform: translateY(-1px);
-  box-shadow: 0 0 18px rgba(0, 0, 0, 0.12), 0 0 35px rgba(0, 0, 0, 0.12),
-    0 0 60px rgba(255, 255, 255, 0.5), 0 6px 25px rgba(0, 0, 0, 0.2),
-    0 3px 12px rgba(0, 0, 0, 0.15), 0 0 10px rgba(255, 255, 255, 0.6) !important;
-}
-
-.customInput:focus,
-.customInput:focus-within {
-  border-color: rgba(255, 255, 255, 1) !important;
-  outline: none;
-  transform: translateY(-2px);
-  box-shadow: 0 0 25px rgba(255, 255, 255, 0.7),
-    0 0 50px rgba(255, 255, 255, 0.6), 0 0 80px rgba(255, 255, 255, 0.5),
-    0 0 20px rgba(0, 0, 0, 0.15), 0 0 40px rgba(0, 0, 0, 0.15),
-    0 8px 35px rgba(0, 0, 0, 0.25), 0 4px 15px rgba(0, 0, 0, 0.2) !important;
-}
-
+/* 项目列表容器 */
 .projectList {
+  position: relative;
   width: 95%;
   margin: 0 auto !important;
-  transition: all 0.3s ease;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-height: 500px;
+  z-index: 10;
 }
 
+/* 项目项基础样式 */
 .projectItem {
   position: relative;
-  margin-bottom: 30px;
   border-radius: 20px;
-  background-color: rgba(241, 241, 241, 0.7);
+  background-color: rgba(241, 241, 241, 0.85);
   box-shadow: 0 0 15px rgba(0, 0, 0, 0.1), 0 0 30px rgba(0, 0, 0, 0.1),
     0 0 45px rgba(255, 255, 255, 0.4), 0 4px 20px rgba(0, 0, 0, 0.15),
     0 2px 8px rgba(0, 0, 0, 0.1);
   cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  height: 380px;
+  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
   overflow: hidden;
-  will-change: transform, height, box-shadow;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  cursor: pointer;
+  flex: 1 0 calc(25% - 12px);
+  min-width: 280px;
+  max-width: calc(25% - 12px);
+  opacity: 1;
+  height: 380px;
+  z-index: 1;
 }
 
-.projectItem:hover:not(.projectItemActive) {
-  transform: translateY(-5px);
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2), 0 5px 15px rgba(0, 0, 0, 0.15),
-    0 0 60px rgba(255, 255, 255, 0.5);
-}
-
-/* 激活状态 - 变长效果 */
-.projectItemActive {
-  height: 500px !important; /* 最大高度 */
-  z-index: 10;
+/* 鼠标悬停效果 - 高度增加 */
+.projectItem:hover:not(.hovered) {
+  height: 420px;
   transform: translateY(-8px) scale(1.02);
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(5px);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25), 0 10px 30px rgba(0, 0, 0, 0.2),
     0 5px 20px rgba(0, 0, 0, 0.15), 0 0 70px rgba(255, 255, 255, 0.6),
     inset 0 0 20px rgba(255, 255, 255, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.5);
-  animation: expandProject 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  pointer-events: auto; /* 确保可以交互 */
+  z-index: 2;
 }
 
-@keyframes expandProject {
+.projectItem.hovered {
+  position: fixed !important; /* 强制fixed */
+  height: 420px !important;
+  min-width: 280px;
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 0 50px rgba(255, 255, 255, 0.8),
+    0 0 100px rgba(255, 255, 255, 0.6), 0 0 150px rgba(255, 255, 255, 0.4),
+    0 20px 60px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.25),
+    inset 0 0 20px rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  pointer-events: auto !important;
+  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  animation: moveToRight 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  transform: translateZ(0);
+  border-radius: 20px;
+  overflow: hidden;
+  z-index: 9999 !important; /* 强制最高层级 */
+}
+
+/* 移动到行末的动画 */
+@keyframes moveToRight {
   0% {
-    height: 380px;
-    transform: translateY(0) scale(1);
+    opacity: 0.8;
+    transform: translate(0, 0);
   }
   100% {
-    height: 500px;
-    transform: translateY(-8px) scale(1.02);
+    opacity: 1;
+    transform: translate(0, 0);
   }
 }
 
+/* ========== 遮罩层 - 确保在选中卡片下方 ========== */
+.hoverOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  z-index: 1000 !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  cursor: pointer;
+}
+
+.hoverOverlay.active {
+  opacity: 1;
+  pointer-events: auto;
+  animation: fadeInOverlay 0.4s ease forwards;
+}
+
+/* 遮罩层淡入动画 */
+@keyframes fadeInOverlay {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ========== ProjectDetail容器 ========== */
+.projectDetailWrapper {
+  position: fixed;
+  bottom: 40px;
+  left: 20px;
+  width: 70vw;
+  height: 90vh;
+  z-index: 1001 !important; /* 在遮罩层上方，选中卡片下方 */
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+
+.projectDetailWrapper.active {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* 当有选中项目时，其他项目模糊处理 */
+.projectList:has(.projectItem.hovered) .projectItem:not(.hovered) {
+  filter: blur(4px);
+  opacity: 0.5;
+  pointer-events: none !important;
+}
+
+/* ========== 卡片内容区域样式 ========== */
 .projectItemContent {
   position: relative;
   width: 95%;
   margin: 0 auto;
-  padding: 1px;
   height: 100%;
   display: flex;
   flex-direction: column;
 }
 
+/* 点赞按钮样式 */
 .likedContent {
   display: flex;
   align-items: center;
   justify-content: center;
   position: absolute;
-  top: 20px;
+  top: 18px;
   left: 10px;
   width: 40px;
   height: 40px;
@@ -177,39 +229,46 @@
 }
 
 .likedContent:hover {
+  background-color: #e0e1dd;
   transform: scale(1.1);
 }
 
 .liked {
-  color: var(--v-liked-bg-color);
+  color: #ff4d4f; /* 补充点赞颜色，避免依赖未定义的变量 */
 }
 
+/* 项目图片 */
 .projectItemImg {
   width: 100%;
   height: 200px;
-  border-radius: 20px;
-  margin-top: 10px;
   object-fit: cover;
+  border-radius: 15px;
+  margin-top: 10px;
   transition: transform 0.3s ease;
 }
 
-.projectItemActive .projectItemImg {
+.projectItem:hover:not(.hovered) .projectItemImg {
   transform: scale(1.03);
 }
 
+.projectItem.hovered .projectItemImg {
+  height: 220px;
+  border-radius: 12px;
+}
+
+/* 项目标签信息 */
 .projectTaginfo {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 0;
-  padding-bottom: 10px;
+  padding: 15px 0;
 }
 
 .projectTagList {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 8px;
 }
 
 .projectTag {
@@ -218,19 +277,14 @@
   border-radius: 8px;
   font-size: 12px;
   background-color: #e6eaea;
-  transition: all 0.3s ease;
+  white-space: nowrap;
 }
 
-.projectItemActive .projectTag {
-  background-color: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 0, 0, 0.1);
-}
-
+/* 项目详情 */
 .projectDetail {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding-bottom: 15px;
 }
 
 .projectTitle {
@@ -240,49 +294,139 @@
   color: #333;
 }
 
+.projectItem.hovered .projectTitle {
+  font-size: 18px;
+  margin-bottom: 10px;
+  color: #222;
+}
+
 .projectDesc {
   font-size: 14px;
-  color: var(--v-text-secondary-color);
+  color: #666;
   line-height: 1.6;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
-  -webkit-line-clamp: 3; /* 默认显示3行 */
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
-  transition: all 0.3s ease;
-  flex: 1;
+  max-height: 100px;
 }
 
-/* 展开状态的描述 */
-.projectDescExpanded {
+.projectItem:hover:not(.hovered) .projectDesc {
   -webkit-line-clamp: unset !important;
   overflow-y: auto !important;
-  max-height: 150px; /* 设置最大高度，超出可滚动 */
+  max-height: 150px;
   padding-right: 5px;
   line-height: 1.8;
   color: #555;
 }
 
+.projectItem.hovered .projectDesc {
+  -webkit-line-clamp: 8 !important;
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 8px;
+  line-height: 1.7;
+  color: #444;
+  font-size: 15px;
+}
+
 /* 滚动条样式 */
-.projectDescExpanded::-webkit-scrollbar {
+.projectDesc::-webkit-scrollbar {
   width: 4px;
 }
 
-.projectDescExpanded::-webkit-scrollbar-track {
+.projectDesc::-webkit-scrollbar-track {
   background: rgba(0, 0, 0, 0.05);
   border-radius: 2px;
 }
 
-.projectDescExpanded::-webkit-scrollbar-thumb {
+.projectDesc::-webkit-scrollbar-thumb {
   background: rgba(0, 0, 0, 0.2);
   border-radius: 2px;
 }
 
-.projectDescExpanded::-webkit-scrollbar-thumb:hover {
+.projectDesc::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.3);
 }
 
-/* 项目详情样式 */
+/* ========== 响应式调整 ========== */
+@media (max-width: 1400px) {
+  .projectItem.hovered {
+    width: calc(33.333% - 11px) !important;
+  }
+}
+
+@media (max-width: 1200px) {
+  .projectItem.hovered {
+    width: calc(50% - 8px) !important;
+  }
+
+  .projectDetailWrapper {
+    width: 80vw;
+  }
+}
+
+@media (max-width: 992px) {
+  .projectItem.hovered {
+    width: 100% !important;
+    position: relative !important; /* 移动端还原为relative */
+    top: auto !important;
+    left: auto !important;
+  }
+
+  .projectDetailWrapper {
+    width: 90vw;
+    left: 5vw;
+    height: 70vh;
+  }
+}
+
+@media (max-width: 768px) {
+  .search {
+    margin: 80px 0 40px 0;
+  }
+
+  .customInput {
+    font-size: 16px;
+    height: 44px !important;
+  }
+
+  .projectItem,
+  .projectItem.hovered {
+    height: 380px !important;
+    min-width: 100%;
+  }
+
+  .projectItem.hovered {
+    height: 400px !important;
+  }
+
+  .projectItemImg {
+    height: 180px;
+  }
+
+  .projectItem.hovered .projectItemImg {
+    height: 200px;
+  }
+
+  .projectDetailWrapper {
+    width: 95vw;
+    left: 2.5vw;
+    height: 60vh;
+  }
+
+  /* 移动端遮罩层稍微加深 */
+  .hoverOverlay {
+    background: rgba(255, 255, 255, 0.8) !important;
+  }
+}
+
+/* 
+----------------------------------
+项目详情样式
+----------------------------------
+ */
 .projectDetailContainer {
   position: absolute;
   bottom: 40px;
@@ -290,7 +434,7 @@
   display: flex;
   width: 70vw;
   height: 90vh;
-  background-color: rgba(241, 241, 241, 0.9);
+  background-color: rgba(241, 241, 241, 0.7);
   border-radius: 20px;
   z-index: 2;
 }
@@ -334,7 +478,7 @@
   width: 100%;
   padding: 8px 0;
   max-height: 33.33%;
-  overflow-y: scroll;
+  /* overflow-y: scroll; */
   /* overflow: auto; */
   position: relative;
 }
