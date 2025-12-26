@@ -35,6 +35,9 @@ import {
 } from "@ant-design/icons";
 import type { Message, Requirement, PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
+import CommunityProject from "./pages/CommunityProject/CommunityProject";
+const { Search } = Input;
+type SearchProps = GetProps<typeof Input.Search>;
 // Demo file for FilePreviewDialog
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
