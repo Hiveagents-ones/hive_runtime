@@ -1,28 +1,33 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
-import { ChevronRight, ChevronDown, ChevronsUpDown, ChevronsDownUp } from 'lucide-react'
-import ReactMarkdown from 'react-markdown'
-import { cn } from '@/lib/utils'
-import { Avatar } from '../Avatar'
-import './RequirementsLayout.css'
+import { useState, useRef, useEffect, useCallback } from "react";
+import {
+  ChevronRight,
+  ChevronDown,
+  ChevronsUpDown,
+  ChevronsDownUp,
+} from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import { cn } from "@/lib/utils";
+import { Avatar } from "../Avatar";
+import "./RequirementsLayout.css";
 
 // Types
 export interface Message {
-  id: string
-  type: 'user' | 'assistant'
-  content: string
+  id: string;
+  type: "user" | "assistant";
+  content: string;
 }
 
 export interface Requirement {
-  id: string
-  content: string
-  type: '需求' | '交付标准'
-  deliveryStandards?: string[]
+  id: string;
+  content: string;
+  type: "需求" | "交付标准";
+  deliveryStandards?: string[];
 }
 
 export interface RequirementsLayoutProps {
-  messages: Message[]
-  requirements: Requirement[]
-  className?: string
+  messages: Message[];
+  requirements: Requirement[];
+  className?: string;
 }
 
 /**
@@ -34,71 +39,91 @@ export function RequirementsLayout({
   requirements,
   className,
 }: RequirementsLayoutProps) {
-  const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(new Set())
-  const [messagesAtBottom, setMessagesAtBottom] = useState(true)
-  const [messagesAtTop, setMessagesAtTop] = useState(true)
-  const [requirementsAtBottom, setRequirementsAtBottom] = useState(true)
-  const [requirementsAtTop, setRequirementsAtTop] = useState(true)
+  const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(
+    new Set()
+  );
+  const [messagesAtBottom, setMessagesAtBottom] = useState(true);
+  const [messagesAtTop, setMessagesAtTop] = useState(true);
+  const [requirementsAtBottom, setRequirementsAtBottom] = useState(true);
+  const [requirementsAtTop, setRequirementsAtTop] = useState(true);
 
-  const messagesRef = useRef<HTMLDivElement>(null)
-  const requirementsRef = useRef<HTMLDivElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const messagesRef = useRef<HTMLDivElement>(null);
+  const requirementsRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   // Auto-expand panel when any requirement is expanded
-  const isExpanded = expandedRequirements.size > 0
+  const isExpanded = expandedRequirements.size > 0;
 
-  const checkScrollPosition = useCallback((
-    element: HTMLElement | null,
-    setAtBottom: (value: boolean) => void,
-    setAtTop: (value: boolean) => void
-  ) => {
-    if (!element) return
-    const { scrollTop, scrollHeight, clientHeight } = element
-    const isAtBottom = scrollHeight - scrollTop - clientHeight < 10
-    const isAtTop = scrollTop < 10
-    setAtBottom(isAtBottom)
-    setAtTop(isAtTop)
-  }, [])
+  const checkScrollPosition = useCallback(
+    (
+      element: HTMLElement | null,
+      setAtBottom: (value: boolean) => void,
+      setAtTop: (value: boolean) => void
+    ) => {
+      if (!element) return;
+      const { scrollTop, scrollHeight, clientHeight } = element;
+      const isAtBottom = scrollHeight - scrollTop - clientHeight < 10;
+      const isAtTop = scrollTop < 10;
+      setAtBottom(isAtBottom);
+      setAtTop(isAtTop);
+    },
+    []
+  );
 
   useEffect(() => {
-    const messagesEl = messagesRef.current
-    const requirementsEl = requirementsRef.current
+    const messagesEl = messagesRef.current;
+    const requirementsEl = requirementsRef.current;
 
-    const handleMessagesScroll = () => checkScrollPosition(messagesEl, setMessagesAtBottom, setMessagesAtTop)
-    const handleRequirementsScroll = () => checkScrollPosition(requirementsEl, setRequirementsAtBottom, setRequirementsAtTop)
+    const handleMessagesScroll = () =>
+      checkScrollPosition(messagesEl, setMessagesAtBottom, setMessagesAtTop);
+    const handleRequirementsScroll = () =>
+      checkScrollPosition(
+        requirementsEl,
+        setRequirementsAtBottom,
+        setRequirementsAtTop
+      );
 
     // Initial check
-    handleMessagesScroll()
-    handleRequirementsScroll()
+    handleMessagesScroll();
+    handleRequirementsScroll();
 
-    messagesEl?.addEventListener('scroll', handleMessagesScroll)
-    requirementsEl?.addEventListener('scroll', handleRequirementsScroll)
+    messagesEl?.addEventListener("scroll", handleMessagesScroll);
+    requirementsEl?.addEventListener("scroll", handleRequirementsScroll);
 
     return () => {
-      messagesEl?.removeEventListener('scroll', handleMessagesScroll)
-      requirementsEl?.removeEventListener('scroll', handleRequirementsScroll)
-    }
-  }, [checkScrollPosition, messages, requirements])
+      messagesEl?.removeEventListener("scroll", handleMessagesScroll);
+      requirementsEl?.removeEventListener("scroll", handleRequirementsScroll);
+    };
+  }, [checkScrollPosition, messages, requirements]);
 
   const toggleRequirement = (id: string) => {
-    const newExpanded = new Set(expandedRequirements)
+    const newExpanded = new Set(expandedRequirements);
     if (newExpanded.has(id)) {
-      newExpanded.delete(id)
+      newExpanded.delete(id);
     } else {
-      newExpanded.add(id)
+      newExpanded.add(id);
     }
-    setExpandedRequirements(newExpanded)
-  }
+    setExpandedRequirements(newExpanded);
+  };
 
   // Get all expandable requirement IDs
   const expandableIds = requirements
-    .filter(req => req.deliveryStandards && req.deliveryStandards.length > 0)
-    .map(req => req.id)
+    .filter((req) => req.deliveryStandards && req.deliveryStandards.length > 0)
+    .map((req) => req.id);
 
-  const allExpanded = expandableIds.length > 0 && expandableIds.every(id => expandedRequirements.has(id))
+  const allExpanded =
+    expandableIds.length > 0 &&
+    expandableIds.every((id) => expandedRequirements.has(id));
 
   return (
-    <div ref={containerRef} className={cn('requirements-layout', isExpanded && 'requirements-layout--expanded', className)}>
+    <div
+      ref={containerRef}
+      className={cn(
+        "requirements-layout",
+        isExpanded && "requirements-layout--expanded",
+        className
+      )}
+    >
       {/* Chat Section */}
       <div className="requirements-layout__chat">
         <h2 className="requirements-layout__chat-title">Chat</h2>
@@ -106,30 +131,34 @@ export function RequirementsLayout({
         <div
           ref={messagesRef}
           className={cn(
-            'requirements-layout__messages',
-            !messagesAtBottom && 'requirements-layout__messages--has-more-below',
-            !messagesAtTop && 'requirements-layout__messages--has-more-above'
+            "requirements-layout__messages",
+            !messagesAtBottom &&
+              "requirements-layout__messages--has-more-below",
+            !messagesAtTop && "requirements-layout__messages--has-more-above"
           )}
         >
           {messages.map((message) => (
             <div
               key={message.id}
               className={cn(
-                'requirements-layout__message-wrapper',
-                message.type === 'user'
-                  ? 'requirements-layout__message-wrapper--user'
-                  : 'requirements-layout__message-wrapper--assistant'
+                "requirements-layout__message-wrapper",
+                message.type === "user"
+                  ? "requirements-layout__message-wrapper--user"
+                  : "requirements-layout__message-wrapper--assistant"
               )}
             >
-              {message.type === 'assistant' && (
-                <Avatar fallback="AI" className="requirements-layout__message-avatar" />
+              {message.type === "assistant" && (
+                <Avatar
+                  fallback="AI"
+                  className="requirements-layout__message-avatar"
+                />
               )}
               <div
                 className={cn(
-                  'requirements-layout__message',
-                  message.type === 'user'
-                    ? 'requirements-layout__message--user'
-                    : 'requirements-layout__message--assistant'
+                  "requirements-layout__message",
+                  message.type === "user"
+                    ? "requirements-layout__message--user"
+                    : "requirements-layout__message--assistant"
                 )}
               >
                 <ReactMarkdown>{message.content}</ReactMarkdown>
@@ -171,16 +200,20 @@ export function RequirementsLayout({
         <div
           ref={requirementsRef}
           className={cn(
-            'requirements-layout__requirements',
-            !requirementsAtBottom && 'requirements-layout__requirements--has-more-below',
-            !requirementsAtTop && 'requirements-layout__requirements--has-more-above'
+            "requirements-layout__requirements",
+            !requirementsAtBottom &&
+              "requirements-layout__requirements--has-more-below",
+            !requirementsAtTop &&
+              "requirements-layout__requirements--has-more-above"
           )}
         >
           {requirements.map((req, index) => (
             <div key={req.id} className="requirements-layout__requirement">
               <div
                 className="requirements-layout__requirement-header"
-                onClick={() => req.deliveryStandards && toggleRequirement(req.id)}
+                onClick={() =>
+                  req.deliveryStandards && toggleRequirement(req.id)
+                }
               >
                 <span className="requirements-layout__requirement-icon">◎</span>
                 <span className="requirements-layout__requirement-content">
@@ -201,8 +234,13 @@ export function RequirementsLayout({
               {expandedRequirements.has(req.id) && req.deliveryStandards && (
                 <div className="requirements-layout__delivery-standards">
                   {req.deliveryStandards.map((standard, idx) => (
-                    <div key={idx} className="requirements-layout__delivery-standard">
-                      <span className="requirements-layout__standard-bullet">•</span>
+                    <div
+                      key={idx}
+                      className="requirements-layout__delivery-standard"
+                    >
+                      <span className="requirements-layout__standard-bullet">
+                        •
+                      </span>
                       {standard}
                     </div>
                   ))}
@@ -218,7 +256,7 @@ export function RequirementsLayout({
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-export default RequirementsLayout
+export default RequirementsLayout;

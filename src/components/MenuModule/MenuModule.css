@@ -1,0 +1,70 @@
+/* 侧边栏整体样式 */
+.custom-sider {
+  background-color: var(--color-avatar-bg);
+  opacity: 54%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  font-family: Petrona;
+  font-size: 0.94rem;
+  height: 100vh;
+  color: var(--color-brand-primary-active);
+}
+/* 侧边栏头部：ONES Logo + 折叠按钮 */
+.sider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+}
+.custom-menu-icon {
+  font-size: 15px;
+  color: var(--color-brand-primary-active);
+}
+.ones-logo {
+  font-weight: 600;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+}
+.ones-logo img {
+  height: 41px;
+  width: 41px;
+}
+.ones-logo span {
+  margin-left: 5px;
+}
+.collapse-btn {
+  font-size: 18px !important;
+  color: #000000;
+}
+/* 分类标题样式 */
+.category-title {
+  padding: 12px 20px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+}
+/* 菜单样式 */
+.custom-menu {
+  font-size: 15px;
+  background-color: var(--color-avatar-bg);
+}
+.ant-menu-inline.ant-menu-root .ant-menu-item > .ant-menu-title-content,
+.ant-menu-inline.ant-menu-root
+  .ant-menu-submenu-title
+  > .ant-menu-title-content {
+  color: var(--color-brand-primary-active);
+}
+.ant-menu-item {
+  padding-left: 20px !important;
+}
+.ant-menu-submenu-title {
+  padding-left: 20px !important;
+}
+.ant-menu-sub .ant-menu-item {
+  padding-left: 40px !important;
+}
+
+.ant-menu-light .ant-menu-item-selected,
+.ant-menu-light > .ant-menu .ant-menu-item-selected {
+  background-color: var(--color-bg-page);
+}

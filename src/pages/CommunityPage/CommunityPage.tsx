@@ -1,68 +1,21 @@
 import { useState } from "react";
-import {
-  Layout,
-  Menu,
-  Button,
-  Input,
-  Card,
-  Row,
-  Col,
-  Typography,
-  Image,
-} from "antd";
-import {
-  ArrowLeftOutlined,
-  ArrowRightOutlined,
-  SearchOutlined,
-  FolderOutlined,
-} from "@ant-design/icons";
+import { Layout, Button, Input, Card, Row, Col, Typography, Image } from "antd";
+import { SearchOutlined } from "@ant-design/icons";
 import { Avatar } from "../../components/Avatar";
+import { MenuModule } from "../../components/MenuModule";
+import loveHoverIcon from "../../../src/assets/love-hover-icon.png";
+import loveIcon from "../../../src/assets/love-icon.png";
+import Vector1 from "../../../src/assets/Vector1.png";
+import Vector2 from "../../../src/assets/Vector2.png";
+import Vector3 from "../../../src/assets/Vector3.png";
+import Vector4 from "../../../src/assets/Vector4.png";
+import Vector5 from "../../../src/assets/Vector5.png";
+import { WordRotate } from "../../components";
+import type { MenuProps } from "antd";
 import "./CommunityPage.css"; // 自定义样式文件
 
-const { Header, Sider, Content } = Layout;
+const { Header, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
-
-// 菜单数据（匹配设计稿的层级和名称）
-const menuItems = [
-  {
-    key: "life",
-    label: "生活",
-    // icon: <FolderOutlined />,
-    children: [
-      { key: "learning", label: "Learning" },
-      {
-        key: "career",
-        label: "Career",
-        children: [
-          { key: "resume", label: "Resume Formatting" },
-          { key: "wording", label: "Wording Enhancement" },
-          { key: "mock", label: "Mock Interviewer" },
-          { key: "job", label: "Job Matching Analysis" },
-        ],
-      },
-    ],
-  },
-  { key: "creative", label: "学习" },
-  { key: "business", label: "职业" },
-  { key: "engineering", label: "创造" },
-  { key: "finance", label: "商业" },
-  { key: "health", label: "工程" },
-  {
-    key: "travel",
-    label: "金融与法律",
-    children: [
-      { key: "itinerary", label: "Itinerary Generator" },
-      { key: "budget", label: "Travel Budget Assistant" },
-      { key: "packing", label: "Packing List Generator" },
-      { key: "route", label: "Sightseeing Route Planner" },
-      { key: "reco", label: "Recommendations" },
-      { key: "events", label: "Local Events Organizer" },
-      { key: "rental", label: "Rental Comparison Tool" },
-      { key: "moving", label: "Moving Services Guide" },
-    ],
-  },
-  { key: "social", label: "健康" },
-];
 
 // 卡片数据
 const cardList = Array(4).fill({
@@ -76,51 +29,17 @@ const cardList = Array(4).fill({
 
 export interface CommunityPageProps {}
 export function CommunityPage({}: CommunityPageProps) {
-  const [collapsed, setCollapsed] = useState(false); // 控制侧边栏折叠/展开
-
+  const [isloveIcon, setIsloveIcon] = useState(-1); // 控制图片上的心
+  const handleCardClick = (index: any) => {
+    setIsloveIcon((prev) => (prev === index ? -1 : index));
+  };
+  const handMenu: MenuProps["onClick"] = (e) => {
+    console.log("click ", e);
+  };
   return (
     <Layout style={{ minHeight: "100vh" }}>
-      {/* 左侧侧边栏：定制展开/折叠样式 */}
-      <Sider
-        trigger={null}
-        collapsible
-        collapsed={collapsed}
-        width={229}
-        className="custom-sider"
-      >
-        {/* 侧边栏头部：ONES Logo + 折叠按钮 */}
-        <div className="sider-header">
-          {!collapsed && (
-            <div className="ones-logo">
-              <span>ONES</span>
-            </div>
-          )}
-          <Button
-            type="text"
-            icon={collapsed ? <ArrowLeftOutlined /> : <ArrowRightOutlined />}
-            onClick={() => setCollapsed(!collapsed)}
-            className="collapse-btn"
-          />
-        </div>
-
-        <div className="category-title">
-          <FolderOutlined style={{ marginRight: 8 }} onClick={() => {}} />
-          {!collapsed && <span>分类</span>}
-        </div>
-        {/* 菜单：折叠时仅显示图标，展开时显示完整层级 */}
-        {!collapsed && (
-          <Menu
-            mode="inline"
-            items={menuItems}
-            className="custom-menu"
-            // expandIcon={({ isOpen }) =>
-            //   isOpen ? <CaretDownOutlined /> : <CaretRightOutlined />
-            // }
-            style={{ borderRight: 0, marginTop: 16 }}
-          />
-        )}
-      </Sider>
-
+      {/* 左侧侧边栏 */}
+      <MenuModule handMenu={handMenu} />
       <Layout>
         {/* 主内容区域 */}
         <Content className="content">
@@ -137,46 +56,95 @@ export function CommunityPage({}: CommunityPageProps) {
           </Header>
           {/* 标题模块 */}
           <div className="title-section">
-            <Title level={2} style={{ fontSize: "2.5rem" }}>
+            <Title
+              level={2}
+              style={{
+                fontSize: "2.5rem",
+                color: "var(--color-brand-primary-active)",
+              }}
+            >
               注重交付质量的低门槛AI多智能体协作平台
             </Title>
-            <Paragraph style={{ fontSize: "20px" }}>
+            {/* <WordRotate
+              words={[
+                "注重交付质量的低门槛AI多智能体协作平台",
+                "我们是注重交付质量的低门槛多智能体协作平台，结果可追溯，专业。",
+              ]}
+            /> */}
+
+            <Paragraph
+              style={{
+                fontSize: "20px",
+                color: "var(--color-brand-primary-active)",
+              }}
+            >
               我们是注重交付质量的低门槛多智能体协作平台，结果可追溯，专业。
             </Paragraph>
             <div className="btn-container">
+              <img src={Vector1} />
               <button className="gradient-btn">前往了解 →</button>
+              <img src={Vector5} />
+              <img src={Vector4} style={{position:"absolute",left:'130px',top:"70px"}}/>
+              <img src={Vector2} style={{position:"absolute",left:'150px',top:"-5px"}}/>
+              <img src={Vector3} style={{position:"absolute",left:'160px',top:"60px"}}/>
             </div>
-            {/* <Button type="primary" size="middle" icon={<SearchOutlined />}>
-              前往了解 →
-            </Button> */}
           </div>
           <div className="comm-line-text">Ones团队精选案例</div>
           {/* 卡片列表 */}
           <Row gutter={[24, 24]} className="card-list">
             {cardList.map((item, index) => (
               <Col key={index} xs={24} sm={12} md={6}>
+                {/* <Card style={{backgroundColor:'var( --color-bg-card-hover)'}} */}
                 <Card
+                  style={{ backgroundColor: "var(--color-login-input)" }}
                   cover={
-                    <Image
-                      alt="card-img"
-                      src={item.image}
-                      style={{
-                        height: 372,
-                        objectFit: "cover",
-                        borderRadius: "30px",
-                      }}
-                    />
+                    <div>
+                      <Image
+                        alt="card-img"
+                        src={item.image}
+                        style={{
+                          height: 302,
+                          width: 500,
+                          objectFit: "cover",
+                          borderRadius: "30px",
+                        }}
+                      />
+                      <div
+                        style={{
+                          position: "absolute",
+                          top: "30px",
+                          left: "30px",
+                        }}
+                      >
+                        <img
+                          alt="card-img"
+                          src={isloveIcon === index ? loveIcon : loveHoverIcon}
+                        />
+                      </div>
+                    </div>
                   }
                   hoverable
                   className="custom-card"
+                  onClick={() => handleCardClick(index)}
                 >
-                  <div style={{display:"flex",justifyContent:"flex-space-evenly"}}>
-                    <Button>网站</Button>
-                    <Button>ChatGPT 5</Button>
+                  <div className="custom-card-but">
+                    <div>
+                      <Button>网站</Button>
+                      <Button>ChatGPT 5</Button>
+                    </div>
                     <Avatar src={item?.avatar} alt={item?.avatar} />
                   </div>
-                  <Text strong>{item.title}</Text>
-                  <Paragraph size="small" ellipsis={{ rows: 2 }}>
+                  <Text strong style={{ fontSize: "17px" }}>
+                    {item.title}
+                  </Text>
+                  <Paragraph
+                    style={{
+                      fontSize: "14px",
+                      color: "#929393ff",
+                      lineHeight: "28px",
+                    }}
+                    ellipsis={{ rows: 4 }}
+                  >
                     {item.desc}
                   </Paragraph>
                 </Card>

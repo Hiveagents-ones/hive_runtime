@@ -1,0 +1,15 @@
+.header-wrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: var(--color-bg-page, #ffffff);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.header-wrapper--hidden {
+  opacity: 0;
+  transform: translateY(-100%);
+  pointer-events: none;
+}
