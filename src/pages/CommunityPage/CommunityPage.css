@@ -1,0 +1,205 @@
+/* 顶部头部 */
+.comm-header {
+  /* background: #fff !important; */
+  padding: 0 24px !important;
+  display: flex !important;
+  background: none;
+  justify-content: center !important;
+  align-items: center !important;
+  /* border-bottom: 1px solid #f0f0f0; */
+  margin-top: 30px;
+}
+
+.comm-search-input {
+  width: 24.31rem !important;
+  border-radius: 100px !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  height: 30px !important;
+  padding-left: 15px !important;
+  background: rgba(255, 255, 255, 0.15) !important;
+  backdrop-filter: blur(10px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(180%) !important;
+  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.1),
+    0 0 20px rgba(255, 255, 255, 0.1), 0 0 30px rgba(2, 0, 0, 0.1) !important;
+  /* color: #333 !important; */
+  color: var(--color-brand-primary-active);
+  transition: all 0.3s ease !important;
+  height: 46px !important;
+}
+
+/* 主内容区 */
+.content {
+  padding: 32px 100px !important;
+  background-color: var(--color-bg-page) !important;
+}
+
+/* 标题区域 */
+.title-section {
+  margin: 100px 0;
+}
+
+/* 卡片列表 */
+.card-list {
+  margin-top: 20px;
+}
+.custom-card {
+  border-radius: 30px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  padding: 12px;
+  margin-top: 20px;
+  border: none;
+  box-shadow: inset 0 0 1px rgba(4, 0, 0, 0.1), 0 0 30px rgba(1, 0, 0, 0.1),
+    0 0 30px rgba(0, 0, 0, 0.1) !important;
+}
+.custom-card:hover {
+  transform: scale(1.03);
+}
+.btn-container {
+  position: relative;
+  width: 144px;
+  height: 56px;
+  margin: 50px 0;
+}
+/* .btn-container img:nth-child(1) {
+  position: absolute;
+  left: 130px;
+  top: 70px;
+} */
+/* .btn-container img:nth-child(4) {
+  position: absolute;
+  left: 130px;
+  top: 70px;
+}
+.btn-container img:nth-child(5) {
+  position: absolute;
+  left: 130px;
+  top: 70px;
+} */
+.comm-line-text {
+  display: flex;
+  align-items: center; /* 文字与横线垂直居中 */
+  width: 45%; /* 可自定义宽度 */
+  margin: 40px auto; /* 居中显示 */
+  font-size: 20px;
+  color: var(--color-brand-primary-active);
+}
+.ant-card .ant-card-body {
+  padding: 12px !important;
+}
+/* 左右横线伪元素 */
+.comm-line-text::before {
+  content: "";
+  flex: 1; /* 横线占满剩余空间 */
+  height: 1px; /* 横线粗细 */
+  background: linear-gradient(
+    to right,
+    #ffffff,
+    var(--color-brand-primary-active),
+    var(--color-brand-primary-active)
+  );
+  /* background-size: 200% 100%; */
+  transform: translateY(-50%);
+}
+.comm-line-text::after {
+  content: "";
+  flex: 1; /* 横线占满剩余空间 */
+  height: 1px; /* 横线粗细 */
+  background: linear-gradient(
+    to left,
+    #ffffff,
+    var(--color-brand-primary-active),
+    var(--color-brand-primary-active)
+  );
+  /* background-size: 200% 100%; */
+  transform: translateY(-50%);
+}
+
+/* 文字左右间距 */
+.comm-line-text::before {
+  margin-right: 15px;
+}
+.comm-line-text::after {
+  margin-left: 15px;
+}
+/* 核心按钮样式 */
+.gradient-btn {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  border-radius: 40px; /* 椭圆圆角，匹配图片 */
+  font-size: 16px;
+  /* color: #ff9f29;  */
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  /* 裁剪超出部分，让伪元素的渐变只显示边框 */
+  overflow: hidden;
+  box-shadow: inset 0 0 2px #ffd12e, 0 0 0px #ff7c1d, 0 0 5px #ffd12e !important;
+  z-index: 1;
+
+  background: linear-gradient(90deg, #ffd12e, #ff7c1d, #ffd12e);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: gradientFlow 3s linear infinite;
+}
+.custom-card-but {
+  display: flex;
+  justify-content: space-between;
+  margin: 15px 0;
+}
+.custom-card-but div button {
+  border: none;
+  background-color: #e2e2e2;
+  font-size: 11px;
+}
+.custom-card-but div button:nth-child(2) {
+  margin-left: 20px;
+}
+/* 渐变边框的伪元素（走马灯载体） */
+.gradient-btn::before {
+  content: "";
+  position: absolute;
+  /* 仅向外扩展1px，形成边框厚度 */
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  /* 圆角比按钮大1px，完美贴合 */
+  border-radius: 41px;
+  /* 边框用橙黄渐变，匹配设计图 */
+  background: linear-gradient(90deg, #ffd12e, #ff7c1d, #ffd12e);
+  background-size: 200% 100%;
+  /* 关键：设为-1层，在按钮背景下层 */
+  z-index: -1;
+  animation: borderMove 3s linear infinite;
+  /* 裁剪内层，只留边框（核心！） */
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  padding: 2px; /* 边框厚度 */
+  animation: lightLoop 3s linear infinite;
+}
+
+/* 走马灯动画关键帧 */
+@keyframes lightLoop {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+@keyframes gradientFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
