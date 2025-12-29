@@ -33,10 +33,21 @@ const ProjectDetail = ({
           }`}
         >
           <div className={styles.infoFooter}>
-            <div className={styles.footerBody}>
-              <div className={styles.footerCost}>$14</div>
-              <Button className={styles.tryBtn}>Try Now</Button>
-            </div>
+            {!showAgentDetail ? (
+              <div className={styles.footerBody}>
+                <div className={styles.footerCost}>$14</div>
+                <Button className={styles.tryBtn}>Try Now</Button>
+              </div>
+            ) : (
+              <div className={styles.footerBody}>
+                <Button className={styles.tryBtnFull}>
+                  <div className={styles.buttonContent}>
+                    <span className={styles.mainText}>Try Now</span>
+                    <span className={styles.subText}>$140 / 轮</span>
+                  </div>
+                </Button>
+              </div>
+            )}
           </div>
           <div className={styles.infoItem}>
             <div className={styles.infoItemTitle}>Describe:</div>
