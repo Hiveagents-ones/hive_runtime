@@ -30,12 +30,17 @@ const cardList = Array(4).fill({
 export interface CommunityPageProps {}
 export function CommunityPage({}: CommunityPageProps) {
   const [isloveIcon, setIsloveIcon] = useState(-1); // 控制图片上的心
+  const [searchText, setSearchText] = useState("");
   const handleCardClick = (index: any) => {
     setIsloveIcon((prev) => (prev === index ? -1 : index));
   };
   const handMenu: MenuProps["onClick"] = (e) => {
     console.log("click ", e);
   };
+  const onSearch = (value: string) => {
+    console.log("搜索内容:", value);
+  };
+
   return (
     <Layout style={{ minHeight: "100vh" }}>
       {/* 左侧侧边栏 */}
@@ -47,46 +52,52 @@ export function CommunityPage({}: CommunityPageProps) {
           <Header className="comm-header">
             <Input
               placeholder="Search for sth"
-              // value={searchText}
-              // onChange={(e) => setSearchText(e.target.value)}
-              // onPressEnter={() => onSearch(searchText)}
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              onPressEnter={() => onSearch(searchText)}
               suffix={<SearchOutlined style={{ color: "#999" }} />}
               className="comm-search-input"
             />
           </Header>
           {/* 标题模块 */}
           <div className="title-section">
-            <Title
-              level={2}
-              style={{
-                fontSize: "2.5rem",
-                color: "var(--color-brand-primary-active)",
-              }}
-            >
-              注重交付质量的低门槛AI多智能体协作平台
-            </Title>
-            {/* <WordRotate
+            <div>
+              <Title
+                level={2}
+                style={{
+                  fontSize: "2.5rem",
+                  color: "var(--color-brand-primary-active)",
+                }}
+              >
+                注重交付质量的低门槛AI多智能体协作平台
+              </Title>
+              {/* <WordRotate
               words={[
                 "注重交付质量的低门槛AI多智能体协作平台",
                 "我们是注重交付质量的低门槛多智能体协作平台，结果可追溯，专业。",
               ]}
             /> */}
 
-            <Paragraph
-              style={{
-                fontSize: "20px",
-                color: "var(--color-brand-primary-active)",
-              }}
-            >
-              我们是注重交付质量的低门槛多智能体协作平台，结果可追溯，专业。
-            </Paragraph>
+              <Paragraph className="paragraph-text">
+                我们是注重交付质量的低门槛多智能体协作平台，结果可追溯，专业。
+              </Paragraph>
+            </div>
             <div className="btn-container">
               <img src={Vector1} />
               <button className="gradient-btn">前往了解 →</button>
               <img src={Vector5} />
-              <img src={Vector4} style={{position:"absolute",left:'130px',top:"70px"}}/>
-              <img src={Vector2} style={{position:"absolute",left:'150px',top:"-5px"}}/>
-              <img src={Vector3} style={{position:"absolute",left:'160px',top:"60px"}}/>
+              <img
+                src={Vector4}
+                style={{ position: "absolute", left: "130px", top: "70px" }}
+              />
+              <img
+                src={Vector2}
+                style={{ position: "absolute", left: "150px", top: "-5px" }}
+              />
+              <img
+                src={Vector3}
+                style={{ position: "absolute", left: "160px", top: "60px" }}
+              />
             </div>
           </div>
           <div className="comm-line-text">Ones团队精选案例</div>

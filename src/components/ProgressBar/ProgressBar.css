@@ -15,7 +15,7 @@
   justify-content: center;
   padding: 20px;
   /* 初始状态完全透明 */
-  opacity: 0;
+  /* opacity: 0; */
   /* 动画：名称 时长 速度曲线 延迟 填充模式 */
   animation: faedIn 0.8s ease-out 0.2s forwards;
 }
