@@ -171,7 +171,7 @@
   }
 }
 
-/* ========== ProjectDetailWrapper样式 【核心修改区域 全部在这里】 ========== */
+/* ========== ProjectDetailWrapper样式  ========== */
 .projectDetailWrapper {
   position: fixed;
   bottom: 40px;
@@ -194,7 +194,7 @@
   pointer-events: auto;
 }
 
-/* 窄屏Info态 - 永久保持窄宽 + 左定位，永不跳变【修复问题1核心】 */
+/* 窄屏Info态 - 永久保持窄宽 + 左定位，永不跳变*/
 .projectDetailWrapper.showInfoOnly {
   width: calc(25% - 20px) !important;
   left: 20px !important;
@@ -205,7 +205,6 @@
   transform: translateX(0);
 }
 
-/* ✅ 补全关闭动画 - 宽屏完整态 向左滑出【修复问题2核心】 */
 .projectDetailWrapper:not(.showInfoOnly):not(.active) {
   opacity: 0;
   transform: translateX(-100%);
@@ -214,7 +213,6 @@
   left: 20px !important;
 }
 
-/* ✅ 补全关闭动画 - 窄屏Info态 向左滑出【修复问题1核心+问题2核心】 */
 .projectDetailWrapper.showInfoOnly:not(.active) {
   opacity: 0;
   transform: translateX(-100%);
@@ -472,7 +470,6 @@
   min-width: 350px;
 }
 
-/* projectInfo在3:1比例下的样式 */
 .projectDetailWrapper.showInfoOnly .projectInfo {
   min-width: 100% !important;
   width: 100% !important;

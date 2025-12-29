@@ -164,32 +164,47 @@ const CommunityProject = () => {
   );
 
   // 统一的关闭所有函数
-  const closeAll = useCallback(() => {
-    // 如果有AgentDetail，同时关闭AgentDetail和ProjectDetail
-    if (showAgentDetail) {
-      // 立即设置关闭状态，触发CSS动画
-      setShowAgentDetail(false);
-      setCardAnimateActive(false);
-
-      // 延迟重置所有数据
-      setTimeout(() => {
-        setClickedProjectId(null);
-        setClickedPosition(null);
-        setClickedProjectData(null);
-      }, 400); // 匹配CSS动画时间
-    } else if (clickedProjectId) {
-      // 只有ProjectDetail，关闭ProjectDetail和卡片
-      setCardAnimateActive(false);
-
-      // 延迟重置所有数据
-      setTimeout(() => {
-        setClickedProjectId(null);
-        setClickedPosition(null);
-        setClickedProjectData(null);
+  const closeAll = useCallback(
+    (immediate = false) => {
+      // 如果有AgentDetail，同时关闭AgentDetail和ProjectDetail
+      if (showAgentDetail) {
+        // 立即关闭所有，不经过中间状态
         setShowAgentDetail(false);
-      }, 400); // 匹配CSS动画时间
-    }
-  }, [showAgentDetail, clickedProjectId]);
+        setCardAnimateActive(false);
+
+        // 不需要等待动画，立即重置所有状态
+        if (immediate) {
+          setClickedProjectId(null);
+          setClickedPosition(null);
+          setClickedProjectData(null);
+        } else {
+          setTimeout(() => {
+            setClickedProjectId(null);
+            setClickedPosition(null);
+            setClickedProjectData(null);
+          }, 400);
+        }
+      } else if (clickedProjectId) {
+        // 只有ProjectDetail，关闭ProjectDetail和卡片
+        setCardAnimateActive(false);
+
+        if (immediate) {
+          setClickedProjectId(null);
+          setClickedPosition(null);
+          setClickedProjectData(null);
+          setShowAgentDetail(false);
+        } else {
+          setTimeout(() => {
+            setClickedProjectId(null);
+            setClickedPosition(null);
+            setClickedProjectData(null);
+            setShowAgentDetail(false);
+          }, 400);
+        }
+      }
+    },
+    [showAgentDetail, clickedProjectId]
+  );
 
   // 遮罩层点击处理 - 总是关闭所有
   const handleMaskClick = useCallback(
@@ -204,7 +219,8 @@ const CommunityProject = () => {
         return; // 如果是AgentLink，不处理
       }
 
-      closeAll();
+      // 直接关闭，不经过中间状态
+      closeAll(true); // 立即关闭
     },
     [closeAll]
   );
@@ -250,13 +266,19 @@ const CommunityProject = () => {
       );
       const isClickingAgentLink = target.closest(`.${styles.agentLink}`);
 
-      // 如果点击了AgentLink，由toggleAgentDetail处理
+      // 如果点击了AgentLink，不处理
       if (isClickingAgentLink) {
         return;
       }
 
-      // 如果点击了ProjectDetail区域，不处理
-      if (isClickingProjectDetail && !isClickingAgentLink) {
+      // 点击遮罩层 - 直接关闭所有
+      if (isClickingMask) {
+        closeAll(true);
+        return;
+      }
+
+      // 如果点击了ProjectDetail区域，不处理（除了遮罩层）
+      if (isClickingProjectDetail && !isClickingMask) {
         return;
       }
 
@@ -265,34 +287,21 @@ const CommunityProject = () => {
         return;
       }
 
-      // 如果点击了全局卡片
-      if (isClickingGlobalCard) {
-        // 如果显示AgentDetail，点击卡片返回到完整状态
-        if (showAgentDetail) {
-          setShowAgentDetail(false);
-          setTimeout(() => {
-            if (clickedProjectId) {
-              setCardAnimateActive(true);
-            }
-          }, 50);
-        }
+      // 如果点击了全局卡片且显示AgentDetail，返回到完整状态
+      if (isClickingGlobalCard && showAgentDetail) {
+        setShowAgentDetail(false);
+        setTimeout(() => {
+          if (clickedProjectId) {
+            setCardAnimateActive(true);
+          }
+        }, 50);
         return;
-      }
-
-      // 点击遮罩层
-      if (isClickingMask) {
-        const syntheticEvent = {
-          stopPropagation: () => {},
-          preventDefault: () => {},
-          target: target,
-        } as unknown as React.MouseEvent;
-        handleMaskClick(syntheticEvent);
       }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [handleMaskClick, showAgentDetail, clickedProjectId]);
+  }, [closeAll, showAgentDetail, clickedProjectId]);
 
   const setItemRef = useCallback(
     (id: number, element: HTMLDivElement | null) => {
