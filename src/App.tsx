@@ -36,8 +36,8 @@ import {
 import type { Message, Requirement, PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
 import CommunityProject from "./pages/CommunityProject/CommunityProject";
-const { Search } = Input;
-type SearchProps = GetProps<typeof Input.Search>;
+// const { Search } = Input;
+// type SearchProps = GetProps<typeof Input.Search>;
 // Demo file for FilePreviewDialog
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
@@ -102,7 +102,7 @@ function AppContent() {
         className="app__grid "
       />
       {/* 头部dock */}
-      {!showDock && !isLogin && <HeaderSearch />} 
+      {!showDock && !isLogin && <HeaderSearch />}
 
       {/* Dock - Header隐藏后显示，配置与MonitoringPage一致 */}
       {showDock && !isLogin && (
