@@ -662,3 +662,133 @@
   box-shadow: 0 4px 10px rgba(137, 223, 236, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
+
+/* 
+----------------------------------
+Agent详情样式
+----------------------------------
+ */
+
+.agentDetailContainer {
+  position: absolute;
+  bottom: 40px;
+  right: 20px;
+  display: flex;
+  width: 70vw;
+  height: 90vh;
+  background-color: rgba(241, 241, 241, 0.7);
+  border-radius: 20px;
+  z-index: 99999;
+}
+
+.agentDetailBody {
+  display: flex;
+  width: 95%;
+  margin: 40px auto;
+}
+
+.agentList {
+  flex: 1;
+  height: 100%;
+  overflow-y: auto;
+  padding-right: 10px; /* 滚动条右侧间距 */
+  box-sizing: border-box; /* 确保内边距不影响宽度 */
+}
+
+.agentList::-webkit-scrollbar {
+  width: 6px;
+}
+
+.agentList::-webkit-scrollbar-track {
+  background: #abacb0;
+  border-radius: 3px;
+}
+
+.agentList::-webkit-scrollbar-thumb {
+  background: #abacb0;
+  border-radius: 3px;
+}
+
+.agentList::-webkit-scrollbar-thumb:hover {
+  background: #abacb0;
+}
+
+.agentItem {
+  position: relative;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.agentAvatar {
+  position: absolute;
+  top: 45px;
+  left: 20px;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 4px solid #fff;
+}
+.agentItemImg {
+  width: 100%;
+  height: 92px;
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+}
+
+.agentDetail {
+  padding: 10px;
+  background-color: #fff;
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+
+.agentName {
+  font-size: 18px;
+  font-weight: 500;
+  color: #000;
+  padding-top: 30px;
+}
+
+.agentJob {
+  padding: 10px 0;
+  font-size: 14px;
+  color: #000;
+}
+
+.agentDescInfo {
+  display: inline-block;
+  font-size: 14px;
+  color: #000;
+}
+
+.agentDescTitle {
+  font-size: 15px;
+  vertical-align: baseline;
+}
+
+.agentFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.footerItem {
+  display: flex;
+  flex: 1;
+  font-size: 16px;
+}
+
+.footerItemTitle {
+  color: #868687;
+  margin-right: 10px;
+}
+
+.footerItemValue {
+  color: #000;
+  font-size: 18px;
+}
+
+.agentPreview {
+  flex: 2;
+}

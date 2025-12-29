@@ -7,6 +7,7 @@ import type { projectItemProps } from "@/type/community";
 import CommunityBgImg from "@/assets/community-bg.png";
 import { projectList } from "@/data/MockCommunity";
 import ProjectDetail from "./ProjectDetail";
+import AgentDetail from "./AgentDetail";
 
 interface Position {
   top: number; // 相对列表容器的top
@@ -159,7 +160,7 @@ const CommunityProject = () => {
         if (!projectData) return;
 
         const newPosition = calculateClickedPosition(id);
-        console.log("点击项目ID:", id, "计算位置:", newPosition);
+        // console.log("点击项目ID:", id, "计算位置:", newPosition);
 
         // 先设置位置和数据，再激活动画
         setClickedProjectId(id);
@@ -400,7 +401,8 @@ const CommunityProject = () => {
       >
         <ProjectDetail />
       </div>
-
+      {/* Agent详情层 */}
+      {/* <AgentDetail /> */}
       {/* 主体内容 */}
       <div className={styles.communityProjectBody}>
         <Row className={styles.search}>
