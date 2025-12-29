@@ -9,7 +9,7 @@ const AgentDetail = () => {
         <div className={styles.agentList}>
           {agentList.map((item) => {
             return (
-              <div className={styles.agentItem}>
+              <div className={styles.agentItem} key={item.id}>
                 <img
                   src={item.avatar}
                   alt="头像"

@@ -93,7 +93,7 @@
   z-index: 1;
 }
 
-/* 鼠标悬停效果 - 高度增加 */
+/* 鼠标悬停效果 */
 .projectItem:hover:not(.hovered) {
   height: 420px;
   transform: translateY(-8px) scale(1.02);
@@ -119,16 +119,13 @@
     inset 0 0 20px rgba(255, 255, 255, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.8) !important;
   pointer-events: auto !important;
-  /* 重点：修改动画属性，增加transform过渡 */
-  transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1) !important;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
   transform: translateZ(0);
   border-radius: 20px;
   overflow: hidden;
   z-index: 9999 !important;
-  /* 初始状态：透明+偏移，用于入场动画 */
   opacity: 0;
   transform: translateX(-20px) translateY(10px) scale(0.98);
-  /* 强制硬件加速 */
   will-change: transform, opacity, top, left;
 }
 
@@ -137,19 +134,12 @@
   transform: translateX(0) translateY(0) scale(1);
 }
 
-/* 移动到行末的动画 */
-@keyframes moveToRight {
-  0% {
-    opacity: 0.8;
-    transform: translate(0, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
+.projectItem.hovered:not(.active) {
+  opacity: 0;
+  transform: translateX(-20px) translateY(10px) scale(0.98) !important;
 }
 
-/* ========== 遮罩层 - 确保在选中卡片下方 ========== */
+/* ========== 遮罩层 ========== */
 .hoverOverlay {
   position: fixed;
   top: 0;
@@ -172,7 +162,6 @@
   animation: fadeInOverlay 0.4s ease forwards;
 }
 
-/* 遮罩层淡入动画 */
 @keyframes fadeInOverlay {
   0% {
     opacity: 0;
@@ -182,27 +171,102 @@
   }
 }
 
-/* ========== ProjectDetail容器 ========== */
+/* ========== ProjectDetailWrapper样式 【核心修改区域 全部在这里】 ========== */
 .projectDetailWrapper {
   position: fixed;
   bottom: 40px;
-  left: 0; /* 改为从左侧开始 */
-  top: 40px; /* 增加top，让详情页占满上下空间 */
+  left: 20px;
+  top: 40px;
   width: 70vw;
-  height: calc(100vh - 80px); /* 适配top/bottom */
+  height: calc(100vh - 80px);
   z-index: 1001 !important;
-  /* 初始状态：隐藏在左侧 */
   opacity: 0;
   transform: translateX(-100%);
-  /* 动画过渡 */
-  transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
   pointer-events: none;
+  will-change: transform, opacity, width, left;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* 展开动画 - 宽屏完整态 */
 .projectDetailWrapper.active {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateX(0);
   pointer-events: auto;
+}
+
+/* 窄屏Info态 - 永久保持窄宽 + 左定位，永不跳变【修复问题1核心】 */
+.projectDetailWrapper.showInfoOnly {
+  width: calc(25% - 20px) !important;
+  left: 20px !important;
+  transform: translateX(-100%);
+}
+/* 窄屏Info态 展开动画 */
+.projectDetailWrapper.showInfoOnly.active {
+  transform: translateX(0);
+}
+
+/* ✅ 补全关闭动画 - 宽屏完整态 向左滑出【修复问题2核心】 */
+.projectDetailWrapper:not(.showInfoOnly):not(.active) {
+  opacity: 0;
+  transform: translateX(-100%);
+  pointer-events: none;
+  width: 70vw !important;
+  left: 20px !important;
+}
+
+/* ✅ 补全关闭动画 - 窄屏Info态 向左滑出【修复问题1核心+问题2核心】 */
+.projectDetailWrapper.showInfoOnly:not(.active) {
+  opacity: 0;
+  transform: translateX(-100%);
+  pointer-events: none;
+  width: calc(25% - 20px) !important;
+  left: 20px !important;
+}
+
+/* ========== AgentDetailWrapper样式 ========== */
+.agentDetailWrapper {
+  position: fixed;
+  top: 40px;
+  right: 20px;
+  bottom: 40px;
+  width: calc(75% - 60px) !important;
+  height: calc(100vh - 80px);
+  z-index: 1002 !important;
+  opacity: 0;
+  transform: translateX(100%);
+  pointer-events: none;
+  will-change: transform, opacity, width, right;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.agentDetailWrapper.active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.agentDetailWrapper:not(.active) {
+  opacity: 0;
+  transform: translateX(100%);
+  pointer-events: none;
+  right: 20px !important;
+  width: calc(75% - 60px) !important;
+}
+
+/* ========== 卡片动画 ========== */
+@keyframes fadeOutScale {
+  0% {
+    transform: translateX(0) translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-20px) translateY(10px) scale(0.98);
+    opacity: 0;
+  }
+}
+
+.projectItem.hovered:not(.active) {
+  animation: fadeOutScale 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
 }
 
 /* 当有选中项目时，其他项目模糊处理 */
@@ -247,7 +311,7 @@
 }
 
 .liked {
-  color: #ff4d4f; /* 补充点赞颜色，避免依赖未定义的变量 */
+  color: #ff4d4f;
 }
 
 /* 项目图片 */
@@ -263,7 +327,6 @@
 .projectItem:hover:not(.hovered) .projectItemImg {
   transform: scale(1.03);
 }
-
 .projectItem.hovered .projectItemImg {
   height: 220px;
   border-radius: 12px;
@@ -348,112 +411,31 @@
 .projectDesc::-webkit-scrollbar {
   width: 4px;
 }
-
 .projectDesc::-webkit-scrollbar-track {
   background: rgba(0, 0, 0, 0.05);
   border-radius: 2px;
 }
-
 .projectDesc::-webkit-scrollbar-thumb {
   background: rgba(0, 0, 0, 0.2);
   border-radius: 2px;
 }
-
 .projectDesc::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.3);
 }
 
-/* ========== 响应式调整 ========== */
-@media (max-width: 1400px) {
-  .projectItem.hovered {
-    width: calc(33.333% - 11px) !important;
-  }
-}
-
-@media (max-width: 1200px) {
-  .projectItem.hovered {
-    width: calc(50% - 8px) !important;
-  }
-
-  .projectDetailWrapper {
-    width: 80vw;
-  }
-}
-
-@media (max-width: 992px) {
-  .projectItem.hovered {
-    width: 100% !important;
-    position: relative !important; /* 移动端还原为relative */
-    top: auto !important;
-    left: auto !important;
-  }
-
-  .projectDetailWrapper {
-    width: 90vw;
-    left: 0;
-    top: 20px;
-    bottom: 20px;
-    height: calc(100vh - 40px);
-  }
-}
-
-@media (max-width: 768px) {
-  .search {
-    margin: 80px 0 40px 0;
-  }
-
-  .customInput {
-    font-size: 16px;
-    height: 44px !important;
-  }
-
-  .projectItem,
-  .projectItem.hovered {
-    height: 380px !important;
-    min-width: 100%;
-  }
-
-  .projectItem.hovered {
-    height: 400px !important;
-  }
-
-  .projectItemImg {
-    height: 180px;
-  }
-
-  .projectItem.hovered .projectItemImg {
-    height: 200px;
-  }
-
-  .projectDetailWrapper {
-    width: 95vw;
-    left: 0;
-    top: 10px;
-    bottom: 10px;
-    height: calc(100vh - 20px);
-  }
-
-  /* 移动端遮罩层稍微加深 */
-  .hoverOverlay {
-    background: rgba(255, 255, 255, 0.8) !important;
-  }
-}
-
-/* 
-----------------------------------
-项目详情样式
-----------------------------------
- */
+/* ========== 项目详情样式 ========== */
 .projectDetailContainer {
   position: absolute;
-  bottom: 40px;
-  left: 20px;
+  bottom: 0;
+  left: 0;
   display: flex;
-  width: 70vw;
-  height: 90vh;
-  background-color: rgba(241, 241, 241, 0.7);
+  width: 100%;
+  height: 100%;
+  background-color: rgba(241, 241, 241, 0.95);
+  backdrop-filter: blur(10px);
   border-radius: 20px;
   z-index: 2;
+  overflow: hidden;
 }
 
 .projectDetailBody {
@@ -463,30 +445,59 @@
 }
 
 .preview {
-  flex: 3;
+  flex: 3 !important;
   height: 100%;
   border-radius: 10px;
+  transition: all 0.5s ease;
+  background: rgba(255, 255, 255, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 300px;
+}
+
+/* 当显示AgentDetail时隐藏预览区域 */
+.projectDetailWrapper.showInfoOnly .preview {
+  display: none !important;
+  flex: 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
 }
 
 .projectInfo {
   position: relative;
   flex: 1;
-  padding: 0 10px;
+  padding: 0 20px;
+  transition: all 0.5s ease;
+  min-width: 350px;
+}
+
+/* projectInfo在3:1比例下的样式 */
+.projectDetailWrapper.showInfoOnly .projectInfo {
+  min-width: 100% !important;
+  width: 100% !important;
+  flex: 1 !important;
+  padding: 0 15px !important;
+}
+
+/* 当只显示projectInfo时，移除分隔线 */
+.projectDetailWrapper.showInfoOnly .projectInfo::after {
+  display: none !important;
 }
 
 .projectInfo::after {
   content: "";
   position: absolute;
   top: 0;
-  left: -10px; /* 改为右侧 */
+  left: -10px;
   width: 1px;
   height: 100%;
   background: linear-gradient(
     to bottom,
-    /* 改为从上到下的渐变方向 */ transparent 0%,
-    var(--v-border-color, rgba(0, 0, 0, 0.1)) 20%,
-    var(--v-border-color, rgba(0, 0, 0, 0.2)) 50%,
-    var(--v-border-color, rgba(0, 0, 0, 0.1)) 80%,
+    transparent 0%,
+    rgba(0, 0, 0, 0.1) 20%,
+    rgba(0, 0, 0, 0.2) 50%,
+    rgba(0, 0, 0, 0.1) 80%,
     transparent 100%
   );
 }
@@ -495,9 +506,8 @@
   width: 100%;
   padding: 8px 0;
   max-height: 33.33%;
-  /* overflow-y: scroll; */
-  /* overflow: auto; */
   position: relative;
+  overflow-y: auto;
 }
 
 /* 除了最后一个都有下边框 */
@@ -505,7 +515,7 @@
   position: relative;
 }
 
-/* 渐变下边框 - 两头浅中间深 */
+/* 渐变下边框 */
 .infoItem:not(:last-child)::after {
   content: "";
   position: absolute;
@@ -516,9 +526,9 @@
   background: linear-gradient(
     to right,
     transparent 0%,
-    var(--v-border-color, rgba(0, 0, 0, 0.1)) 20%,
-    var(--v-border-color, rgba(0, 0, 0, 0.2)) 50%,
-    var(--v-border-color, rgba(0, 0, 0, 0.1)) 80%,
+    rgba(0, 0, 0, 0.1) 20%,
+    rgba(0, 0, 0, 0.2) 50%,
+    rgba(0, 0, 0, 0.1) 80%,
     transparent 100%
   );
 }
@@ -527,12 +537,14 @@
   color: #6a696c;
   font-weight: 500;
   font-size: 16px;
+  margin-bottom: 10px;
 }
 
 .infoItemDesc {
   font-size: 14px;
   color: #6a696c;
-  line-height: 2;
+  line-height: 1.8;
+  text-align: justify;
 }
 
 .infoItemAvatar {
@@ -542,11 +554,28 @@
 .agentDesc {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  margin-top: 15px;
 }
 
 .agentLink {
-  flex: 1;
   font-size: 22px;
+  cursor: pointer;
+  color: #666;
+  transition: all 0.3s ease;
+  padding: 5px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+}
+
+.agentLink:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+  color: #333;
+  transform: scale(1.1);
 }
 
 .commentList {
@@ -555,32 +584,32 @@
 
 .commentItem {
   display: flex;
-  align-items: center;
-  padding: 10px 20px;
+  align-items: flex-start;
+  padding: 15px;
   background-color: #fff;
-  border-radius: 20px 20px 20px 0;
-  margin-bottom: 20px;
-  /* 立体阴影效果 */
-  box-shadow: 
-    /* 主阴影：柔和投影 */ 0 4px 12px rgba(0, 0, 0, 0.08),
-    /* 次阴影：增强立体感 */ 0 2px 6px rgba(0, 0, 0, 0.05),
-    /* 内阴影：顶部高光效果 */ inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  border-radius: 15px;
+  margin-bottom: 15px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .commentAvatar {
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
+  object-fit: cover;
 }
 
 .commentContent {
   flex: 1;
-  margin-left: 10px;
+  margin-left: 15px;
 }
 
 .commentHeader {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
 }
 
 .commentName {
@@ -588,17 +617,14 @@
   font-weight: 500;
   color: #000;
 }
-
 .commentTime {
-  font-size: 14px;
-  color: #adadad;
-  margin-left: 10px;
-}
-
-.commentInfo {
   font-size: 12px;
+  color: #adadad;
+}
+.commentInfo {
+  font-size: 13px;
   color: #000;
-  margin-top: 10px;
+  line-height: 1.5;
 }
 
 .infoFooter {
@@ -614,44 +640,41 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 0 20px;
 }
 
 .footerCost {
-  flex: 1;
-  text-align: center;
-  font-size: 18px;
-  color: #6a696c;
-  font-weight: 500;
+  font-size: 24px;
+  color: #333;
+  font-weight: 600;
 }
 
 .tryBtn {
   width: 140px;
   height: 60px;
-  border-radius: 10px;
+  border-radius: 12px;
   color: #fff;
   font-weight: 600;
-  font-size: 20px;
+  font-size: 18px;
   background: linear-gradient(
     to right,
     #89dfec 0%,
-    /* 天蓝色开始 */ #84b5da 50%,
-    /* 中间过渡色1 */ #7ca2cb 50%,
-    /* 中间蓝灰色 */ #84b5da 75%,
-    /* 中间过渡色2 */ #89dfec 100% /* 回到天蓝色 */
+    #84b5da 50%,
+    #7ca2cb 50%,
+    #84b5da 75%,
+    #89dfec 100%
   );
-
   background-size: 200% 100%;
   background-position: 100% 0;
-
   border: none;
   cursor: pointer;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   box-shadow: 0 8px 20px rgba(137, 223, 236, 0.8), 0 10px 5px #84b5da;
+  transition: all 0.3s ease;
 }
 
 .tryBtn:hover {
   background-position: 0 0;
-
   transform: translateY(-3px);
   box-shadow: 0 8px 20px rgba(137, 223, 236, 0.4),
     0 0 15px rgba(124, 162, 203, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
@@ -663,22 +686,19 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
-/* 
-----------------------------------
-Agent详情样式
-----------------------------------
- */
-
+/* ========== Agent详情样式 ========== */
 .agentDetailContainer {
-  position: absolute;
-  bottom: 40px;
-  right: 20px;
-  display: flex;
-  width: 70vw;
-  height: 90vh;
-  background-color: rgba(241, 241, 241, 0.7);
-  border-radius: 20px;
-  z-index: 99999;
+  position: absolute !important;
+  bottom: 0 !important;
+  right: 0 !important;
+  display: flex !important;
+  width: 100% !important;
+  height: 100% !important;
+  background-color: rgba(241, 241, 241, 0.95) !important;
+  backdrop-filter: blur(10px) !important;
+  border-radius: 20px !important;
+  z-index: 2 !important;
+  overflow: hidden !important;
 }
 
 .agentDetailBody {
@@ -691,32 +711,33 @@ Agent详情样式
   flex: 1;
   height: 100%;
   overflow-y: auto;
-  padding-right: 10px; /* 滚动条右侧间距 */
-  box-sizing: border-box; /* 确保内边距不影响宽度 */
+  padding-right: 10px;
+  box-sizing: border-box;
 }
 
 .agentList::-webkit-scrollbar {
   width: 6px;
 }
-
 .agentList::-webkit-scrollbar-track {
-  background: #abacb0;
+  background: #f0f0f0;
   border-radius: 3px;
 }
-
 .agentList::-webkit-scrollbar-thumb {
   background: #abacb0;
   border-radius: 3px;
 }
-
 .agentList::-webkit-scrollbar-thumb:hover {
-  background: #abacb0;
+  background: #8a8b8f;
 }
 
 .agentItem {
   position: relative;
   width: 100%;
   margin-bottom: 20px;
+  background: #fff;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
 }
 
 .agentAvatar {
@@ -727,43 +748,50 @@ Agent详情样式
   height: 80px;
   border-radius: 50%;
   border: 4px solid #fff;
+  object-fit: cover;
+  z-index: 2;
 }
+
 .agentItemImg {
   width: 100%;
   height: 92px;
+  object-fit: cover;
   border-top-left-radius: 10px;
   border-top-right-radius: 10px;
 }
 
 .agentDetail {
-  padding: 10px;
+  padding: 20px;
   background-color: #fff;
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
 }
 
 .agentName {
   font-size: 18px;
-  font-weight: 500;
+  font-weight: 600;
   color: #000;
-  padding-top: 30px;
+  padding-top: 20px;
+  margin-bottom: 5px;
 }
 
 .agentJob {
-  padding: 10px 0;
+  padding: 5px 0 15px 0;
   font-size: 14px;
-  color: #000;
+  color: #666;
+  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 15px;
 }
 
 .agentDescInfo {
-  display: inline-block;
   font-size: 14px;
-  color: #000;
+  color: #333;
+  line-height: 1.6;
+  margin-bottom: 20px;
 }
 
 .agentDescTitle {
-  font-size: 15px;
-  vertical-align: baseline;
+  font-weight: 600;
+  color: #000;
+  margin-right: 8px;
 }
 
 .agentFooter {
@@ -771,24 +799,285 @@ Agent详情样式
   justify-content: space-between;
   align-items: center;
   width: 100%;
+  padding-top: 15px;
+  border-top: 1px solid #f0f0f0;
 }
 
 .footerItem {
   display: flex;
   flex: 1;
   font-size: 16px;
+  align-items: center;
 }
 
 .footerItemTitle {
   color: #868687;
   margin-right: 10px;
+  font-weight: 500;
 }
 
 .footerItemValue {
   color: #000;
   font-size: 18px;
+  font-weight: 600;
 }
 
 .agentPreview {
   flex: 2;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 10px;
+  margin-left: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  font-size: 16px;
+}
+
+/* ========== 响应式调整 ========== */
+/* 超大屏幕 (1920px以上) */
+@media (min-width: 1920px) {
+  .projectDetailWrapper.showInfoOnly {
+    width: calc(20% - 20px) !important;
+  }
+  .agentDetailWrapper {
+    width: calc(80% - 60px) !important;
+  }
+}
+
+/* 大屏幕 (1400px-1919px) */
+@media (max-width: 1919px) and (min-width: 1400px) {
+  .projectItem.hovered {
+    width: calc(33.333% - 11px) !important;
+  }
+  .projectDetailWrapper.showInfoOnly {
+    width: calc(25% - 20px) !important;
+  }
+  .agentDetailWrapper {
+    width: calc(75% - 60px) !important;
+  }
+  .preview {
+    min-width: 350px;
+  }
+  .projectInfo {
+    min-width: 380px;
+  }
+}
+
+/* 中等屏幕 (1200px-1399px) */
+@media (max-width: 1399px) and (min-width: 1200px) {
+  .projectItem.hovered {
+    width: calc(33.333% - 11px) !important;
+  }
+  .projectDetailWrapper.showInfoOnly {
+    width: calc(30% - 20px) !important;
+  }
+  .agentDetailWrapper {
+    width: calc(70% - 60px) !important;
+  }
+  .preview {
+    min-width: 300px;
+  }
+  .projectInfo {
+    min-width: 350px;
+  }
+}
+
+/* 小屏幕 (992px-1199px) */
+@media (max-width: 1199px) and (min-width: 992px) {
+  .projectItem.hovered {
+    width: calc(50% - 8px) !important;
+  }
+  .projectDetailWrapper.showInfoOnly {
+    width: calc(35% - 20px) !important;
+  }
+  .agentDetailWrapper {
+    width: calc(65% - 60px) !important;
+  }
+  .preview {
+    min-width: 250px;
+    flex: 2 !important;
+  }
+  .projectInfo {
+    min-width: 320px;
+  }
+  .projectDetailWrapper.showInfoOnly .projectInfo {
+    padding: 0 12px !important;
+  }
+}
+
+/* 平板竖屏 (768px-991px) */
+@media (max-width: 991px) and (min-width: 768px) {
+  .search {
+    margin: 60px 0 30px 0;
+  }
+  .customInput {
+    font-size: 18px;
+    height: 46px !important;
+  }
+  .projectItem {
+    min-width: 250px;
+    height: 360px;
+  }
+  .projectItem.hovered {
+    width: calc(50% - 8px) !important;
+    height: 380px !important;
+  }
+  .projectItemImg {
+    height: 180px;
+  }
+  .projectItem.hovered .projectItemImg {
+    height: 190px;
+  }
+  .projectDetailWrapper {
+    top: 20px;
+    bottom: 20px;
+    height: calc(100vh - 40px);
+  }
+  .agentDetailWrapper {
+    width: calc(60% - 45px) !important;
+    top: 20px;
+    bottom: 20px;
+    height: calc(100vh - 40px);
+  }
+  .preview {
+    display: none !important;
+  }
+  .projectInfo {
+    min-width: 100% !important;
+  }
+  .projectDetailWrapper.showInfoOnly .projectInfo {
+    padding: 0 15px !important;
+  }
+  .projectDetailBody {
+    margin: 30px auto;
+  }
+  .agentDetailBody {
+    margin: 30px auto;
+  }
+  .agentPreview {
+    display: none !important;
+  }
+}
+
+/* 手机横屏 (576px-767px) */
+@media (max-width: 767px) and (min-width: 576px) {
+  .search {
+    margin: 50px 0 20px 0;
+  }
+  .customInput {
+    font-size: 16px;
+    height: 44px !important;
+  }
+  .projectItem {
+    min-width: 100%;
+    height: 350px;
+  }
+  .projectItem.hovered {
+    width: 90% !important;
+    height: 380px !important;
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) scale(0.98) !important;
+    margin: 0 !important;
+  }
+  .projectItem.hovered.active {
+    transform: translate(-50%, -50%) scale(1) !important;
+  }
+  .projectItemImg {
+    height: 170px;
+  }
+  .projectItem.hovered .projectItemImg {
+    height: 180px;
+  }
+  .projectDetailWrapper {
+    width: 95vw;
+    top: 10px;
+    bottom: 10px;
+    height: calc(100vh - 20px);
+    left: 2.5vw !important;
+  }
+  .projectDetailWrapper.showInfoOnly {
+    width: 95vw !important;
+  }
+  .agentDetailWrapper {
+    width: 95vw !important;
+    top: 10px;
+    bottom: 10px;
+    height: calc(100vh - 20px);
+    right: 2.5vw !important;
+  }
+  .preview {
+    display: none !important;
+  }
+  .projectInfo {
+    min-width: 100% !important;
+    padding: 0 15px;
+  }
+  .projectDetailBody {
+    margin: 20px auto;
+    width: 90%;
+  }
+  .agentDetailBody {
+    margin: 20px auto;
+    width: 90%;
+  }
+}
+
+/* 手机竖屏 (375px-575px) */
+@media (max-width: 575px) and (min-width: 375px) {
+  .search {
+    margin: 40px 0 15px 0;
+  }
+  .customInput {
+    font-size: 14px;
+    height: 42px !important;
+  }
+  .projectItem {
+    height: 320px;
+  }
+  .projectItem.hovered {
+    height: 350px !important;
+  }
+  .projectItemImg {
+    height: 150px;
+  }
+  .projectItem.hovered .projectItemImg {
+    height: 160px;
+  }
+  .projectDetailWrapper.showInfoOnly,
+  .agentDetailWrapper.active {
+    width: 95vw !important;
+  }
+  .projectDetailWrapper.showInfoOnly .projectInfo {
+    padding: 0 12px !important;
+  }
+  .projectInfo {
+    padding: 0 12px;
+  }
+  .projectDetailBody {
+    margin: 15px auto;
+    width: 92%;
+  }
+}
+
+/* 添加点击外部关闭的样式 */
+.agentDetailWrapper::before {
+  content: "";
+  position: absolute;
+  left: -40px;
+  top: 0;
+  bottom: 0;
+  width: 40px;
+  background: transparent;
+  cursor: pointer;
+  z-index: 1;
+}
+
+/* 确保当AgentDetail显示时，ProjectDetail的预览区域完全隐藏 */
+.projectDetailWrapper.showInfoOnly .preview {
+  display: none !important;
+  width: 0 !important;
+  flex: 0 !important;
 }
