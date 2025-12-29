@@ -2,25 +2,22 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Col, Row, Input, Avatar } from "antd";
 import { SearchOutlined, HeartFilled } from "@ant-design/icons";
 import styles from "./CommunityProject.module.css";
-import type { projectItemProps } from "@/type/community";
+import type { MenuProps } from "antd";
+import type { projectItemProps, PositionProps } from "@/type/community";
 import CommunityBgImg from "@/assets/community-bg.png";
 import { projectList } from "@/data/MockCommunity";
 import ProjectDetail from "./ProjectDetail";
 import AgentDetail from "./AgentDetail";
-
-interface Position {
-  top: number;
-  left: number;
-  viewportTop: number;
-  viewportLeft: number;
-}
+import { MenuModule } from "@/components/MenuModule/MenuModule";
 
 const CommunityProject = () => {
   const [searchText, setSearchText] = useState("");
   const [projectListParams, setProjectList] =
     useState<projectItemProps[]>(projectList);
   const [clickedProjectId, setClickedProjectId] = useState<number | null>(null);
-  const [clickedPosition, setClickedPosition] = useState<Position | null>(null);
+  const [clickedPosition, setClickedPosition] = useState<PositionProps | null>(
+    null
+  );
   const [clickedProjectData, setClickedProjectData] =
     useState<projectItemProps | null>(null);
   const [cardAnimateActive, setCardAnimateActive] = useState(false);
@@ -32,9 +29,11 @@ const CommunityProject = () => {
   const globalCardRef = useRef<HTMLDivElement>(null);
   const agentDetailRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Record<number, HTMLDivElement>>({});
+  const [clickedCardOriginalWidth, setClickedCardOriginalWidth] =
+    useState<number>(280);
 
   const calculateClickedPosition = useCallback(
-    (itemId: number): Position | null => {
+    (itemId: number): PositionProps | null => {
       const itemElement = itemRefs.current[itemId];
       const listElement = projectListRef.current;
 
@@ -132,7 +131,6 @@ const CommunityProject = () => {
       e.preventDefault();
 
       if (clickedProjectId === id) {
-        // 点击同一个卡片，关闭所有
         setCardAnimateActive(false);
         setShowAgentDetail(false);
 
@@ -140,17 +138,23 @@ const CommunityProject = () => {
           setClickedProjectId(null);
           setClickedPosition(null);
           setClickedProjectData(null);
-        }, 400); // 匹配CSS动画时间
+          setClickedCardOriginalWidth(280); // 重置
+        }, 400);
       } else {
         const projectData = projectListParams.find((item) => item.id === id);
         if (!projectData) return;
 
+        // 在点击时获取并保存原始宽度
+        const itemElement = itemRefs.current[id];
+        if (itemElement) {
+          const originalWidth = itemElement.offsetWidth;
+          setClickedCardOriginalWidth(originalWidth);
+          console.log("点击时保存的原始宽度:", originalWidth);
+        }
+
         const newPosition = calculateClickedPosition(id);
 
-        // 先重置可能存在的AgentDetail状态
         setShowAgentDetail(false);
-
-        // 设置新卡片
         setClickedProjectId(id);
         setClickedPosition(newPosition);
         setClickedProjectData(projectData);
@@ -395,14 +399,14 @@ const CommunityProject = () => {
       showAgentDetail
     )
       return null;
-
+    // 使用保存的原始宽度
     const globalCardStyle: React.CSSProperties = {
       position: "fixed",
       top: `${clickedPosition.viewportTop}px`,
       left: `${clickedPosition.viewportLeft}px`,
       zIndex: 9999,
-      width: `calc(25% - 12px)`,
-      minWidth: "280px",
+      width: `${clickedCardOriginalWidth}px`,
+      minWidth: `${clickedCardOriginalWidth}px`,
       height: "420px",
       pointerEvents: "auto",
       transform: "translateZ(0)",
@@ -476,12 +480,18 @@ const CommunityProject = () => {
     showAgentDetail,
   ]);
 
+  const handMenu: MenuProps["onClick"] = (e) => {
+    console.log("click ", e);
+  };
+
   return (
     <div
       className={styles.communityProjectContainer}
       style={{ backgroundImage: `url(${CommunityBgImg})` }}
       ref={containerRef}
     >
+      {/* 左侧侧边栏 */}
+      <MenuModule handMenu={handMenu} />
       {/* 遮罩层 */}
       <div
         ref={maskOverlayRef}
