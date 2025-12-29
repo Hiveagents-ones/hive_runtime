@@ -1,4 +1,4 @@
-import type { projectItemProps } from "@/type/community";
+import type { projectItemProps, agentItemProps } from "@/type/community";
 
 export const projectList: projectItemProps[] = [
   {
@@ -84,5 +84,48 @@ export const projectList: projectItemProps[] = [
       "https://api.dicebear.com/7.x/miniavs/svg?seed=1",
       "https://api.dicebear.com/7.x/miniavs/svg?seed=1",
     ],
+  },
+];
+
+export const agentList: agentItemProps[] = [
+  {
+    id: 1,
+    name: "Agent 1",
+    job: "Job 1",
+    description:
+      "User behavior analysis, Performance metrics monitoring, AI Workflow Automation. User behavior analysis Performance metrics monitoring",
+    avatar: "https://api.dicebear.com/7.x/miniavs/svg?seed=1",
+    price: 100,
+    rate: "8 out of 10",
+  },
+  {
+    id: 2,
+    name: "Agent 2",
+    job: "Job 1",
+    description:
+      "User behavior analysis, Performance metrics monitoring, AI Workflow Automation. User behavior analysis Performance metrics monitoring",
+    avatar: "https://api.dicebear.com/7.x/miniavs/svg?seed=1",
+    price: 100,
+    rate: "8 out of 10",
+  },
+  {
+    id: 3,
+    name: "Agent 3",
+    job: "Job 1",
+    description:
+      "User behavior analysis, Performance metrics monitoring, AI Workflow Automation. User behavior analysis Performance metrics monitoring",
+    avatar: "https://api.dicebear.com/7.x/miniavs/svg?seed=1",
+    price: 100,
+    rate: "8 out of 10",
+  },
+  {
+    id: 4,
+    name: "Agent 4",
+    job: "Job 1",
+    description:
+      "User behavior analysis, Performance metrics monitoring, AI Workflow Automation. User behavior analysis Performance metrics monitoring",
+    avatar: "https://api.dicebear.com/7.x/miniavs/svg?seed=1",
+    price: 100,
+    rate: "8 out of 10",
   },
 ];

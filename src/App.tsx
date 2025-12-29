@@ -102,7 +102,7 @@ function AppContent() {
         className="app__grid "
       />
       {/* 头部dock */}
-      {!showDock && !isLogin && <HeaderSearch />} 
+      {!showDock && !isLogin && <HeaderSearch />}
 
       {/* Dock - Header隐藏后显示，配置与MonitoringPage一致 */}
       {showDock && !isLogin && (

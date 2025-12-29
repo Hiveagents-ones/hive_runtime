@@ -1,18 +1,18 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Col, Row, Input, Avatar } from "antd";
 import { SearchOutlined, HeartFilled } from "@ant-design/icons";
-import { DndContext } from "@dnd-kit/core";
 import styles from "./CommunityProject.module.css";
 import type { projectItemProps } from "@/type/community";
 import CommunityBgImg from "@/assets/community-bg.png";
 import { projectList } from "@/data/MockCommunity";
 import ProjectDetail from "./ProjectDetail";
+import AgentDetail from "./AgentDetail";
 
 interface Position {
-  top: number; // 相对列表容器的top
-  left: number; // 相对列表容器的left
-  viewportTop: number; // 转换后的视口top（用于fixed定位）
-  viewportLeft: number; // 转换后的视口left（用于fixed定位）
+  top: number;
+  left: number;
+  viewportTop: number;
+  viewportLeft: number;
 }
 
 const CommunityProject = () => {
@@ -23,15 +23,16 @@ const CommunityProject = () => {
   const [clickedPosition, setClickedPosition] = useState<Position | null>(null);
   const [clickedProjectData, setClickedProjectData] =
     useState<projectItemProps | null>(null);
+  const [cardAnimateActive, setCardAnimateActive] = useState(false);
+  const [showAgentDetail, setShowAgentDetail] = useState(false);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const maskOverlayRef = useRef<HTMLDivElement>(null);
   const projectListRef = useRef<HTMLDivElement>(null);
   const globalCardRef = useRef<HTMLDivElement>(null);
+  const agentDetailRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Record<number, HTMLDivElement>>({});
-  // 控制卡片动画激活状态
-  const [cardAnimateActive, setCardAnimateActive] = useState(false);
 
-  // 位置计算逻辑 + 新增视口坐标转换
   const calculateClickedPosition = useCallback(
     (itemId: number): Position | null => {
       const itemElement = itemRefs.current[itemId];
@@ -39,14 +40,10 @@ const CommunityProject = () => {
 
       if (!itemElement || !listElement) return null;
 
-      // 获取项目原始位置和尺寸
       const itemRect = itemElement.getBoundingClientRect();
       const listRect = listElement.getBoundingClientRect();
-
-      // 计算相对列表容器的位置
       const relativeTop = itemRect.top - listRect.top;
 
-      // 获取所有普通项目元素
       const allItems = Array.from(
         listElement.querySelectorAll(
           `.${styles.projectItem}:not(.${styles.hovered})`
@@ -56,7 +53,6 @@ const CommunityProject = () => {
 
       if (currentItemIndex === -1) return null;
 
-      // 计算每行项目数
       const itemWidth = itemRect.width;
       const listWidth = listRect.width;
       const gap = 16;
@@ -65,57 +61,46 @@ const CommunityProject = () => {
         Math.floor((listWidth + gap) / (itemWidth + gap))
       );
 
-      // 计算行号（0-based）
       const rowIndex = Math.floor(currentItemIndex / itemsPerRow);
-
-      // 找到该行所有项目
       const rowItems = allItems.slice(
         rowIndex * itemsPerRow,
         (rowIndex + 1) * itemsPerRow
       );
       if (rowItems.length === 0) return null;
 
-      // 获取该行第一个元素
       const firstInRowElement = rowItems[0] as HTMLElement;
       const firstInRowRect = firstInRowElement.getBoundingClientRect();
       const firstInRowLeft = firstInRowRect.left - listRect.left;
 
-      // 计算该行的总宽度（包括间隙）
       const rowWidth =
         rowItems.length * itemWidth + (rowItems.length - 1) * gap;
 
-      // 计算列表容器的可用宽度（减去内边距等）
       const listStyle = window.getComputedStyle(listElement);
       const listPaddingLeft = parseFloat(listStyle.paddingLeft) || 0;
       const listPaddingRight = parseFloat(listStyle.paddingRight) || 0;
       const availableWidth = listWidth - listPaddingLeft - listPaddingRight;
 
-      // 计算所在行的最右侧位置
       let targetLeft: number;
       if (rowWidth < availableWidth) {
-        // 行没有占满整行，计算最右侧位置
         targetLeft = availableWidth - itemWidth - listPaddingRight;
       } else {
-        // 行已经占满整行，计算该行最后一个元素的位置
         const lastItemIndexInRow = rowItems.length - 1;
         const isLastInRow = rowItems[rowItems.length - 1] === itemElement;
 
         if (isLastInRow) {
-          // 如果本来就是最后一个元素，保持当前位置
           targetLeft = firstInRowLeft + lastItemIndexInRow * (itemWidth + gap);
         } else {
-          // 移动到所在行的最右侧
           targetLeft = firstInRowLeft + lastItemIndexInRow * (itemWidth + gap);
         }
       }
 
-      const viewportTop = listRect.top + relativeTop; // 列表视口top + 相对列表的top
-      const viewportLeft = listRect.left + targetLeft; // 列表视口left + 计算出的目标left
+      const viewportTop = listRect.top + relativeTop;
+      const viewportLeft = listRect.left + targetLeft;
       return {
         top: relativeTop,
         left: targetLeft,
-        viewportTop, // 转换后的视口top（用于fixed）
-        viewportLeft, // 转换后的视口left（用于fixed）
+        viewportTop,
+        viewportLeft,
       };
     },
     []
@@ -147,26 +132,29 @@ const CommunityProject = () => {
       e.preventDefault();
 
       if (clickedProjectId === id) {
-        // 关闭时重置动画状态
+        // 点击同一个卡片，关闭所有
         setCardAnimateActive(false);
+        setShowAgentDetail(false);
+
         setTimeout(() => {
           setClickedProjectId(null);
           setClickedPosition(null);
           setClickedProjectData(null);
-        }, 300); // 等待动画结束
+        }, 400); // 匹配CSS动画时间
       } else {
         const projectData = projectListParams.find((item) => item.id === id);
         if (!projectData) return;
 
         const newPosition = calculateClickedPosition(id);
-        console.log("点击项目ID:", id, "计算位置:", newPosition);
 
-        // 先设置位置和数据，再激活动画
+        // 先重置可能存在的AgentDetail状态
+        setShowAgentDetail(false);
+
+        // 设置新卡片
         setClickedProjectId(id);
         setClickedPosition(newPosition);
         setClickedProjectData(projectData);
 
-        // 延迟激活动画（确保样式已更新）
         setTimeout(() => {
           setCardAnimateActive(true);
         }, 50);
@@ -175,43 +163,146 @@ const CommunityProject = () => {
     [clickedProjectId, calculateClickedPosition, projectListParams]
   );
 
-  const handleCloseClick = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    setClickedProjectId(null);
-    setClickedPosition(null);
-    setClickedProjectData(null);
-  }, []);
+  // 统一的关闭所有函数
+  const closeAll = useCallback(
+    (immediate = false) => {
+      // 如果有AgentDetail，同时关闭AgentDetail和ProjectDetail
+      if (showAgentDetail) {
+        // 立即关闭所有，不经过中间状态
+        setShowAgentDetail(false);
+        setCardAnimateActive(false);
 
-  const handleMaskClick = useCallback(() => {
-    setClickedProjectId(null);
-    setClickedPosition(null);
-    setClickedProjectData(null);
-  }, []);
+        // 不需要等待动画，立即重置所有状态
+        if (immediate) {
+          setClickedProjectId(null);
+          setClickedPosition(null);
+          setClickedProjectData(null);
+        } else {
+          setTimeout(() => {
+            setClickedProjectId(null);
+            setClickedPosition(null);
+            setClickedProjectData(null);
+          }, 400);
+        }
+      } else if (clickedProjectId) {
+        // 只有ProjectDetail，关闭ProjectDetail和卡片
+        setCardAnimateActive(false);
 
-  // 点击外部关闭
+        if (immediate) {
+          setClickedProjectId(null);
+          setClickedPosition(null);
+          setClickedProjectData(null);
+          setShowAgentDetail(false);
+        } else {
+          setTimeout(() => {
+            setClickedProjectId(null);
+            setClickedPosition(null);
+            setClickedProjectData(null);
+            setShowAgentDetail(false);
+          }, 400);
+        }
+      }
+    },
+    [showAgentDetail, clickedProjectId]
+  );
+
+  // 遮罩层点击处理 - 总是关闭所有
+  const handleMaskClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+
+      // 检查是否点击了AgentLink
+      const target = e.target as HTMLElement;
+      const isClickingAgentLink = target.closest(`.${styles.agentLink}`);
+      if (isClickingAgentLink) {
+        return; // 如果是AgentLink，不处理
+      }
+
+      // 直接关闭，不经过中间状态
+      closeAll(true); // 立即关闭
+    },
+    [closeAll]
+  );
+
+  // 切换Agent详情
+  const toggleAgentDetail = useCallback(
+    (e?: React.MouseEvent) => {
+      if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+
+      if (showAgentDetail) {
+        // 当前显示AgentDetail，要返回到ProjectDetail完整状态
+        setShowAgentDetail(false);
+        // 显示卡片
+        setTimeout(() => {
+          if (clickedProjectId) {
+            setCardAnimateActive(true);
+          }
+        }, 50);
+      } else {
+        // 当前显示完整ProjectDetail，要打开AgentDetail
+        setCardAnimateActive(false);
+        // 延迟打开AgentDetail，确保卡片隐藏动画完成
+        setTimeout(() => {
+          setShowAgentDetail(true);
+        }, 300);
+      }
+    },
+    [showAgentDetail, clickedProjectId]
+  );
+
+  // 点击外部关闭处理
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (!clickedProjectId) return;
-
       const target = e.target as HTMLElement;
       const isClickingMask = maskOverlayRef.current?.contains(target);
-      const isClickingCloseButton = target.closest(`.${styles.closeButton}`);
+      const isClickingAgentDetail = agentDetailRef.current?.contains(target);
       const isClickingGlobalCard = globalCardRef.current?.contains(target);
+      const isClickingProjectDetail = target.closest(
+        `.${styles.projectDetailContainer}`
+      );
+      const isClickingAgentLink = target.closest(`.${styles.agentLink}`);
 
-      if (isClickingCloseButton) return;
-      if (isClickingGlobalCard) return;
+      // 如果点击了AgentLink，不处理
+      if (isClickingAgentLink) {
+        return;
+      }
 
+      // 点击遮罩层 - 直接关闭所有
       if (isClickingMask) {
-        handleMaskClick();
+        closeAll(true);
+        return;
+      }
+
+      // 如果点击了ProjectDetail区域，不处理（除了遮罩层）
+      if (isClickingProjectDetail && !isClickingMask) {
+        return;
+      }
+
+      // 如果点击了AgentDetail区域，不处理
+      if (isClickingAgentDetail) {
+        return;
+      }
+
+      // 如果点击了全局卡片且显示AgentDetail，返回到完整状态
+      if (isClickingGlobalCard && showAgentDetail) {
+        setShowAgentDetail(false);
+        setTimeout(() => {
+          if (clickedProjectId) {
+            setCardAnimateActive(true);
+          }
+        }, 50);
+        return;
       }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [clickedProjectId, handleMaskClick]);
+  }, [closeAll, showAgentDetail, clickedProjectId]);
 
-  // 保存项目元素引用
   const setItemRef = useCallback(
     (id: number, element: HTMLDivElement | null) => {
       if (element) {
@@ -223,7 +314,6 @@ const CommunityProject = () => {
     []
   );
 
-  // 窗口大小变化重新计算位置
   useEffect(() => {
     const handleResize = () => {
       if (clickedProjectId) {
@@ -236,10 +326,9 @@ const CommunityProject = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, [clickedProjectId, calculateClickedPosition]);
 
-  // 渲染普通项目列表（隐藏选中的项目）
   const renderProjectItems = useCallback(() => {
     return projectListParams.map((item) => {
-      if (item.id === clickedProjectId) return null; // 隐藏选中项
+      if (item.id === clickedProjectId) return null;
 
       return (
         <div
@@ -297,9 +386,14 @@ const CommunityProject = () => {
     changeProjectLiked,
   ]);
 
-  // 渲染全局层级的选中卡片（使用转换后的视口坐标）
   const renderGlobalClickedCard = useCallback(() => {
-    if (!clickedProjectId || !clickedPosition || !clickedProjectData)
+    // 只有当有点击的卡片数据且不显示AgentDetail时才显示卡片
+    if (
+      !clickedProjectId ||
+      !clickedPosition ||
+      !clickedProjectData ||
+      showAgentDetail
+    )
       return null;
 
     const globalCardStyle: React.CSSProperties = {
@@ -318,12 +412,19 @@ const CommunityProject = () => {
     return (
       <div
         ref={globalCardRef}
-        // 增加动画激活类名
         className={`${styles.projectItem} ${styles.hovered} ${
           cardAnimateActive ? styles.active : ""
         }`}
         style={globalCardStyle}
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (showAgentDetail) {
+            setShowAgentDetail(false);
+            setTimeout(() => {
+              setCardAnimateActive(true);
+            }, 50);
+          }
+        }}
       >
         <div className={styles.projectItemContent}>
           <div
@@ -372,6 +473,7 @@ const CommunityProject = () => {
     clickedProjectData,
     cardAnimateActive,
     changeProjectLiked,
+    showAgentDetail,
   ]);
 
   return (
@@ -380,25 +482,38 @@ const CommunityProject = () => {
       style={{ backgroundImage: `url(${CommunityBgImg})` }}
       ref={containerRef}
     >
-      {/* 遮罩层（z-index: 1000） */}
+      {/* 遮罩层 */}
       <div
         ref={maskOverlayRef}
         className={`${styles.hoverOverlay} ${
-          clickedProjectId ? styles.active : ""
+          clickedProjectId || showAgentDetail ? styles.active : ""
         }`}
         onClick={handleMaskClick}
       />
 
-      {/* 全局选中卡片（z-index: 9999） */}
+      {/* 全局选中卡片 */}
       {renderGlobalClickedCard()}
 
       {/* 项目详情层 */}
       <div
         className={`${styles.projectDetailWrapper} ${
-          clickedProjectId ? styles.active : ""
+          clickedProjectId || showAgentDetail ? styles.active : ""
+        } ${showAgentDetail ? styles.showInfoOnly : ""}`}
+      >
+        <ProjectDetail
+          showAgentDetail={showAgentDetail}
+          onToggleAgentDetail={toggleAgentDetail}
+        />
+      </div>
+
+      {/* Agent详情层 */}
+      <div
+        ref={agentDetailRef}
+        className={`${styles.agentDetailWrapper} ${
+          showAgentDetail ? styles.active : ""
         }`}
       >
-        <ProjectDetail />
+        <AgentDetail />
       </div>
 
       {/* 主体内容 */}
@@ -428,7 +543,7 @@ const CommunityProject = () => {
         <div
           ref={projectListRef}
           className={`${styles.projectList} ${
-            clickedProjectId ? styles.maskActive : ""
+            clickedProjectId || showAgentDetail ? styles.maskActive : ""
           }`}
         >
           {renderProjectItems()}
