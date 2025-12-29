@@ -85,7 +85,6 @@ export function ProjectMonitoring() {
           projectApi.getProjectTeam(currentProjectId),
           projectApi.getProjectStats(currentProjectId),
         ]);
-        console.log("tasksData:", teamData);
 
         setTeamMembers(teamData);
         setStats(statsData);
@@ -347,13 +346,22 @@ export function ProjectMonitoring() {
                 )}
                 onClick={() => handleRightNote(member.id)}
               >
-               <span style={{ fontFamily:'Iowan Old Style',color:'var(--color-text-heading)',fontWeight:"bold"}}> {member.status === "Complete"
-                  ? "已完成"
-                  : member.status === "Error"
-                  ? "报错"
-                  : member.status === "Working"
-                  ? "工作中"
-                  : "等待中"}</span>
+                <span
+                  style={{
+                    fontFamily: "Iowan Old Style",
+                    color: "var(--color-text-heading)",
+                    fontWeight: "bold",
+                  }}
+                >
+                  {" "}
+                  {member.status === "Complete"
+                    ? "已完成"
+                    : member.status === "Error"
+                    ? "报错"
+                    : member.status === "Working"
+                    ? "工作中"
+                    : "等待中"}
+                </span>
                 <RightOutlined />
               </div>
               <div className={cn("project-linear-Space")}>

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Input, Badge, Avatar as AvataAnt, notification } from "antd";
 import { SearchOutlined, HomeOutlined, BellOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
@@ -7,11 +7,11 @@ import { Header, AnimatedThemeToggler, Avatar } from "../../components";
 import type { Message, Requirement } from "../../components";
 import "./HeaderSearch.css"; // 自定义样式文件
 
-export interface HeaderSearchProps {
-}
-export function HeaderSearch({ }: HeaderSearchProps) {
+export interface HeaderSearchProps {}
+export function HeaderSearch({}: HeaderSearchProps) {
   const { headerHidden } = useAppContext();
   const [api, contextHolder] = notification.useNotification();
+  const [searchText, setSearchText] = useState("");
   const shouldFadeHeader = headerHidden;
   const navigate = useNavigate();
   const { messages = [], requirements = [] } = (location.state || {}) as {
@@ -24,6 +24,7 @@ export function HeaderSearch({ }: HeaderSearchProps) {
       state: { messages, requirements },
     });
   }, [navigate, messages, requirements]);
+  //消息提示弹框
   const openNotification = () => {
     api.open({
       message: (
@@ -55,6 +56,9 @@ export function HeaderSearch({ }: HeaderSearchProps) {
       },
     });
   };
+  const onSearch = (value: string) => {
+    console.log("搜索内容:", value);
+  };
   return (
     <div
       // className={`header-wrapper ${
@@ -71,6 +75,9 @@ export function HeaderSearch({ }: HeaderSearchProps) {
             <Input
               placeholder="Search for sth"
               allowClear
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              onPressEnter={() => onSearch(searchText)}
               className="app-search"
               suffix={
                 <SearchOutlined

@@ -45,6 +45,8 @@
   color: var(--color-brand-primary-dark);
   display: flex;
   width: 80%;
+  opacity: 0;
+  animation: customIn 2s ease-out 0.2s forwards;
 }
 .no-border-table .ant-table-tbody > tr > td,
 .no-border-table .ant-table-thead > tr > th {
@@ -542,8 +544,18 @@
   gap: 60px;
   flex-wrap: wrap;
   margin-bottom: 40px;
+  opacity: 0;
+  animation: customIn 2s ease-out 0.2s forwards;
 }
 
+@keyframes customIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 /* Agent卡片样式 */
 .agent-card {
   width: 578px;
