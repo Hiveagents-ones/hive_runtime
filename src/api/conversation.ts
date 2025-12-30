@@ -2,7 +2,7 @@
  * Conversation & Message API Service
  */
 
-import apiClient from './client';
+import apiClient from "./client";
 import type {
   Conversation,
   ConversationListItem,
@@ -11,8 +11,13 @@ import type {
   MessageCreate,
   Requirement,
   RequirementCreate,
-} from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
+} from "./types";
+import {
+  keysToCamelCase,
+  keysToSnakeCase,
+  buildQueryString,
+  extractResults,
+} from "./utils";
 
 // ============ Conversation CRUD ============
 
@@ -26,7 +31,9 @@ interface ConversationFilters {
 export async function getConversations(
   filters?: ConversationFilters
 ): Promise<ConversationListItem[]> {
-  const queryString = filters ? buildQueryString(filters) : '';
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/conversations/${queryString}`);
   const results = extractResults<ConversationListItem>(response.data);
   return keysToCamelCase<ConversationListItem[]>(results);
@@ -48,9 +55,9 @@ export async function createConversation(
 ): Promise<Conversation> {
   const payload = {
     project: data.projectId,
-    title: data.title || '',
+    title: data.title || "",
   };
-  const response = await apiClient.post('/conversations/', payload);
+  const response = await apiClient.post("/conversations/", payload);
   return keysToCamelCase<Conversation>(response.data);
 }
 
@@ -61,7 +68,10 @@ export async function updateConversation(
   id: number,
   data: Partial<ConversationCreate>
 ): Promise<Conversation> {
-  const response = await apiClient.patch(`/conversations/${id}/`, keysToSnakeCase(data));
+  const response = await apiClient.patch(
+    `/conversations/${id}/`,
+    keysToSnakeCase(data)
+  );
   return keysToCamelCase<Conversation>(response.data);
 }
 
@@ -93,7 +103,7 @@ export async function addMessage(
  */
 export async function addRequirement(
   conversationId: number,
-  data: Omit<RequirementCreate, 'conversationId'>
+  data: Omit<RequirementCreate, "conversationId">
 ): Promise<Requirement> {
   const response = await apiClient.post(
     `/conversations/${conversationId}/add_requirement/`,
@@ -106,14 +116,18 @@ export async function addRequirement(
 
 interface MessageFilters {
   conversation?: number;
-  type?: 'user' | 'assistant';
+  type?: "user" | "assistant";
 }
 
 /**
  * Get all messages with optional filters
  */
-export async function getMessages(filters?: MessageFilters): Promise<Message[]> {
-  const queryString = filters ? buildQueryString(filters) : '';
+export async function getMessages(
+  filters?: MessageFilters
+): Promise<Message[]> {
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/messages/${queryString}`);
   const results = extractResults<Message>(response.data);
   return keysToCamelCase<Message[]>(results);
@@ -136,9 +150,9 @@ export async function createMessage(
 ): Promise<Message> {
   const payload = {
     conversation: conversationId,
-    ...keysToSnakeCase(data),
+    ...(keysToSnakeCase(data) as Record<string, unknown>), // 添加类型断言
   };
-  const response = await apiClient.post('/messages/', payload);
+  const response = await apiClient.post("/messages/", payload);
   return keysToCamelCase<Message>(response.data);
 }
 
@@ -149,7 +163,10 @@ export async function updateMessage(
   id: number,
   data: Partial<MessageCreate>
 ): Promise<Message> {
-  const response = await apiClient.patch(`/messages/${id}/`, keysToSnakeCase(data));
+  const response = await apiClient.patch(
+    `/messages/${id}/`,
+    keysToSnakeCase(data)
+  );
   return keysToCamelCase<Message>(response.data);
 }
 

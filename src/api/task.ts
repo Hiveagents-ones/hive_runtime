@@ -2,9 +2,9 @@
  * Task API Service
  */
 
-import apiClient from './client';
-import type { Task, TaskCreate, TaskStatus, AgentType } from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
+import apiClient from "./client";
+import type { Task, TaskCreate, TaskStatus, AgentType } from "./types";
+import { keysToCamelCase, buildQueryString, extractResults } from "./utils";
 
 // ============ Task CRUD ============
 
@@ -19,7 +19,9 @@ interface TaskFilters {
  * Get all tasks with optional filters
  */
 export async function getTasks(filters?: TaskFilters): Promise<Task[]> {
-  const queryString = filters ? buildQueryString(filters) : '';
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/tasks/${queryString}`);
   const results = extractResults<Task>(response.data);
   return keysToCamelCase<Task[]>(results);
@@ -43,15 +45,15 @@ export async function createTask(
   const payload = {
     project: projectId,
     title: data.title,
-    status: data.status || 'Await',
+    status: data.status || "Await",
     agent_id: data.agentId,
-    agent_type: data.agentType || '',
-    time_spent: data.timeSpent || '',
+    agent_type: data.agentType || "",
+    time_spent: data.timeSpent || "",
     cost: data.cost || 0,
     progress: data.progress || 0,
     progress_total: data.progressTotal || 100,
   };
-  const response = await apiClient.post('/tasks/', payload);
+  const response = await apiClient.post("/tasks/", payload);
   return keysToCamelCase<Task>(response.data);
 }
 
@@ -71,7 +73,8 @@ export async function updateTask(
   if (data.timeSpent !== undefined) payload.time_spent = data.timeSpent;
   if (data.cost !== undefined) payload.cost = data.cost;
   if (data.progress !== undefined) payload.progress = data.progress;
-  if (data.progressTotal !== undefined) payload.progress_total = data.progressTotal;
+  if (data.progressTotal !== undefined)
+    payload.progress_total = data.progressTotal;
 
   const response = await apiClient.patch(`/tasks/${id}/`, payload);
   return keysToCamelCase<Task>(response.data);
@@ -115,12 +118,12 @@ export async function updateTaskProgress(
  * Mark task as complete
  */
 export async function completeTask(id: number): Promise<Task> {
-  return updateTask(id, { status: 'Complete' });
+  return updateTask(id, { status: "Complete" });
 }
 
 /**
  * Mark task as error
  */
 export async function failTask(id: number): Promise<Task> {
-  return updateTask(id, { status: 'Error' });
+  return updateTask(id, { status: "Error" });
 }

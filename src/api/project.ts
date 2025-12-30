@@ -2,7 +2,7 @@
  * Project API Service
  */
 
-import apiClient from './client';
+import apiClient from "./client";
 import type {
   Project,
   ProjectListItem,
@@ -11,20 +11,29 @@ import type {
   TeamMemberCreate,
   Task,
   FileTree,
-} from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
+} from "./types";
+import {
+  keysToCamelCase,
+  keysToSnakeCase,
+  buildQueryString,
+  extractResults,
+} from "./utils";
 
 // ============ Project CRUD ============
 
 interface ProjectFilters {
-  status?: 'draft' | 'in_progress' | 'completed' | 'cancelled';
+  status?: "draft" | "in_progress" | "completed" | "cancelled";
 }
 
 /**
  * Get all projects
  */
-export async function getProjects(filters?: ProjectFilters): Promise<ProjectListItem[]> {
-  const queryString = filters ? buildQueryString(filters) : '';
+export async function getProjects(
+  filters?: ProjectFilters
+): Promise<ProjectListItem[]> {
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/projects/${queryString}`);
   const results = extractResults<ProjectListItem>(response.data);
   return keysToCamelCase<ProjectListItem[]>(results);
@@ -42,9 +51,9 @@ export async function getProject(id: number): Promise<Project> {
  * Create a new project
  */
 export async function createProject(
-  data: Pick<Project, 'name' | 'description'>
+  data: Pick<Project, "name" | "description">
 ): Promise<Project> {
-  const response = await apiClient.post('/projects/', keysToSnakeCase(data));
+  const response = await apiClient.post("/projects/", keysToSnakeCase(data));
   return keysToCamelCase<Project>(response.data);
 }
 
@@ -55,7 +64,10 @@ export async function updateProject(
   id: number,
   data: Partial<Project>
 ): Promise<Project> {
-  const response = await apiClient.patch(`/projects/${id}/`, keysToSnakeCase(data));
+  const response = await apiClient.patch(
+    `/projects/${id}/`,
+    keysToSnakeCase(data)
+  );
   return keysToCamelCase<Project>(response.data);
 }
 
@@ -71,7 +83,9 @@ export async function deleteProject(id: number): Promise<void> {
 /**
  * Get project statistics
  */
-export async function getProjectStats(projectId: number): Promise<ProjectStats> {
+export async function getProjectStats(
+  projectId: number
+): Promise<ProjectStats> {
   const response = await apiClient.get(`/projects/${projectId}/stats/`);
   return keysToCamelCase<ProjectStats>(response.data);
 }
@@ -106,9 +120,9 @@ export async function addTeamMember(
   const payload = {
     project: projectId,
     agent_id: data.agentId,
-    role: data.role || '',
+    role: data.role || "",
   };
-  const response = await apiClient.post('/team-members/', payload);
+  const response = await apiClient.post("/team-members/", payload);
   return keysToCamelCase<TeamMember>(response.data);
 }
 
@@ -119,7 +133,10 @@ export async function updateTeamMember(
   id: number,
   data: Partial<TeamMemberCreate>
 ): Promise<TeamMember> {
-  const response = await apiClient.patch(`/team-members/${id}/`, keysToSnakeCase(data));
+  const response = await apiClient.patch(
+    `/team-members/${id}/`,
+    keysToSnakeCase(data)
+  );
   return keysToCamelCase<TeamMember>(response.data);
 }
 

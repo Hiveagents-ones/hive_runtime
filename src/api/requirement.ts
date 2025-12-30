@@ -2,14 +2,19 @@
  * Requirement & Delivery Standard API Service
  */
 
-import apiClient from './client';
+import apiClient from "./client";
 import type {
   Requirement,
   RequirementCreate,
   DeliveryStandard,
   RequirementType,
-} from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
+} from "./types";
+import {
+  keysToCamelCase,
+  keysToSnakeCase,
+  buildQueryString,
+  extractResults,
+} from "./utils";
 
 // ============ Requirement CRUD ============
 
@@ -24,7 +29,9 @@ interface RequirementFilters {
 export async function getRequirements(
   filters?: RequirementFilters
 ): Promise<Requirement[]> {
-  const queryString = filters ? buildQueryString(filters) : '';
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/requirements/${queryString}`);
   const results = extractResults<Requirement>(response.data);
   return keysToCamelCase<Requirement[]>(results);
@@ -41,14 +48,16 @@ export async function getRequirement(id: number): Promise<Requirement> {
 /**
  * Create a new requirement with optional delivery standards
  */
-export async function createRequirement(data: RequirementCreate): Promise<Requirement> {
+export async function createRequirement(
+  data: RequirementCreate
+): Promise<Requirement> {
   const payload = {
     content: data.content,
-    type: data.type || 'requirement',
+    type: data.type || "requirement",
     delivery_standards: data.deliveryStandards || [],
     conversation: data.conversationId,
   };
-  const response = await apiClient.post('/requirements/', payload);
+  const response = await apiClient.post("/requirements/", payload);
   return keysToCamelCase<Requirement>(response.data);
 }
 
@@ -90,7 +99,9 @@ interface DeliveryStandardFilters {
 export async function getDeliveryStandards(
   filters?: DeliveryStandardFilters
 ): Promise<DeliveryStandard[]> {
-  const queryString = filters ? buildQueryString(filters) : '';
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/delivery-standards/${queryString}`);
   const results = extractResults<DeliveryStandard>(response.data);
   return keysToCamelCase<DeliveryStandard[]>(results);
@@ -99,7 +110,9 @@ export async function getDeliveryStandards(
 /**
  * Get delivery standard by ID
  */
-export async function getDeliveryStandard(id: number): Promise<DeliveryStandard> {
+export async function getDeliveryStandard(
+  id: number
+): Promise<DeliveryStandard> {
   const response = await apiClient.get(`/delivery-standards/${id}/`);
   return keysToCamelCase<DeliveryStandard>(response.data);
 }
@@ -117,7 +130,7 @@ export async function createDeliveryStandard(
     content,
     order: order ?? 0,
   };
-  const response = await apiClient.post('/delivery-standards/', payload);
+  const response = await apiClient.post("/delivery-standards/", payload);
   return keysToCamelCase<DeliveryStandard>(response.data);
 }
 
@@ -126,7 +139,7 @@ export async function createDeliveryStandard(
  */
 export async function updateDeliveryStandard(
   id: number,
-  data: Partial<Omit<DeliveryStandard, 'id'>>
+  data: Partial<Omit<DeliveryStandard, "id">>
 ): Promise<DeliveryStandard> {
   const response = await apiClient.patch(
     `/delivery-standards/${id}/`,
