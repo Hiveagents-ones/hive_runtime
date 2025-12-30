@@ -255,6 +255,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
             <div className={styles.sidebar} onClick={handleClose}>
               <DoubleLeftOutlined />
             </div>
+
             {/* search */}
             <div className={styles.search}>
               <div className={styles.inputBody}>
@@ -270,9 +271,9 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
             </div>
 
             <div className={styles.filesDocBody}>
-              {/* Files */}
+              {/* Files - 添加独立滚动容器 */}
               <div className={styles.filesBody}>
-                <div className={styles.header}>
+                <div className={styles.filesHeader}>
                   <div className={styles.title}>
                     <div className={styles.name}>文件目录</div>
                     <div className={styles.count}>{fileCount} files</div>
@@ -281,37 +282,21 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
                     <DownLoadButton />
                   </div>
                 </div>
-                <div className={styles.filesList}>
-                  <DirectoryTree
-                    multiple
-                    defaultExpandAll
-                    selectable={false}
-                    onExpand={onExpand}
-                    treeData={customTreeData}
-                    className={styles.customTree}
-                  />
-                  {/* {loading ? (
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "center",
-                      padding: "40px",
-                    }}
-                  >
-                    <Spin />
+                <div className={styles.filesListContainer}>
+                  <div className={styles.filesList}>
+                    <DirectoryTree
+                      multiple
+                      defaultExpandAll
+                      selectable={false}
+                      onExpand={onExpand}
+                      treeData={customTreeData}
+                      className={styles.customTree}
+                    />
                   </div>
-                ) : (
-                  <DirectoryTree
-                    multiple
-                    defaultExpandAll
-                    selectable={false}
-                    onExpand={onExpand}
-                    treeData={customTreeData}
-                    className={styles.customTree}
-                  />
-                )} */}
                 </div>
               </div>
+
+              {/* Doc - 添加独立滚动容器 */}
               <div className={styles.docBody}>
                 <div className={styles.docHeader}>
                   <div className={styles.docTitle}>
@@ -327,57 +312,62 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
                   </div>
                   <DownLoadButton />
                 </div>
-                {docItems.length > 0 ? (
-                  <div className={styles.docList}>
-                    {docItems.map((item) => (
-                      <div className={styles.docItem} key={item.id}>
-                        <div className={styles.dcItemCheckboxBody}>
-                          <Checkbox
-                            onChange={onSelectDocItem(item.id)}
-                            checked={item.checked}
-                            className={styles.dcItemCheckbox}
-                          ></Checkbox>
-                        </div>
 
-                        <div className={styles.docInfo}>
-                          <div className={styles.docImg}>
-                            <Image
-                              width="100%"
-                              src={item.imgSrc}
-                              preview={{
-                                visible: item.preview,
-                                onVisibleChange: () => closeDocPreview(item.id),
-                              }}
-                            />
+                {/* 文档列表滚动容器 */}
+                <div className={styles.docListContainer}>
+                  {docItems.length > 0 ? (
+                    <div className={styles.docList}>
+                      {docItems.map((item) => (
+                        <div className={styles.docItem} key={item.id}>
+                          <div className={styles.dcItemCheckboxBody}>
+                            <Checkbox
+                              onChange={onSelectDocItem(item.id)}
+                              checked={item.checked}
+                              className={styles.dcItemCheckbox}
+                            ></Checkbox>
                           </div>
-                          <div className={styles.docName}>{item.name}</div>
-                        </div>
-                        <div className={styles.docDetailBody}>
-                          <div className={styles.docIntroduction}>
-                            <div className={styles.docIntroductionText}>
-                              {item.introduction}
+
+                          <div className={styles.docInfo}>
+                            <div className={styles.docImg}>
+                              <Image
+                                width="100%"
+                                src={item.imgSrc}
+                                preview={{
+                                  visible: item.preview,
+                                  onVisibleChange: () =>
+                                    closeDocPreview(item.id),
+                                }}
+                              />
+                            </div>
+                            <div className={styles.docName}>{item.name}</div>
+                          </div>
+                          <div className={styles.docDetailBody}>
+                            <div className={styles.docIntroduction}>
+                              <div className={styles.docIntroductionText}>
+                                {item.introduction}
+                              </div>
+                            </div>
+                            <div className={styles.docOptions}>
+                              <DownloadOutlined />
+                              Download
+                            </div>
+                            <div
+                              className={styles.docOptions}
+                              onClick={() => getDocPreview(item.id)}
+                            >
+                              <EyeOutlined />
+                              preview
                             </div>
                           </div>
-                          <div className={styles.docOptions}>
-                            <DownloadOutlined />
-                            Download
-                          </div>
-                          <div
-                            className={styles.docOptions}
-                            onClick={() => getDocPreview(item.id)}
-                          >
-                            <EyeOutlined />
-                            preview
-                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className={styles.docListEmpty}>
-                    <Empty />
-                  </div>
-                )}
+                      ))}
+                    </div>
+                  ) : (
+                    <div className={styles.docListEmpty}>
+                      <Empty />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
