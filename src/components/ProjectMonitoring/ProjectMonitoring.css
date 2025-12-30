@@ -1,12 +1,12 @@
 .project-linear {
-  width: 100vw;
+  /* width: 100vw;
   height: 100vh;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
+  overflow: hidden; */
 }
 /* 抽屉打开时的模糊效果 */
 .blur-active {
@@ -21,11 +21,12 @@
   margin-left: -45px;
   border-radius: 2rem;
   border: none;
-  width: 65vw;
+  width: 80%;
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
     0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
-  height: 256px;
+  height: 23.7vh;
   opacity: 0;
+  text-align: center;
   animation: customIn 2s ease-out 0.2s forwards;
 }
 @keyframes customIn {
@@ -37,12 +38,12 @@
   }
 }
 .project-linear-Row {
-  height: 200px;
-  text-align: center;
-  line-height: 70px;
+  height: 18.52vh;
+  /* text-align: center; */
+  line-height: 6.48vh;
 }
 .project-linear-Text {
-  padding: 0 2rem;
+  padding: 0 1rem;
   width: 20%;
   font-size: 1.8px;
   border-left: 1px solid #bbb8b8ff;
@@ -83,17 +84,21 @@
 .project-linear-Col {
   position: relative;
   z-index: 10;
-  width: 14.4vw;
-  margin: 1.8rem;
+  width:23%;
+  /* margin: 1.8rem; */
+  margin: 10px;
   background: var(--color-bg-project);
   opacity: 0.9;
   height: 20.56vh;
+  /* flex: 1; */
   color: var(--color-text-secondary);
   border-radius: 10px;
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
     0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
   opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
+  white-space: nowrap;
+  overflow: hidden;
 }
 @keyframes customIn {
   from {
@@ -549,7 +554,7 @@
   color: var(--color-brand-primary);
 }
 .card-property-value {
-  font-size: 4rem;
+  font-size: 5vh;
   margin-top: 0.5rem;
   color: var(--color-brand-primary-active);
 }
