@@ -52,14 +52,15 @@
   border-radius: 30px !important;
   height: 48px !important;
   padding-left: 15px !important;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background-color: #fff;
-  color: #333 !important;
-  font-size: 20px;
-  box-shadow: 0 0 15px rgba(0, 0, 0, 0.1), 0 0 30px rgba(0, 0, 0, 0.1),
-    0 0 45px rgba(255, 255, 255, 0.4), 0 4px 20px rgba(0, 0, 0, 0.15),
-    0 2px 8px rgba(0, 0, 0, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  background-color: var(--v-community-project-search-bg-color) !important;
+  color: #000 !important;
+  font-size: 18px;
   transition: all 0.3s ease;
+}
+
+.customInput :global(.ant-input::placeholder) {
+  color: var(--v-community-project-search-placeholder-color) !important;
 }
 
 /* 项目列表容器 */
@@ -78,10 +79,7 @@
 .projectItem {
   position: relative;
   border-radius: 20px;
-  background-color: rgba(241, 241, 241, 0.85);
-  box-shadow: 0 0 15px rgba(0, 0, 0, 0.1), 0 0 30px rgba(0, 0, 0, 0.1),
-    0 0 45px rgba(255, 255, 255, 0.4), 0 4px 20px rgba(0, 0, 0, 0.15),
-    0 2px 8px rgba(0, 0, 0, 0.1);
+  background-color: var(--v-community-project-bg-color);
   cursor: pointer;
   transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
   overflow: hidden;
@@ -97,7 +95,6 @@
 .projectItem:hover:not(.hovered) {
   height: 420px;
   transform: translateY(-8px) scale(1.02);
-  background-color: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(5px);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25), 0 10px 30px rgba(0, 0, 0, 0.2),
     0 5px 20px rgba(0, 0, 0, 0.15), 0 0 70px rgba(255, 255, 255, 0.6),
@@ -108,19 +105,11 @@
 
 .projectItem.hovered {
   position: fixed !important;
-  height: 420px !important;
-  background-color: rgba(255, 255, 255, 0.98) !important;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 0 50px rgba(255, 255, 255, 0.8),
-    0 0 100px rgba(255, 255, 255, 0.6), 0 0 150px rgba(255, 255, 255, 0.4),
-    0 20px 60px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.25),
-    inset 0 0 20px rgba(255, 255, 255, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.8) !important;
   pointer-events: auto !important;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
   transform: translateZ(0);
-  border-radius: 20px;
   overflow: hidden;
   z-index: 9999 !important;
   opacity: 0;
@@ -145,7 +134,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--v-community-project-overlay-color);
   backdrop-filter: blur(15px);
   -webkit-backdrop-filter: blur(15px);
   z-index: 1000 !important;
@@ -345,12 +334,13 @@
 }
 
 .projectTag {
-  padding: 2px 4px;
-  border: 1px solid #e9e8dd;
-  border-radius: 4px;
-  font-size: 12px;
-  background-color: #e6eaea;
+  padding: 2px 8px;
+  border: 1px solid var(--v-community-project-border-color);
+  border-radius: 6px;
+  font-size: 11px;
+  background-color: var(--v-community-project-tag-bg-color);
   white-space: nowrap;
+  color: var(--v-commenity-project-text-color);
 }
 
 /* 项目详情 */
@@ -375,7 +365,7 @@
 
 .projectDesc {
   font-size: 14px;
-  color: #666;
+  color: var(--v-commenity-project-text-color);
   line-height: 1.6;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -428,7 +418,7 @@
   display: flex;
   width: 100%;
   height: 100%;
-  background-color: rgba(241, 241, 241, 0.95);
+  background-color: var(--v-community-project-detail-bg-color);
   backdrop-filter: blur(10px);
   border-radius: 20px;
   z-index: 2;
@@ -530,17 +520,18 @@
 }
 
 .infoItemTitle {
-  color: #6a696c;
-  font-weight: 500;
-  font-size: 16px;
+  color: var(--v-community-project-detail-title-color);
+  font-weight: 600;
+  font-size: 18px;
   margin-bottom: 10px;
 }
 
 .infoItemDesc {
-  font-size: 14px;
-  color: #6a696c;
+  font-size: 16px;
+  color: var(--v-community-project-detail-content-color);
   line-height: 1.8;
   text-align: justify;
+  /* font-weight: 500; */
 }
 
 .infoItemAvatar {
@@ -641,7 +632,7 @@
 
 .footerCost {
   font-size: 24px;
-  color: #333;
+  color: #6f7375;
   font-weight: 600;
 }
 
@@ -737,7 +728,7 @@
   display: flex !important;
   width: 100% !important;
   height: 100% !important;
-  background-color: rgba(241, 241, 241, 0.95) !important;
+  background-color: var(--v-community-project-detail-bg-color);
   backdrop-filter: blur(10px) !important;
   border-radius: 20px !important;
   z-index: 2 !important;

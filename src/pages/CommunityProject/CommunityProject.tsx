@@ -538,7 +538,7 @@ const CommunityProject = () => {
         <Row className={styles.search}>
           <Col lg={{ span: 8 }} xs={{ span: 20 }}>
             <Input
-              placeholder="Search for sth"
+              placeholder="输入搜索的内容"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               onPressEnter={() => onSearch(searchText)}
@@ -547,7 +547,6 @@ const CommunityProject = () => {
                   style={{
                     color: "#333",
                     fontSize: "25px",
-                    paddingRight: "30px",
                   }}
                 />
               }
