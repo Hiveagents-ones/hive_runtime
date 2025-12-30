@@ -1,16 +1,12 @@
 import { Avatar, Button } from "antd";
 import { DoubleRightOutlined, DoubleLeftOutlined } from "@ant-design/icons";
 import styles from "./CommunityProject.module.css";
-
-interface ProjectDetailProps {
-  showAgentDetail: boolean;
-  onToggleAgentDetail: () => void;
-}
+import type { projectDetailProps } from "@/type/community";
 
 const ProjectDetail = ({
   showAgentDetail,
   onToggleAgentDetail,
-}: ProjectDetailProps) => {
+}: projectDetailProps) => {
   return (
     <div className={styles.projectDetailContainer}>
       <div className={styles.projectDetailBody}>

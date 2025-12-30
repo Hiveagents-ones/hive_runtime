@@ -8,8 +8,20 @@ export interface projectItemProps {
   avatarList: string[];
 }
 
+export interface PositionProps {
+  top: number;
+  left: number;
+  viewportTop: number;
+  viewportLeft: number;
+}
+
 export interface projectListProps {
   projectList: projectItemProps[];
+}
+
+export interface projectDetailProps {
+  showAgentDetail: boolean;
+  onToggleAgentDetail: () => void;
 }
 
 export interface agentItemProps {
