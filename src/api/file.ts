@@ -12,12 +12,7 @@ import type {
   FolderListItem,
   FileTree,
 } from "./types";
-import {
-  keysToCamelCase,
-  keysToSnakeCase,
-  buildQueryString,
-  extractResults,
-} from "./utils";
+import { keysToCamelCase, buildQueryString, extractResults } from "./utils";
 
 // ============ Folder CRUD ============
 
@@ -32,7 +27,9 @@ interface FolderFilters {
 export async function getFolders(
   filters?: FolderFilters
 ): Promise<FolderListItem[]> {
-  const queryString = filters ? buildQueryString(filters) : "";
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/folders/${queryString}`);
   const results = extractResults<FolderListItem>(response.data);
   return keysToCamelCase<FolderListItem[]>(results);
@@ -94,14 +91,18 @@ interface FileFilters {
  * Get all files with optional filters
  */
 export async function getFiles(filters?: FileFilters): Promise<File[]> {
-  const queryString = filters ? buildQueryString(filters) : "";
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/files/${queryString}`);
   const results = extractResults<File>(response.data);
   return keysToCamelCase<File[]>(results);
 }
 
 export async function getPreviewFiles(filters?: FileFilters): Promise<File[]> {
-  const queryString = filters ? buildQueryString(filters) : "";
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/files/previewable/${queryString}`);
   const results = extractResults<File>(response.data);
   return keysToCamelCase<File[]>(results);

@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect, useCallback } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
+// import { useNavigate, useLocation } from "react-router-dom";
 import { Statistic, Tree } from "antd";
 import {
   DownOutlined,
@@ -9,7 +9,7 @@ import {
 } from "@ant-design/icons";
 import CountUp from "react-countup";
 import type { StatisticProps, TreeDataNode, GetProps } from "antd";
-import type { Message, Requirement } from "../../components";
+// import type { Message, Requirement } from "../../components";
 import styles from "./Delivery.module.css";
 import { projectApi, fileApi } from "@/api";
 import type { ProjectStats, Folder, File as ApiFile } from "@/api";
@@ -115,8 +115,8 @@ function groupFilesByType(files: ApiFile[]): FileGroup[] {
 
 const Delivery = () => {
   const appRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
-  const location = useLocation();
+  // const navigate = useNavigate();
+  // const location = useLocation();
   const { project } = useAppContext();
   // API 数据状态
   const [stats, setStats] = useState<ProjectStats | null>(null);
@@ -126,10 +126,10 @@ const Delivery = () => {
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
 
   const prevProjectIdRef = useRef<number | null>(null);
-  const { messages = [], requirements = [] } = (location.state || {}) as {
-    messages?: Message[];
-    requirements?: Requirement[];
-  };
+  // const { messages = [], requirements = [] } = (location.state || {}) as {
+  //   messages?: Message[];
+  //   requirements?: Requirement[];
+  // };
 
   // 当 project 变化时更新 projectId
   useEffect(() => {
@@ -228,11 +228,11 @@ const Delivery = () => {
     ? parseRunTime(stats.runTime)
     : { hours: 0, minutes: 0 };
 
-  const handleOverview = useCallback(() => {
-    navigate("/overviewHistory", {
-      state: { messages, requirements },
-    });
-  }, [navigate, messages, requirements]);
+  // const handleOverview = useCallback(() => {
+  //   navigate("/overviewHistory", {
+  //     state: { messages, requirements },
+  //   });
+  // }, [navigate, messages, requirements]);
 
   return (
     <>

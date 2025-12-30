@@ -5,7 +5,7 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import type { ProjectListItem, Task } from "@/api";
+import type { ProjectListItem } from "@/api";
 interface AppContextValue {
   headerHidden: boolean;
   setHeaderHidden: (hidden: boolean) => void;

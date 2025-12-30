@@ -67,28 +67,28 @@ const PokeChat: React.FC<PokeChatProps> = ({
   const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 确保位置在页面边界内的函数
-  const ensureInBoundary = useCallback(
-    (position: { x: number; y: number }, elementSize = 60) => {
-      const screenWidth = window.innerWidth;
-      const screenHeight = window.innerHeight;
+  // const ensureInBoundary = useCallback(
+  //   (position: { x: number; y: number }, elementSize = 60) => {
+  //     const screenWidth = window.innerWidth;
+  //     const screenHeight = window.innerHeight;
 
-      // 元素的安全边距
-      const margin = 20;
+  //     // 元素的安全边距
+  //     const margin = 20;
 
-      // 计算可用的边界
-      const minX = margin;
-      const maxX = Math.max(minX, screenWidth - elementSize - margin);
-      const minY = margin;
-      const maxY = Math.max(minY, screenHeight - elementSize - margin);
+  //     // 计算可用的边界
+  //     const minX = margin;
+  //     const maxX = Math.max(minX, screenWidth - elementSize - margin);
+  //     const minY = margin;
+  //     const maxY = Math.max(minY, screenHeight - elementSize - margin);
 
-      // 确保位置在边界内
-      return {
-        x: Math.max(minX, Math.min(maxX, position.x)),
-        y: Math.max(minY, Math.min(maxY, position.y)),
-      };
-    },
-    []
-  );
+  //     // 确保位置在边界内
+  //     return {
+  //       x: Math.max(minX, Math.min(maxX, position.x)),
+  //       y: Math.max(minY, Math.min(maxY, position.y)),
+  //     };
+  //   },
+  //   []
+  // );
 
   // 更新聊天对话框位置（基于精灵球位置）
   const updateChatPosition = useCallback(() => {
@@ -112,7 +112,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
 
   // 更新记录对话框位置
   const updateRecordPosition = useCallback(() => {
-    const chatWidth = 606;
+    // const chatWidth = 606;
     const chatHeight = 388;
     const recordWidth = 606;
     const recordHeight = 147;
@@ -343,7 +343,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
     const dialogRef = dialogType === "chat" ? chatDialogRef : recordDialogRef;
     if (!dialogRef.current) return;
 
-    const rect = dialogRef.current.getBoundingClientRect();
+    // const rect = dialogRef.current.getBoundingClientRect();
     dragStateRef.current = {
       isDragging: true,
       dialogType,
