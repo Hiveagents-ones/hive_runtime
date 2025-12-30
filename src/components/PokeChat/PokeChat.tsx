@@ -580,10 +580,10 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 type="primary"
                 onClick={handleConfirm}
                 className={styles.confimBtn}
-                disabled={
-                  dragStateRef.current.dialogType === "chat" &&
-                  dragStateRef.current.isDragging
-                }
+                // disabled={
+                //   dragStateRef.current.dialogType === "chat" &&
+                //   dragStateRef.current.isDragging
+                // }
               >
                 确认需求
               </Button>
@@ -599,10 +599,10 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
-                disabled={
-                  dragStateRef.current.dialogType === "chat" &&
-                  dragStateRef.current.isDragging
-                }
+                // disabled={
+                //   dragStateRef.current.dialogType === "chat" &&
+                //   dragStateRef.current.isDragging
+                // }
               />
               <Button
                 type="primary"
@@ -610,11 +610,11 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 className={styles.sendButton}
                 icon={<ArrowUpOutlined />}
                 onClick={sendMessage}
-                disabled={
-                  !inputValue.trim() ||
-                  (dragStateRef.current.dialogType === "chat" &&
-                    dragStateRef.current.isDragging)
-                }
+                // disabled={
+                //   !inputValue.trim() ||
+                //   (dragStateRef.current.dialogType === "chat" &&
+                //     dragStateRef.current.isDragging)
+                // }
               />
             </div>
           </div>
