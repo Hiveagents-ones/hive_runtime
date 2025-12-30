@@ -305,7 +305,7 @@ export function ProjectMonitoring() {
             </Text>
             <div className={cn("card-property-value")}>
               <span style={{ fontSize: "22px", color: "#bfbdbd" }}>$</span>
-              {Math.floor(formatNumber(stats?.totalCost ?? 0))}
+              {formatNumber(stats?.totalCost ?? 0)}
             </div>
           </div>
           <div className={cn("project-linear-Text")}>

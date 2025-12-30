@@ -19,7 +19,7 @@ import Vector2 from "../../../src/assets/Vector2.png";
 import Vector3 from "../../../src/assets/Vector3.png";
 import Vector4 from "../../../src/assets/Vector4.png";
 import Vector5 from "../../../src/assets/Vector5.png";
-import { WordRotate,SparklesText } from "../../components";
+// import { WordRotate,SparklesText } from "../../components";
 import type { MenuProps } from "antd";
 import "./CommunityPage.css"; // 自定义样式文件
 

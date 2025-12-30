@@ -25,9 +25,9 @@ export function TeamBuildingPage({ className }: TeamBuildingPageProps) {
   const [showTeamConfig, setShowTeamConfig] = useState(false);
 
   // Back to home page
-  const handleBackToRequirements = useCallback(() => {
-    navigate("/", { state: { messages, requirements } });
-  }, [navigate, messages, requirements]);
+  // const handleBackToRequirements = useCallback(() => {
+  //   navigate("/", { state: { messages, requirements } });
+  // }, [navigate, messages, requirements]);
 
   // Go to team config step
   const handleConfirmRecommendation = useCallback(() => {
@@ -42,9 +42,9 @@ export function TeamBuildingPage({ className }: TeamBuildingPageProps) {
   }, [navigate, messages, requirements]);
 
   // Back to recommendation step
-  const handleBackToRecommendation = useCallback(() => {
-    setShowTeamConfig(false);
-  }, []);
+  // const handleBackToRecommendation = useCallback(() => {
+  //   setShowTeamConfig(false);
+  // }, []);
 
   return (
     <div className={`team-building-page ${className || ""}`}>

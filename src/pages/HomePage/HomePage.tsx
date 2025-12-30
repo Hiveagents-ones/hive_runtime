@@ -6,7 +6,6 @@ import {
   InteractiveHoverButton,
   RainbowButton,
   RequirementsLayout,
-  InteractiveGridPattern,
 } from "../../components";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { Button, Upload, Image, Card, Typography, Popover } from "antd";
@@ -148,7 +147,7 @@ export function HomePage({ className }: HomePageProps) {
   // 记忆列表状态（读取记忆模式时显示）
   const [memoryList, setMemoryList] = useState<MemoryItem[]>([]);
 
-  const getContent = (param: string) => {
+  const getContent = () => {
     return (
       <div>
         <div className="agent-content">
@@ -661,7 +660,7 @@ export function HomePage({ className }: HomePageProps) {
                       团建策划智能体团队
                     </div>
                   }
-                  content={getContent("text")}
+                  content={getContent()}
                   overlayInnerStyle={{
                     padding: "20px 0 0 0",
                     backgroundColor: "var(--color-bg-card)",

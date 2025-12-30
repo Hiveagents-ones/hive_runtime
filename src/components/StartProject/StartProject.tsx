@@ -6,7 +6,6 @@ import {
   CheckCircleOutlined,
 } from "@ant-design/icons";
 import { Space, Table, Typography, Popover, Button, Spin, Image } from "antd";
-import { PDFViewer } from "../../components";
 import type { TableColumnsType } from "antd";
 import { Avatar } from "../Avatar";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -107,7 +106,7 @@ export function StartProject({
               `${member.agent.name} - 专业的${member.agent.duty}`,
             date: member.cost,
           })
-        );
+        ) as unknown as DataType[];
         // 转换所有 Agent 为可替换选项
         const agentOptions: ExpandedDataType[] = allAgents.map(
           (agent: AgentListItem, index: number) => ({
@@ -116,10 +115,10 @@ export function StartProject({
             date: agent.costPerMin,
             platform: agent.avatar,
             name: agent.name,
-            duty:agent.duty,
+            duty: agent.duty,
             upgradeNum: agent.description || `${agent.name} - ${agent.duty}`,
           })
-        );
+        ) as unknown as ExpandedDataType[];
         setParentData(teamData);
         setAlternativeAgents(agentOptions);
       } catch (err) {
@@ -238,6 +237,7 @@ export function StartProject({
   void setExpandedRequirements;
 
   const expandedRowRender = () => {
+    return null
     // 使用 API 加载的可替换 Agent 数据
   };
 
@@ -258,7 +258,7 @@ export function StartProject({
               opacity: "0.4",
             }}
           >
-            ¥{Math.floor(record?.date)}/分钟
+             ¥{Math.floor(Number(record.date) || 0)}/分钟
           </Text>
         </Space>
       ),
@@ -352,7 +352,7 @@ export function StartProject({
               opacity: "0.4",
             }}
           >
-            ¥{Math.floor(record.date)}/分钟
+            ¥{Math.floor(Number(record.date) || 0)}/分钟
           </Text>
         </Space>
       ),
@@ -435,6 +435,8 @@ export function StartProject({
                   // 鼠标移入行
                 };
               }}
+              
+              
               expandable={{
                 expandedRowRender,
                 expandIcon: ({ record }) =>
