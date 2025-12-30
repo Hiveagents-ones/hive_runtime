@@ -208,6 +208,9 @@
   --v-community-project-search-bg-color: #fff;
   --v-community-project-search-placeholder-color: #4c4c4c;
   --v-community-project-bg-color: rgba(255, 255, 255, 0.9);
+  --v-community-project-hover-bg-color: 0 20px 50px rgba(0, 0, 0, 0.25),
+    0 10px 30px rgba(0, 0, 0, 0.2), 0 5px 20px rgba(0, 0, 0, 0.15),
+    0 0 70px rgba(255, 255, 255, 0.6), inset 0 0 20px rgba(255, 255, 255, 0.3);
   --v-community-project-tag-bg-color: #e6eaea;
   --v-commenity-project-text-color: #6f7375;
   --v-community-project-border-color: #e9e8dd;
@@ -295,6 +298,10 @@
   --v-community-project-search-bg-color: #5d7575;
   --v-community-project-search-placeholder-color: #152d2d;
   --v-community-project-bg-color: rgba(250, 250, 249, 0.7);
+  --v-community-project-hover-bg-color: 0 25px 60px rgba(0, 0, 0, 0.45),
+    0 15px 40px rgba(0, 0, 0, 0.4), 0 8px 25px rgba(0, 0, 0, 0.35),
+    0 0 80px rgba(125, 161, 161, 0.35), 0 0 50px rgba(125, 161, 161, 0.2),
+    inset 0 0 25px rgba(125, 161, 161, 0.15);
   --v-community-project-tag-bg-color: #bec8c5;
   --v-commenity-project-text-color: #565a5c;
   --v-community-project-border-color: #dcdede;
