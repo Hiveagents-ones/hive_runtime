@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect, useCallback } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
+// import { useNavigate, useLocation } from "react-router-dom";
 import { Statistic, Tree } from "antd";
 import {
   DownOutlined,
@@ -9,7 +9,7 @@ import {
 } from "@ant-design/icons";
 import CountUp from "react-countup";
 import type { StatisticProps, TreeDataNode, GetProps } from "antd";
-import type { Message, Requirement } from "../../components";
+// import type { Message, Requirement } from "../../components";
 import styles from "./Delivery.module.css";
 import { projectApi, fileApi } from "@/api";
 import type { ProjectStats, Folder, File as ApiFile } from "@/api";
@@ -115,8 +115,8 @@ function groupFilesByType(files: ApiFile[]): FileGroup[] {
 
 const Delivery = () => {
   const appRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
-  const location = useLocation();
+  // const navigate = useNavigate();
+  // const location = useLocation();
   const { project } = useAppContext();
   // API 数据状态
   const [stats, setStats] = useState<ProjectStats | null>(null);
