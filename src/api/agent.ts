@@ -2,7 +2,7 @@
  * Agent API Service
  */
 
-import apiClient from './client';
+import apiClient from "./client";
 import type {
   Agent,
   AgentListItem,
@@ -10,9 +10,14 @@ import type {
   AgentThinking,
   AgentTaskItem,
   AgentCollaboration,
-  PaginatedResponse,
-} from './types';
-import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } from './utils';
+  // PaginatedResponse,
+} from "./types";
+import {
+  keysToCamelCase,
+  keysToSnakeCase,
+  buildQueryString,
+  extractResults,
+} from "./utils";
 
 // ============ Agent CRUD ============
 
@@ -20,7 +25,7 @@ import { keysToCamelCase, keysToSnakeCase, buildQueryString, extractResults } fr
  * Get all agents
  */
 export async function getAgents(): Promise<AgentListItem[]> {
-  const response = await apiClient.get('/agents/');
+  const response = await apiClient.get("/agents/");
   const results = extractResults<AgentListItem>(response.data);
   return keysToCamelCase<AgentListItem[]>(results);
 }
@@ -37,15 +42,21 @@ export async function getAgent(id: number): Promise<Agent> {
  * Create a new agent
  */
 export async function createAgent(data: Partial<Agent>): Promise<Agent> {
-  const response = await apiClient.post('/agents/', keysToSnakeCase(data));
+  const response = await apiClient.post("/agents/", keysToSnakeCase(data));
   return keysToCamelCase<Agent>(response.data);
 }
 
 /**
  * Update an agent
  */
-export async function updateAgent(id: number, data: Partial<Agent>): Promise<Agent> {
-  const response = await apiClient.patch(`/agents/${id}/`, keysToSnakeCase(data));
+export async function updateAgent(
+  id: number,
+  data: Partial<Agent>
+): Promise<Agent> {
+  const response = await apiClient.patch(
+    `/agents/${id}/`,
+    keysToSnakeCase(data)
+  );
   return keysToCamelCase<Agent>(response.data);
 }
 
@@ -84,7 +95,9 @@ interface AgentThinkingFilters {
 export async function getAgentThinkings(
   filters?: AgentThinkingFilters
 ): Promise<AgentThinking[]> {
-  const queryString = filters ? buildQueryString(filters) : '';
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/agent-thinkings/${queryString}`);
   const results = extractResults<AgentThinking>(response.data);
   return keysToCamelCase<AgentThinking[]>(results);
@@ -94,9 +107,12 @@ export async function getAgentThinkings(
  * Create agent thinking
  */
 export async function createAgentThinking(
-  data: Omit<AgentThinking, 'id' | 'createdAt' | 'updatedAt'>
+  data: Omit<AgentThinking, "id" | "createdAt" | "updatedAt">
 ): Promise<AgentThinking> {
-  const response = await apiClient.post('/agent-thinkings/', keysToSnakeCase(data));
+  const response = await apiClient.post(
+    "/agent-thinkings/",
+    keysToSnakeCase(data)
+  );
   return keysToCamelCase<AgentThinking>(response.data);
 }
 
@@ -107,7 +123,10 @@ export async function updateAgentThinking(
   id: number,
   data: Partial<AgentThinking>
 ): Promise<AgentThinking> {
-  const response = await apiClient.patch(`/agent-thinkings/${id}/`, keysToSnakeCase(data));
+  const response = await apiClient.patch(
+    `/agent-thinkings/${id}/`,
+    keysToSnakeCase(data)
+  );
   return keysToCamelCase<AgentThinking>(response.data);
 }
 
@@ -126,7 +145,9 @@ interface AgentTaskItemFilters {
 export async function getAgentTaskItems(
   filters?: AgentTaskItemFilters
 ): Promise<AgentTaskItem[]> {
-  const queryString = filters ? buildQueryString(filters) : '';
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/agent-task-items/${queryString}`);
   const results = extractResults<AgentTaskItem>(response.data);
   return keysToCamelCase<AgentTaskItem[]>(results);
@@ -136,9 +157,12 @@ export async function getAgentTaskItems(
  * Create agent task item
  */
 export async function createAgentTaskItem(
-  data: Omit<AgentTaskItem, 'id' | 'createdAt'>
+  data: Omit<AgentTaskItem, "id" | "createdAt">
 ): Promise<AgentTaskItem> {
-  const response = await apiClient.post('/agent-task-items/', keysToSnakeCase(data));
+  const response = await apiClient.post(
+    "/agent-task-items/",
+    keysToSnakeCase(data)
+  );
   return keysToCamelCase<AgentTaskItem>(response.data);
 }
 
@@ -149,7 +173,10 @@ export async function updateAgentTaskItem(
   id: number,
   data: Partial<AgentTaskItem>
 ): Promise<AgentTaskItem> {
-  const response = await apiClient.patch(`/agent-task-items/${id}/`, keysToSnakeCase(data));
+  const response = await apiClient.patch(
+    `/agent-task-items/${id}/`,
+    keysToSnakeCase(data)
+  );
   return keysToCamelCase<AgentTaskItem>(response.data);
 }
 
@@ -165,7 +192,7 @@ export async function deleteAgentTaskItem(id: number): Promise<void> {
 interface AgentCollaborationFilters {
   agent?: number;
   project?: number;
-  direction?: 'received' | 'sent';
+  direction?: "received" | "sent";
   fromAgent?: number;
   toAgent?: number;
 }
@@ -176,7 +203,9 @@ interface AgentCollaborationFilters {
 export async function getAgentCollaborations(
   filters?: AgentCollaborationFilters
 ): Promise<AgentCollaboration[]> {
-  const queryString = filters ? buildQueryString(filters) : '';
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
   const response = await apiClient.get(`/agent-collaborations/${queryString}`);
   const results = extractResults<AgentCollaboration>(response.data);
   return keysToCamelCase<AgentCollaboration[]>(results);
@@ -186,8 +215,14 @@ export async function getAgentCollaborations(
  * Create agent collaboration
  */
 export async function createAgentCollaboration(
-  data: Omit<AgentCollaboration, 'id' | 'createdAt' | 'fromAgentDetail' | 'toAgentDetail'>
+  data: Omit<
+    AgentCollaboration,
+    "id" | "createdAt" | "fromAgentDetail" | "toAgentDetail"
+  >
 ): Promise<AgentCollaboration> {
-  const response = await apiClient.post('/agent-collaborations/', keysToSnakeCase(data));
+  const response = await apiClient.post(
+    "/agent-collaborations/",
+    keysToSnakeCase(data)
+  );
   return keysToCamelCase<AgentCollaboration>(response.data);
 }
