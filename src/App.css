@@ -155,7 +155,9 @@
     #92c1e1 100%
   );
 
-  /* 精灵球对话框相关变量 */
+  /* ========================================
+ *  精灵球对话框
+ * ======================================== */
   --v-ball-chat-page-color: rgba(252, 252, 252, 0.8);
   --v-ball-chat-title-bg-color: rgba(252, 252, 252, 0.9);
   --v-ball-chat-title-color: #7da1a1;
@@ -168,8 +170,6 @@
   --v-ball-chat-input-text-color: #000000;
   --v-ball-chat-placeholder-text-color: #92b2b3;
   --v-ball-title-border-color: 1px solid #edeaea;
-
-  /* 精灵球相关变量 */
   --v-ball-bg-color: rgba(255, 255, 255, 0.85);
   --v-ball-body-border-shadow: 0 0 40px rgba(153, 196, 196, 0.5),
     inset 0 0 25px rgba(255, 255, 255, 0.9), 0 4px 20px rgba(0, 0, 0, 0.1);
@@ -202,6 +202,19 @@
     rgba(153, 196, 196, 0.15) 32deg,
     transparent 42deg
   );
+  /* ========================================
+ *  社区项目
+ * ======================================== */
+  --v-community-project-search-bg-color: #fff;
+  --v-community-project-search-placeholder-color: #4c4c4c;
+  --v-community-project-bg-color: rgba(255, 255, 255, 0.9);
+  --v-community-project-tag-bg-color: #e6eaea;
+  --v-commenity-project-text-color: #6f7375;
+  --v-community-project-border-color: #e9e8dd;
+  --v-community-project-detail-bg-color: rgba(241, 241, 241, 0.95);
+  --v-community-project-detail-title-color: #6a696c;
+  --v-community-project-detail-content-color: #6e7375;
+  --v-community-project-overlay-color: rgba(255, 255, 255, 0.5);
 }
 
 [data-theme="dark"],
@@ -229,7 +242,9 @@
   --v-sidebar-icon-color: #ffffff;
   /* 边框相关变量 */
   --v-tab-popup-border-color: #3b3d47;
-  /* 精灵球对话框相关变量 */
+  /* ========================================
+ *  精灵球对话框
+ * ======================================== */
   --v-ball-chat-page-color: rgba(91, 104, 104, 0.8);
   --v-ball-chat-title-bg-color: rgba(91, 104, 104, 0.9);
   --v-ball-chat-title-color: #ffffff;
@@ -242,8 +257,6 @@
   --v-ball-chat-input-text-color: #ffffff;
   --v-ball-chat-placeholder-text-color: #c7c7cd;
   --v-ball-title-border-color: none;
-
-  /* 精灵球相关变量 */
   --v-ball-bg-color: rgba(0, 0, 0, 0.4);
   --v-ball-body-border-shadow: 0 0 60px rgba(153, 196, 196, 0.6),
     inset 0 0 20px rgba(0, 0, 0, 0.8);
@@ -276,4 +289,17 @@
     rgba(153, 196, 196, 0.1) 35deg,
     transparent 45deg
   );
+  /* ======================================== 
+ *  社区项目
+ * ======================================== */
+  --v-community-project-search-bg-color: #5d7575;
+  --v-community-project-search-placeholder-color: #152d2d;
+  --v-community-project-bg-color: rgba(250, 250, 249, 0.7);
+  --v-community-project-tag-bg-color: #bec8c5;
+  --v-commenity-project-text-color: #565a5c;
+  --v-community-project-border-color: #dcdede;
+  --v-community-project-detail-bg-color: rgba(143, 150, 146, 0.95);
+  --v-community-project-detail-title-color: #515657;
+  --v-community-project-detail-content-color: #51565d;
+  --v-community-project-overlay-color: rgba(0, 0, 0, 0.5);
 }

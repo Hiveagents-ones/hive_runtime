@@ -4,13 +4,16 @@ import { SearchOutlined, HeartFilled } from "@ant-design/icons";
 import styles from "./CommunityProject.module.css";
 import type { MenuProps } from "antd";
 import type { projectItemProps, PositionProps } from "@/type/community";
-import CommunityBgImg from "@/assets/community-bg.png";
+import communityBgImg from "@/assets/community-bg.png";
+import communityBgDarkImg from "@/assets/community-bg-dark.png";
 import { projectList } from "@/data/MockCommunity";
 import ProjectDetail from "./ProjectDetail";
 import AgentDetail from "./AgentDetail";
 import { MenuModule } from "@/components/MenuModule/MenuModule";
+import { useDarkMode } from "@/hook/useDarkMode";
 
 const CommunityProject = () => {
+  const isDarkMode = useDarkMode();
   const [searchText, setSearchText] = useState("");
   const [projectListParams, setProjectList] =
     useState<projectItemProps[]>(projectList);
@@ -487,7 +490,11 @@ const CommunityProject = () => {
   return (
     <div
       className={styles.communityProjectContainer}
-      style={{ backgroundImage: `url(${CommunityBgImg})` }}
+      style={{
+        backgroundImage: isDarkMode
+          ? `url(${communityBgDarkImg})`
+          : `url(${communityBgImg})`,
+      }}
       ref={containerRef}
     >
       {/* 左侧侧边栏 */}
@@ -531,7 +538,7 @@ const CommunityProject = () => {
         <Row className={styles.search}>
           <Col lg={{ span: 8 }} xs={{ span: 20 }}>
             <Input
-              placeholder="Search for sth"
+              placeholder="输入搜索的内容"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               onPressEnter={() => onSearch(searchText)}
@@ -540,7 +547,6 @@ const CommunityProject = () => {
                   style={{
                     color: "#333",
                     fontSize: "25px",
-                    paddingRight: "30px",
                   }}
                 />
               }

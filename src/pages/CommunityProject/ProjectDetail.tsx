@@ -32,13 +32,13 @@ const ProjectDetail = ({
             {!showAgentDetail ? (
               <div className={styles.footerBody}>
                 <div className={styles.footerCost}>$14</div>
-                <Button className={styles.tryBtn}>Try Now</Button>
+                <Button className={styles.tryBtn}>立即试用</Button>
               </div>
             ) : (
               <div className={styles.footerBody}>
                 <Button className={styles.tryBtnFull}>
                   <div className={styles.buttonContent}>
-                    <span className={styles.mainText}>Try Now</span>
+                    <span className={styles.mainText}>立即试用</span>
                     <span className={styles.subText}>$140 / 轮</span>
                   </div>
                 </Button>
@@ -46,16 +46,13 @@ const ProjectDetail = ({
             )}
           </div>
           <div className={styles.infoItem}>
-            <div className={styles.infoItemTitle}>Describe:</div>
+            <div className={styles.infoItemTitle}>描述:</div>
             <div className={styles.infoItemDesc}>
-              User behavior analysis, Performance metrics monitoring, AI
-              Workflow. User behavior analysis.User behavior analysis,
-              Performance metrics monitoring, AI Workflow.User behavior
-              analysis.User behavior analysis, Performance metrics monitoring
+              让团建策划不再加班!AI智能体协同完成活动创意、预算分配、场地与行程规划、报名管理及风险预估等全流程工作。从灵感到落地，一键生成可执行方案，支持多角色协作与实时优化建议，让每一次团建都省心、省时、更精彩。支持多角色协作与实时优化建议，让每一次团建都省心、省时、更精彩。
             </div>
           </div>
           <div className={styles.infoItem}>
-            <div className={styles.infoItemTitle}>Agent Team:</div>
+            <div className={styles.infoItemTitle}>智能体团队:</div>
             <div className={styles.infoItemAvatar}>
               <Avatar.Group>
                 <Avatar
@@ -77,8 +74,8 @@ const ProjectDetail = ({
             </div>
             <div className={styles.agentDesc}>
               <div className={styles.infoItemDesc}>
-                User behavior analysis.User behavior analysis, Performance
-                metrics monitoring
+                我们是一支由 AI 产品专家、企业服务顾问、数据科学家 和
+                智能协作工程师组成的创新团队。
               </div>
               <div className={styles.agentLink} onClick={onToggleAgentDetail}>
                 {showAgentDetail ? (
@@ -90,7 +87,7 @@ const ProjectDetail = ({
             </div>
           </div>
           <div className={styles.infoItem}>
-            <div className={styles.infoItemTitle}>Comment:</div>
+            <div className={styles.infoItemTitle}>评论:</div>
             <div className={styles.commentList}>
               <div className={styles.commentItem}>
                 <img
