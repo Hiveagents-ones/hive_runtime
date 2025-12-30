@@ -81,40 +81,6 @@
     width: 94%;
     margin: 30px auto;
   }
-  .previewDetailBody {
-    flex-direction: column;
-    margin-top: 35px;
-    position: relative;
-  }
-
-  .previewChat {
-    flex: none;
-    height: auto;
-    max-height: 50vh;
-    border-right: none;
-    border-bottom: var(--v-border);
-    width: 100%;
-    position: relative;
-    z-index: 2;
-  }
-
-  .currentBody {
-    flex: none;
-    height: 25vh;
-    width: 100%;
-    position: relative;
-    z-index: 1;
-  }
-
-  .collaborationBody {
-    position: relative;
-    z-index: 3;
-  }
-
-  .collaborationItem {
-    position: relative;
-    z-index: 4;
-  }
 }
 
 /* 手机屏幕（<576px） */
@@ -230,62 +196,35 @@
     0 0 30px rgba(var(--v-main-color-rgb), 0.2) !important;
 }
 
-.filesDocBody {
-  display: flex;
-  flex-wrap: wrap;
+/* =========== 主内容区域 =========== */
+.mainContent {
   width: 100%;
   height: calc(100% - 49px);
   overflow-y: auto;
 }
 
-@media (max-width: 576px) {
-  .filesDocBody {
-    height: calc(100% - 44px);
-  }
+.filesDocBody {
+  display: flex;
+  width: 100%;
+  height: 100%; /* 确保占满父容器 */
+  min-height: 0; /* 重要：允许flex容器缩小 */
 }
 
-/* 文件区域 */
-.filesBody {
-  flex: 1 1 400px;
-  min-width: 300px;
-  max-width: 100%;
-  border-right: var(--v-border);
-}
-
-/* 文档区域 */
-.docBody {
-  flex: 2 1 800px;
-  min-width: 600px;
-  max-width: 100%;
-}
-
-/* 中等屏幕（992px及以下）显示为单列 */
-@media (max-width: 992px) {
-  .filesBody {
-    border-right: none;
-    border-bottom: var(--v-border);
-    flex: 1 1 100%;
-    min-width: 100%;
-  }
-
-  .docBody {
-    min-width: 100%;
-    flex: 1 1 100%;
-  }
-}
-
-.header {
+/* =========== 文件区域和文档区域的通用头部样式 =========== */
+.filesHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: 105px;
+  min-height: 105px;
   border-bottom: var(--v-border);
+  flex-shrink: 0;
+  padding: 0 28px;
 }
 
 .title {
   display: flex;
   align-items: baseline;
-  margin-left: 28px;
   flex: 1;
 }
 
@@ -305,12 +244,56 @@
   margin-right: 16px;
 }
 
-.filesList {
-  height: calc(100% - 105px);
-  overflow-y: auto;
-  background-color: var(--v-file-tree-bg-page-color);
+.docHeader {
+  padding: 0 42px;
+  height: 105px;
+  min-height: 105px;
+  border-bottom: var(--v-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
 }
 
+.docTitle {
+  display: flex;
+  align-items: baseline;
+  flex: 1;
+  gap: 8px;
+}
+
+.docCount {
+  font-size: 14px;
+  color: var(--v-text-title-sub-main-color);
+  margin-left: 13px;
+}
+
+/* 自定义复选框样式 */
+.workContainer :global(.ant-checkbox-checked .ant-checkbox-inner) {
+  background-color: #80b2b3 !important;
+  border-color: #80b2b3 !important;
+}
+
+.workContainer :global(.ant-checkbox-wrapper:hover .ant-checkbox-inner),
+.workContainer :global(.ant-checkbox:hover .ant-checkbox-inner) {
+  border-color: #80b2b3 !important;
+}
+
+.workContainer :global(.ant-checkbox-input:focus + .ant-checkbox-inner) {
+  border-color: #80b2b3 !important;
+  box-shadow: 0 0 0 2px rgba(128, 178, 179, 0.2) !important;
+}
+
+.workContainer :global(.ant-checkbox-checked::after) {
+  border-color: #80b2b3 !important;
+}
+
+.docHeadCheckbox {
+  width: 16px;
+  height: 16px;
+}
+
+/* =========== 文件树样式 =========== */
 .customTree :global(.ant-tree-treenode) {
   position: relative;
   width: 100%;
@@ -401,151 +384,12 @@
   background: transparent !important;
 }
 
-.docHeader {
-  padding: 0 42px;
-  height: 105px;
-  border-bottom: var(--v-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.docTitle {
-  flex: 1;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-/* 自定义复选框样式 */
-.workContainer :global(.ant-checkbox-checked .ant-checkbox-inner) {
-  background-color: #80b2b3 !important;
-  border-color: #80b2b3 !important;
-}
-
-.workContainer :global(.ant-checkbox-wrapper:hover .ant-checkbox-inner),
-.workContainer :global(.ant-checkbox:hover .ant-checkbox-inner) {
-  border-color: #80b2b3 !important;
-}
-
-.workContainer :global(.ant-checkbox-input:focus + .ant-checkbox-inner) {
-  border-color: #80b2b3 !important;
-  box-shadow: 0 0 0 2px rgba(128, 178, 179, 0.2) !important;
-}
-
-.workContainer :global(.ant-checkbox-checked::after) {
-  border-color: #80b2b3 !important;
-}
-
-.docTitleName {
-  font-size: 34px;
-  font-weight: 500;
-  color: var(--v-text-title-main-color);
-  margin: 0 13px;
-}
-
-.docCount {
-  font-size: 14px;
-  color: var(--v-text-title-sub-main-color);
-  margin-left: 13px;
-}
-
-.docHeadCheckbox {
-  width: 16px;
-  height: 16px;
-}
-
-.docAllBtn {
-  padding: 4px 8px;
-  height: fit-content;
-  border-radius: 20px;
-  background: linear-gradient(
-    135deg,
-    #eaee9e 10%,
-    #e7df9a 25%,
-    #a5eed7 50%,
-    #b1c3d6 85%,
-    #92c1e1 100%
-  );
-  border: var(--v-download-border);
-  box-shadow: 0 4px 6px rgba(146, 193, 225, 0.4),
-    0 2px 4px rgba(146, 193, 225, 0.3), 0 0 8px rgba(20, 201, 201, 0.3);
-}
-
-.docAllBtn:hover,
-.docAllBtn:focus,
-.docAllBtn:active {
-  background: linear-gradient(
-    135deg,
-    #eaee9e 10%,
-    #e7df9a 25%,
-    #a5eed7 50%,
-    #b1c3d6 85%,
-    #92c1e1 100%
-  ) !important;
-  border-color: var(--v-download-border) !important;
-}
-
-.docListEmpty {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  height: 100%;
-  grid-column: 1 / -1;
-}
-
-/* 文档列表 - 大屏幕2列，中等及以下屏幕1列 */
-.docList {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr); /* 大屏幕2列 */
-  width: 100%;
-  height: calc(100% - 105px);
-  overflow-y: auto;
-}
-
-/* 中等屏幕（992px及以下）1列 */
-@media (max-width: 992px) {
-  .docList {
-    grid-template-columns: 1fr;
-  }
-}
-
+/* =========== 文档项样式 =========== */
 .docItem {
   display: flex;
   padding: 16px;
   border-right: var(--v-border);
   border-bottom: var(--v-border);
-}
-
-/* 大屏幕：偶数项移除右边框 */
-.docItem:nth-child(2n) {
-  border-right: none;
-}
-
-/* 大屏幕：最后一行或最后两项移除底部边框 */
-.docItem:nth-last-child(-n + 2) {
-  border-bottom: none;
-}
-
-/* 如果只有一项，移除右边框 */
-.docItem:only-child {
-  border-right: none;
-}
-
-/* 中等屏幕（992px及以下）改为1列布局 */
-@media (max-width: 992px) {
-  .docItem {
-    border-right: none !important;
-  }
-
-  .docItem:not(:last-child) {
-    border-bottom: var(--v-border);
-  }
-
-  .docItem:last-child {
-    border-bottom: none;
-  }
 }
 
 .dcItemCheckboxBody {
@@ -624,23 +468,165 @@
   cursor: pointer;
 }
 
-.workContainer .ball {
-  flex: 1;
+.docListEmpty {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  grid-column: 1 / -1;
 }
 
-/* ============================ */
-/* 响应式调整 */
-/* ============================ */
+/* =========== 大屏幕时：横向布局，各自独立滚动 =========== */
+@media (min-width: 993px) {
+  .mainContent {
+    overflow-y: hidden;
+    display: flex;
+    flex-direction: column;
+  }
 
+  .filesDocBody {
+    flex: 1; /* 占据剩余空间 */
+    min-height: 0; /* 允许缩小 */
+  }
+
+  .filesSection {
+    flex: 1 1 400px;
+    min-width: 300px;
+    max-width: 100%;
+    border-right: var(--v-border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0; /* 重要：允许flex项缩小 */
+    overflow: hidden;
+  }
+
+  .docSection {
+    flex: 2 1 800px;
+    min-width: 600px;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0; /* 重要：允许flex项缩小 */
+    overflow: hidden;
+  }
+
+  /* 文件列表容器 - 水平布局时独立滚动 */
+  .filesListContainer {
+    flex: 1; /* 占据剩余空间 */
+    min-height: 0; /* 关键：允许内容溢出 */
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 文档列表容器 - 水平布局时独立滚动 */
+  .docListContainer {
+    flex: 1; /* 占据剩余空间 */
+    min-height: 0; /* 关键：允许内容溢出 */
+    overflow-y: auto; /* 独立滚动 */
+  }
+
+  /* 文件列表本身 */
+  .filesList {
+    flex: 1; /* 占据全部可用空间 */
+    overflow-y: auto; /* 独立滚动 */
+    background-color: var(--v-file-tree-bg-page-color);
+    min-height: 0; /* 关键：允许滚动 */
+  }
+
+  /* 文档列表网格 - 大屏幕2列 */
+  .docList {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    min-height: min-content; /* 确保内容高度 */
+  }
+
+  /* 大屏幕下的文档项边框处理 */
+  .docItem:nth-child(2n) {
+    border-right: none;
+  }
+
+  .docItem:nth-last-child(-n + 2) {
+    border-bottom: none;
+  }
+
+  .docItem:only-child {
+    border-right: none;
+  }
+}
+
+/* =========== 中等及小屏幕：垂直布局，整体滚动 =========== */
+@media (max-width: 992px) {
+  .filesDocBody {
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .mainContent {
+    overflow-y: auto;
+    display: block;
+  }
+
+  .filesSection {
+    width: 100%;
+    min-height: 400px;
+    border-right: none;
+    border-bottom: var(--v-border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+
+  .docSection {
+    width: 100%;
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+
+  /* 垂直布局时的滚动容器调整 */
+  .filesListContainer {
+    flex: 1;
+    min-height: 0;
+    overflow-y: visible;
+  }
+
+  .filesList {
+    overflow-y: visible;
+  }
+
+  .docListContainer {
+    flex: 1;
+    min-height: 0;
+    overflow-y: visible;
+  }
+
+  /* 垂直布局时的网格调整为单列 */
+  .docList {
+    grid-template-columns: 1fr;
+    overflow-y: visible;
+  }
+
+  /* 垂直布局时的文档项边框调整 */
+  .docItem {
+    border-right: none !important;
+  }
+
+  .docItem:not(:last-child) {
+    border-bottom: var(--v-border);
+  }
+
+  .docItem:last-child {
+    border-bottom: none;
+  }
+}
+
+/* =========== 响应式调整 =========== */
 @media (max-width: 1200px) {
-  .name {
-    font-size: 30px;
-  }
-
-  .docTitleName {
-    font-size: 30px;
-  }
-
   .docInfo {
     width: 220px;
     margin-left: 15px;
@@ -657,14 +643,6 @@
 }
 
 @media (max-width: 992px) {
-  .name {
-    font-size: 28px;
-  }
-
-  .docTitleName {
-    font-size: 28px;
-  }
-
   .docInfo {
     width: 100%;
     margin-left: 0;
@@ -695,53 +673,28 @@
 }
 
 @media (max-width: 768px) {
-  .header {
+  .filesHeader {
     height: 90px;
+    min-height: 90px;
     padding: 0 20px;
-  }
-
-  .title {
-    margin-left: 20px;
-  }
-
-  .name {
-    font-size: 24px;
-  }
-
-  .count {
-    margin-left: 16px;
-    font-size: 13px;
-  }
-
-  .downAllBtn {
-    margin-right: 12px;
-  }
-
-  .filesList {
-    height: calc(100% - 90px);
   }
 
   .docHeader {
-    padding: 0 20px;
     height: 90px;
+    min-height: 90px;
+    padding: 0 20px;
   }
 
-  .docTitle {
-    gap: 6px;
+  .filesSection {
+    min-height: 300px;
   }
 
-  .docTitleName {
-    font-size: 24px;
-    margin: 0 10px;
+  .docSection {
+    min-height: 300px;
   }
 
-  .docCount {
-    margin-left: 10px;
-    font-size: 13px;
-  }
-
-  .docList {
-    height: calc(100% - 90px);
+  .name {
+    font-size: 30px;
   }
 
   .docItem {
@@ -766,59 +719,33 @@
 }
 
 @media (max-width: 576px) {
-  .header {
+  .filesHeader {
     height: 80px;
+    min-height: 80px;
     padding: 0 15px;
-    flex-wrap: wrap;
-  }
-
-  .title {
-    margin-left: 15px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
-  }
-
-  .name {
-    font-size: 20px;
-  }
-
-  .count {
-    margin-left: 0;
-    font-size: 12px;
-  }
-
-  .downAllBtn {
-    margin-right: 8px;
-  }
-
-  .filesList {
-    height: calc(100% - 80px);
   }
 
   .docHeader {
-    padding: 0 15px;
     height: 80px;
+    min-height: 80px;
+    padding: 0 15px;
   }
 
-  .docTitle {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+  .filesSection {
+    min-height: 250px;
   }
 
-  .docTitleName {
-    font-size: 20px;
-    margin: 0;
+  .docSection {
+    min-height: 250px;
   }
 
+  .name {
+    font-size: 28px;
+  }
+
+  .count,
   .docCount {
-    margin-left: 0;
-    font-size: 12px;
-  }
-
-  .docList {
-    height: calc(100% - 80px);
+    font-size: 13px;
   }
 
   .docItem {
@@ -842,6 +769,109 @@
     font-size: 12px;
     gap: 5px;
   }
+
+  /* 手机屏幕下的网格调整 */
+  @media (min-width: 993px) {
+    .docList {
+      grid-template-columns: 1fr; /* 手机屏幕单列 */
+    }
+
+    .docItem {
+      border-right: none !important;
+    }
+
+    .docItem:not(:last-child) {
+      border-bottom: var(--v-border);
+    }
+
+    .docItem:last-child {
+      border-bottom: none;
+    }
+  }
+}
+
+/* =========== 滚动条样式优化 =========== */
+@media (min-width: 993px) {
+  .filesList::-webkit-scrollbar,
+  .docListContainer::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .filesList::-webkit-scrollbar-track,
+  .docListContainer::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 4px;
+  }
+
+  .filesList::-webkit-scrollbar-thumb,
+  .docListContainer::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+  }
+
+  .filesList::-webkit-scrollbar-thumb:hover,
+  .docListContainer::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.3);
+  }
+}
+
+@media (max-width: 992px) {
+  .mainContent::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .mainContent::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 4px;
+  }
+
+  .mainContent::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+  }
+
+  .mainContent::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.3);
+  }
+}
+
+.previewDetailBody {
+  flex-direction: column;
+  margin-top: 35px;
+  position: relative;
+}
+
+.previewChat {
+  flex: none;
+  height: auto;
+  max-height: 50vh;
+  border-right: none;
+  border-bottom: var(--v-border);
+  width: 100%;
+  position: relative;
+  z-index: 2;
+}
+
+.currentBody {
+  flex: none;
+  height: 25vh;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+.collaborationBody {
+  position: relative;
+  z-index: 3;
+}
+
+.collaborationItem {
+  position: relative;
+  z-index: 4;
+}
+
+.workContainer .ball {
+  flex: 1;
 }
 
 /*
