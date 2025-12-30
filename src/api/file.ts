@@ -12,12 +12,7 @@ import type {
   FolderListItem,
   FileTree,
 } from "./types";
-import {
-  keysToCamelCase,
-  keysToSnakeCase,
-  buildQueryString,
-  extractResults,
-} from "./utils";
+import { keysToCamelCase, buildQueryString, extractResults } from "./utils";
 
 // ============ Folder CRUD ============
 
