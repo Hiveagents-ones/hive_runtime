@@ -60,12 +60,12 @@ const Poke: React.FC<PokeProps> = ({
       if (!ballRef.current) return;
 
       const rect = ballRef.current.getBoundingClientRect();
-      const constraints = {
-        minX: 0,
-        minY: 0,
-        maxX: window.innerWidth - rect.width,
-        maxY: window.innerHeight - rect.height,
-      };
+      // const constraints = {
+      //   minX: 0,
+      //   minY: 0,
+      //   maxX: window.innerWidth - rect.width,
+      //   maxY: window.innerHeight - rect.height,
+      // };
 
       if (!initialPosition) {
         setImmediate(true);
@@ -92,7 +92,7 @@ const Poke: React.FC<PokeProps> = ({
 
     if (!ballRef.current) return;
 
-    const rect = ballRef.current.getBoundingClientRect();
+    // const rect = ballRef.current.getBoundingClientRect();
     dragStateRef.current = {
       isDragging: true,
       startX: position.x,
@@ -243,7 +243,7 @@ const Poke: React.FC<PokeProps> = ({
     }
   };
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
+  const handleTouchEnd = () => {
     if (!dragStateRef.current.isDragging) return;
 
     if (!dragStateRef.current.hasMoved && onClick) {

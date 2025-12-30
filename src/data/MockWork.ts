@@ -88,20 +88,20 @@ export const tabData: TabItemProps[] = [
     label: "项目总策划",
     avatar:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
-    status: 0,
+    status: "0",
   },
   {
     id: 2,
     label: "资源采购负责人",
     avatar:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
-    status: 1,
+    status: "1",
   },
   {
     id: 3,
     label: "主持",
     avatar:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
-    status: 3,
+    status: "3",
   },
 ];

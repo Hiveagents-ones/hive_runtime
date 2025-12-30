@@ -126,10 +126,10 @@ const Delivery = () => {
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
 
   const prevProjectIdRef = useRef<number | null>(null);
-  const { messages = [], requirements = [] } = (location.state || {}) as {
-    messages?: Message[];
-    requirements?: Requirement[];
-  };
+  // const { messages = [], requirements = [] } = (location.state || {}) as {
+  //   messages?: Message[];
+  //   requirements?: Requirement[];
+  // };
 
   // 当 project 变化时更新 projectId
   useEffect(() => {
@@ -228,11 +228,11 @@ const Delivery = () => {
     ? parseRunTime(stats.runTime)
     : { hours: 0, minutes: 0 };
 
-  const handleOverview = useCallback(() => {
-    navigate("/overviewHistory", {
-      state: { messages, requirements },
-    });
-  }, [navigate, messages, requirements]);
+  // const handleOverview = useCallback(() => {
+  //   navigate("/overviewHistory", {
+  //     state: { messages, requirements },
+  //   });
+  // }, [navigate, messages, requirements]);
 
   return (
     <>
