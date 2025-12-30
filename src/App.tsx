@@ -7,7 +7,6 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { ChevronRight, ChevronLeft } from "lucide-react";
-// import { notification,Input } from "antd";
 import {
   AnimatedThemeToggler,
   Avatar,
@@ -28,11 +27,7 @@ import {
 } from "./pages";
 import { AppProvider } from "./contexts/AppContext";
 import "./App.css";
-import {
-  HomeOutlined,
-  SettingOutlined,
-  ClockCircleOutlined,
-} from "@ant-design/icons";
+import { SettingOutlined, ClockCircleOutlined } from "@ant-design/icons";
 import type { Message, Requirement, PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
 import CommunityProject from "./pages/CommunityProject/CommunityProject";
@@ -59,11 +54,11 @@ function AppContent() {
     requirements?: Requirement[];
   };
 
-  const handHome = useCallback(() => {
-    navigate("/", {
-      state: { messages, requirements },
-    });
-  }, [navigate, messages, requirements]);
+  // const handHome = useCallback(() => {
+  //   navigate("/", {
+  //     state: { messages, requirements },
+  //   });
+  // }, [navigate, messages, requirements]);
 
   const handleOverview = useCallback(() => {
     navigate("/overviewHistory", {
@@ -123,14 +118,14 @@ function AppContent() {
           <DockIcon>
             <Avatar fallback="M" className="dock-avatar" />
           </DockIcon>
-          <DockIcon>
+          {/* <DockIcon>
             <DockIconButton aria-label="Settings">
               <HomeOutlined
                 style={{ color: "#4f4d4d", fontSize: "20px" }}
                 onClick={() => handHome()}
               />
             </DockIconButton>
-          </DockIcon>
+          </DockIcon> */}
 
           <DockIcon>
             <DockIconButton aria-label="Settings">
