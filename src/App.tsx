@@ -163,6 +163,7 @@ function AppContent() {
         <Route path="/delivery" element={<Delivery />} />
         {/* 社区也米啊吗 */}
         <Route path="/community" element={<CommunityPage />} />
+        <Route path="/communityProject" element={<CommunityProject />} />
       </Routes>
 
       {/* File Preview Dialog */}
