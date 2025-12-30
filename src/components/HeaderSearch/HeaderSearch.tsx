@@ -73,7 +73,7 @@ export function HeaderSearch({}: HeaderSearchProps) {
         right={
           <>
             <Input
-              placeholder="Search for sth"
+              placeholder="输入搜索的内容"
               allowClear
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}

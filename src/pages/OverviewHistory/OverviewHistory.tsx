@@ -242,7 +242,6 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
       {/* 数据概览区域 */}
       <h3 className="overview-h3">我的数据</h3>
 
-      {/* <div style={{ margin: "20px auto", width: "1380px" }}> */}
       <div style={{ margin: "20px auto", width: "72vw" }}>
         <Row>
           {/* 饼图卡片 */}

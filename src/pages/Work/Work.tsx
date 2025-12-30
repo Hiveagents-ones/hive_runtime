@@ -259,7 +259,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
             <div className={styles.search}>
               <div className={styles.inputBody}>
                 <Input
-                  placeholder="Search for sth"
+                  placeholder="输入搜索的内容"
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   onPressEnter={() => onSearch(searchText)}

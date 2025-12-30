@@ -1,7 +1,16 @@
 import { useState } from "react";
-import { Layout, Button, Input, Card, Row, Col, Typography, Image } from "antd";
+import {
+  Layout,
+  Button,
+  Input,
+  Card,
+  Row,
+  Col,
+  Typography,
+  Image,
+  Avatar,
+} from "antd";
 import { SearchOutlined } from "@ant-design/icons";
-import { Avatar } from "../../components/Avatar";
 import { MenuModule } from "../../components/MenuModule";
 import loveHoverIcon from "../../../src/assets/love-hover-icon.png";
 import loveIcon from "../../../src/assets/love-icon.png";
@@ -10,7 +19,7 @@ import Vector2 from "../../../src/assets/Vector2.png";
 import Vector3 from "../../../src/assets/Vector3.png";
 import Vector4 from "../../../src/assets/Vector4.png";
 import Vector5 from "../../../src/assets/Vector5.png";
-import { WordRotate } from "../../components";
+import { WordRotate,SparklesText } from "../../components";
 import type { MenuProps } from "antd";
 import "./CommunityPage.css"; // 自定义样式文件
 
@@ -23,8 +32,10 @@ const cardList = Array(4).fill({
   desc: "描述: 此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。描述: 此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。",
   image:
     "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
-
-  avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_2.png",
+  avatarList: [
+    "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_2.png",
+    "https://api.dicebear.com/7.x/miniavs/svg?seed=1",
+  ],
 });
 
 export interface CommunityPageProps {}
@@ -51,7 +62,7 @@ export function CommunityPage({}: CommunityPageProps) {
           {/* 顶部搜索栏 */}
           <Header className="comm-header">
             <Input
-              placeholder="Search for sth"
+              placeholder="输入搜索的内容"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               onPressEnter={() => onSearch(searchText)}
@@ -61,6 +72,22 @@ export function CommunityPage({}: CommunityPageProps) {
           </Header>
           {/* 标题模块 */}
           <div className="title-section">
+            {/* <WordRotate
+              words={[
+                <Title
+                  level={2}
+                  style={{
+                    fontSize: "2.5rem",
+                    color: "var(--color-brand-primary-active)",
+                  }}
+                >
+                  注重交付质量的低门槛AI多智能体协作平台
+                </Title>,
+                <Paragraph className="paragraph-text">
+                  我们是注重交付质量的低门槛多智能体协作平台，结果可追溯，专业。
+                </Paragraph>,
+              ]}
+            /> */}
             <div>
               <Title
                 level={2}
@@ -71,18 +98,12 @@ export function CommunityPage({}: CommunityPageProps) {
               >
                 注重交付质量的低门槛AI多智能体协作平台
               </Title>
-              {/* <WordRotate
-              words={[
-                "注重交付质量的低门槛AI多智能体协作平台",
-                "我们是注重交付质量的低门槛多智能体协作平台，结果可追溯，专业。",
-              ]}
-            /> */}
-
               <Paragraph className="paragraph-text">
                 我们是注重交付质量的低门槛多智能体协作平台，结果可追溯，专业。
               </Paragraph>
             </div>
             <div className="btn-container">
+              {/* <SparklesText><button className="gradient-btn">前往了解 →</button></SparklesText> */}
               <img src={Vector1} />
               <button className="gradient-btn">前往了解 →</button>
               <img src={Vector5} />
@@ -143,7 +164,17 @@ export function CommunityPage({}: CommunityPageProps) {
                       <Button>网站</Button>
                       <Button>ChatGPT 5</Button>
                     </div>
-                    <Avatar src={item?.avatar} alt={item?.avatar} />
+                    <Avatar.Group>
+                      {item?.avatarList.map(
+                        (avatar: string, avatarIndex: any) => (
+                          <Avatar
+                            key={avatarIndex}
+                            src={avatar}
+                            style={{ background: "#e2f4e8" }}
+                          />
+                        )
+                      )}
+                    </Avatar.Group>
                   </div>
                   <Text strong style={{ fontSize: "17px" }}>
                     {item.title}

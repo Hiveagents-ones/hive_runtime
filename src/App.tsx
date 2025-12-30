@@ -161,7 +161,7 @@ function AppContent() {
         <Route path="/overviewHistory" element={<OverviewHistory />} />
         {/* 交付页面 */}
         <Route path="/delivery" element={<Delivery />} />
-        {/* 社区也米啊吗 */}
+        {/* 社区页面 */}
         <Route path="/community" element={<CommunityPage />} />
         <Route path="/communityProject" element={<CommunityProject />} />
       </Routes>
