@@ -139,13 +139,13 @@
   cursor: pointer;
   display: flex;
   align-items: center;
+  padding: 20px 30px;
   justify-content: center;
   gap: 8px;
   /* 裁剪超出部分，让伪元素的渐变只显示边框 */
   overflow: hidden;
   box-shadow: inset 0 0 2px #ffd12e, 0 0 0px #ff7c1d, 0 0 5px #ffd12e !important;
   z-index: 1;
-
   background: linear-gradient(90deg, #ffd12e, #ff7c1d, #ffd12e);
   background-size: 200% 100%;
   -webkit-background-clip: text;
