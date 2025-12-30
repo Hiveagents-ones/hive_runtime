@@ -2,19 +2,19 @@ import { useCallback, useState } from "react";
 import { Input, Badge, Avatar as AvataAnt, notification } from "antd";
 import { SearchOutlined, HomeOutlined, BellOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
-import { useAppContext } from "../../contexts/AppContext";
+// import { useAppContext } from "../../contexts/AppContext";
 import { Header, AnimatedThemeToggler, Avatar } from "../../components";
 import type { Message, Requirement } from "../../components";
 import "./HeaderSearch.css"; // 自定义样式文件
 
 export interface HeaderSearchProps {}
 export function HeaderSearch({}: HeaderSearchProps) {
-  const { headerHidden } = useAppContext();
+  // const { headerHidden } = useAppContext();
   const [api, contextHolder] = notification.useNotification();
   const [searchText, setSearchText] = useState("");
-  const shouldFadeHeader = headerHidden;
+  // const shouldFadeHeader = headerHidden;
   const navigate = useNavigate();
-  const { messages = [], requirements = [] } = (location.state || {}) as {
+  const { messages = [], requirements = [] } = {} as {
     messages?: Message[];
     requirements?: Requirement[];
   };

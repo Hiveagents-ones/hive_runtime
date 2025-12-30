@@ -1,12 +1,9 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import {
-  ProjectMonitoring,
-  ProgressBar,
-} from "../../components";
+import { ProjectMonitoring, ProgressBar } from "../../components";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
 import "./MonitoringPage.css";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import { useAppContext } from "../../contexts/AppContext";
 import { projectApi } from "@/api";
@@ -20,9 +17,9 @@ export interface MonitoringPageProps {
  */
 export function MonitoringPage({ className }: MonitoringPageProps) {
   const mainContentRef = useRef<HTMLElement>(null);
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
   const location = useLocation();
-  const { messages = [], requirements = [] } = (location.state || {}) as {
+  const { } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
   };
@@ -31,7 +28,8 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     y: 100,
   });
   const [pokeVisible, setPokeVisible] = useState(true);
-  const { setProject, project: globalProject } = useAppContext();
+  // const { setProject, project: globalProject } = useAppContext();
+  const { setProject } = useAppContext();
   const [isLoading, setIsLoading] = useState(false);
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
   const [pokeChatKey, setPokeChatKey] = useState(0);
@@ -109,17 +107,6 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     console.log("确认需求按钮被点击");
   }, []);
 
-  const handleOverview = useCallback(() => {
-    navigate("/overviewHistory", {
-      state: { messages, requirements },
-    });
-  }, [navigate, messages, requirements]);
-
-  const handHome = useCallback(() => {
-    navigate("/homePage", {
-      state: { messages, requirements },
-    });
-  }, [navigate, messages, requirements]);
   const getAllProject = async () => {
     try {
       setIsLoading(true);
@@ -144,7 +131,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   // 更新精灵球初始位置
   useEffect(() => {
     if (mainContentRef.current) {
-      const rect = mainContentRef.current.getBoundingClientRect();
+      // const rect = mainContentRef.current.getBoundingClientRect();
       setPokePosition({
         x: 20,
         y: window.innerHeight - 100 - 20,

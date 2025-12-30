@@ -4,7 +4,7 @@ import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
-import { WordRotate, AnimatedThemeToggler } from "../../components";
+import {  AnimatedThemeToggler } from "../../components";
 import {
   UserOutlined,
   LockOutlined,
@@ -32,7 +32,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const phoneReg = /^1[3-9]\d{9}$/;
   const defaultLogo = isDark ? logoNight : logoDay;
 
-  const theme = isDark ? "dark" : "light";
+  // const theme = isDark ? "dark" : "light";
   const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];

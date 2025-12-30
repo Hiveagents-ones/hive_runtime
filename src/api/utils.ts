@@ -133,9 +133,9 @@ export function trackEvent(options: any) {
   };
 
   // 3. 对接埋点平台SDK（以神策分析为例，可替换为友盟/百度统计等）
-  if (window.sa) {
-    window.sa.track(trackData.eventId, trackData); // 神策SDK上报
-  } else {
+  // if (window.sa) {
+  //   window.sa.track(trackData.eventId, trackData); // 神策SDK上报
+  // } else {
     // 测试环境：打印埋点数据，也可通过fetch发送到自定义后端接口
     console.log("【埋点上报】", trackData);
     // 可选：发送到自己的埋点服务接口
@@ -144,5 +144,5 @@ export function trackEvent(options: any) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(trackData),
     });
-  }
+  // }
 }

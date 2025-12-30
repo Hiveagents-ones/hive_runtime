@@ -54,7 +54,7 @@ export interface OverviewHistoryProps {
   className?: string;
 }
 
-export function OverviewHistory({ className }: OverviewHistoryProps) {
+export function OverviewHistory() {
   const pieChartRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const navigate = useNavigate();
@@ -188,7 +188,7 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
         orient: "vertical",
         right: 30,
         top: "center",
-        textStyle:{color:"#6f6f6f"},
+        textStyle: { color: "#6f6f6f" },
         formatter: (name: string) =>
           `${name}: ${
             name === "进行中"
@@ -277,7 +277,8 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
                   token使用情况
                 </Text>
                 <div className="overview-property-value">
-                  {usageQuota.creditsUsed.toLocaleString()} <span style={{fontSize:"1.25rem"}}>token</span>
+                  {usageQuota.creditsUsed.toLocaleString()}{" "}
+                  <span style={{ fontSize: "1.25rem" }}>token</span>
                 </div>
               </div>
 
@@ -288,8 +289,12 @@ export function OverviewHistory({ className }: OverviewHistoryProps) {
                 <Text strong className="overview-property-Text">
                   剩余token数量
                 </Text>
-                <div className="overview-property-value" style={{marginTop:'10px'}}>
-                  {usageQuota.creditsRemaining.toLocaleString()} <span style={{fontSize:"1.25rem"}}>tokens</span>
+                <div
+                  className="overview-property-value"
+                  style={{ marginTop: "10px" }}
+                >
+                  {usageQuota.creditsRemaining.toLocaleString()}{" "}
+                  <span style={{ fontSize: "1.25rem" }}>tokens</span>
                 </div>
                 <Progress
                   percent={Math.round((usageQuota.creditsUsed / 20000) * 100)}
