@@ -835,45 +835,6 @@
   }
 }
 
-.previewDetailBody {
-  flex-direction: column;
-  margin-top: 35px;
-  position: relative;
-}
-
-.previewChat {
-  flex: none;
-  height: auto;
-  max-height: 50vh;
-  border-right: none;
-  border-bottom: var(--v-border);
-  width: 100%;
-  position: relative;
-  z-index: 2;
-}
-
-.currentBody {
-  flex: none;
-  height: 25vh;
-  width: 100%;
-  position: relative;
-  z-index: 1;
-}
-
-.collaborationBody {
-  position: relative;
-  z-index: 3;
-}
-
-.collaborationItem {
-  position: relative;
-  z-index: 4;
-}
-
-.workContainer .ball {
-  flex: 1;
-}
-
 /*
 ---------------------------------
   WorkPreview 预览页面样式
@@ -1583,7 +1544,7 @@
     max-height: 60%;
     border-right: none;
     border-bottom: var(--v-border);
-    flex-shrink: 0; /* 确保不会过度压缩 */
+    flex-shrink: 0;
     overflow: hidden;
   }
 
