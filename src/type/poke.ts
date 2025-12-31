@@ -15,6 +15,7 @@ export interface PokeChatProps {
   onConfirmClick?: () => void;
   pokePosition?: { x: number; y: number };
   draggable?: boolean;
+  resizable?: boolean;
 }
 
 export interface messageProps {
@@ -22,4 +23,14 @@ export interface messageProps {
   content: string;
   sender: string;
   avatar?: string;
+}
+
+export interface DialogPositionProps {
+  x: number;
+  y: number;
+}
+
+export interface DialogSizeProps {
+  width: number;
+  height: number;
 }
