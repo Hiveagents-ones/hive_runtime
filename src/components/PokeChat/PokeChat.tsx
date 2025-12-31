@@ -385,6 +385,49 @@ const PokeChat: React.FC<PokeChatProps> = ({
     return null;
   }
 
+  const onRecordMouseDown = (e: any) => {
+    if (!draggable) return;
+
+    // 阻止事件冒泡
+    e.stopPropagation();
+
+    // 记录开始拖拽时的鼠标位置和对话框位置
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startDialogX = recordPosition.x;
+    const startDialogY = recordPosition.y;
+
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      // 计算移动距离
+      const deltaX = moveEvent.clientX - startX;
+      const deltaY = moveEvent.clientY - startY;
+
+      // 计算新的位置
+      let newX = startDialogX + deltaX;
+      let newY = startDialogY + deltaY;
+
+      // 边界检查
+      const screenWidth = window.innerWidth;
+      const screenHeight = window.innerHeight;
+      newX = Math.max(20, Math.min(screenWidth - recordSize.width - 20, newX));
+      newY = Math.max(
+        20,
+        Math.min(screenHeight - recordSize.height - 20, newY)
+      );
+
+      // 更新位置
+      setRecordPosition({ x: newX, y: newY });
+    };
+
+    const handleMouseUp = () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    };
+
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+  };
+
   return (
     <>
       {/* 聊天对话框 */}
@@ -550,7 +593,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
           maxHeight={RECORD_DIALOG_DEFAULT.height}
           // 禁用缩放
           enableResizing={false}
-          disableDragging={!draggable}
+          disableDragging={true}
           bounds="window"
           style={{
             opacity: recordOpacity,
@@ -563,17 +606,18 @@ const PokeChat: React.FC<PokeChatProps> = ({
           <div className={styles.recordLogBody}>
             {/* 自定义拖拽句柄区域 - 覆盖标题区域 */}
             <div
-              className="custom-drag-handle"
+              className={styles.draggableHeader}
               style={{
+                cursor: draggable ? "move" : "default",
                 position: "absolute",
                 top: 0,
                 left: 0,
                 right: 0,
                 height: "50px",
-                cursor: draggable ? "move" : "default",
                 zIndex: 5,
                 pointerEvents: "auto",
               }}
+              onMouseDown={(e) => onRecordMouseDown(e)}
             />
 
             <div
