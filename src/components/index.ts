@@ -22,6 +22,8 @@ export { WordRotate } from "./WordRotate";
 export { SparklesText } from "./SparklesText";
 export { PDFViewer } from "./PDFViewer";
 export { ProgressBar } from "./ProgressBar";
+export { LightRays } from "./LightRays";
+
 export {
   RequirementsLayout,
   type RequirementsLayoutProps,

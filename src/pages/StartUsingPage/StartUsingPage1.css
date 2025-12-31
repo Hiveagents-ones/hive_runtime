@@ -1,0 +1,66 @@
+.login-container {
+  width: 500px;
+  margin: 50px auto;
+  padding: 20px;
+}
+
+/* 输入框样式（仅模拟界面） */
+.input-box {
+  display: flex;
+  align-items: center;
+  border: 1px solid #4ecdc4;
+  border-radius: 20px;
+  padding: 8px 16px;
+  margin-bottom: 30px;
+}
+.input-box input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 16px;
+  margin-left: 8px;
+}
+
+/* 图标组布局：水平排列+居中 */
+.icon-group {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 40px; /* 图标之间的间距 */
+  position: relative;
+}
+
+/* 单个图标项：相对定位，让三角绝对定位基于此 */
+.icon-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  font-size: 30px; /* 图标大小 */
+}
+
+/* 三角形样式（核心） */
+.triangle {
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 10px solid #4ecdc4;
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 5px; /* 三角与图标之间的间距 */
+}
+
+/* 选中时显示三角 */
+.icon-item.active .triangle {
+  display: block;
+}
+
+/* 图标hover效果（可选） */
+.icon-item:hover {
+  color: #4ecdc4;
+}

@@ -102,7 +102,6 @@
     var(--color-brand-primary-active),
     var(--color-brand-primary-active)
   );
-  /* background-size: 200% 100%; */
   transform: translateY(-50%);
 }
 .comm-line-text::after {
@@ -115,7 +114,6 @@
     var(--color-brand-primary-active),
     var(--color-brand-primary-active)
   );
-  /* background-size: 200% 100%; */
   transform: translateY(-50%);
 }
 
