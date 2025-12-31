@@ -32,6 +32,8 @@ jobs:
 
       - name: Build project
         run: npm run build
+        env:
+          DEPLOY_TARGET: github
 
       - name: Setup Pages
         uses: actions/configure-pages@v4

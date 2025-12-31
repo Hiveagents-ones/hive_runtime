@@ -20,6 +20,7 @@ import {
   GiftOutlined,
   GithubOutlined,
 } from "@ant-design/icons";
+import { initiateOAuthLogin, type OAuthProvider } from "../../api/auth";
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import "./LoginPage.css"; // 样式文件
 const { Text } = Typography;
@@ -41,6 +42,16 @@ export function LoginPage({}: LoginPageProps) {
   const [codeError, setCodeError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(true);
   const phoneReg = /^1[3-9]\d{9}$/;
+
+  // OAuth 登录处理
+  const handleOAuthLogin = async (provider: OAuthProvider) => {
+    try {
+      await initiateOAuthLogin(provider);
+    } catch (error) {
+      messageApi.error(`${provider} 登录失败，请重试`);
+    }
+  };
+
   // 登录方式列表
   const loginTypes = [
     {
@@ -48,51 +59,50 @@ export function LoginPage({}: LoginPageProps) {
       icon: (
         <WechatOutlined
           className="third-icon-page"
-          onClick={() => setLoginIcon(true)}
         />
       ),
       name: "微信",
+      onClick: () => handleOAuthLogin("wechat"),
     },
     {
       key: "qqOutlined",
       icon: (
         <QqOutlined
           className="third-icon-page"
-          onClick={() => setLoginIcon(true)}
         />
       ),
       name: "QQ",
-    },
-    {
-      key: "img",
-      icon: (
-        <WechatWorkOutlined
-          className="third-icon-page"
-          onClick={() => setLoginIcon(false)}
-        />
-      ),
-      name: "GitHub",
+      onClick: () => handleOAuthLogin("qq"),
     },
     {
       key: "githubOutlined",
       icon: (
         <GithubOutlined
           className="third-icon-page"
-          onClick={() => setLoginIcon(true)}
+        />
+      ),
+      name: "GitHub",
+      onClick: () => handleOAuthLogin("github"),
+    },
+    {
+      key: "phoneLogin",
+      icon: (
+        <WechatWorkOutlined
+          className="third-icon-page"
         />
       ),
       name: "本站",
+      onClick: () => setLoginIcon(false),
     },
-
     {
       key: "ellipsisOutlined",
       icon: (
         <EllipsisOutlined
           className="third-icon-page"
-          onClick={() => setLoginIcon(true)}
         />
       ),
       name: "更多",
+      onClick: () => setLoginIcon(true),
     },
   ];
   // const theme = isDark ? "dark" : "light";
@@ -264,7 +274,7 @@ export function LoginPage({}: LoginPageProps) {
           )}
         </div>
         <div className="split-line-model">
-          
+
         </div>
         <div className="icon-group">
           {loginTypes.map((item) => (
@@ -272,7 +282,10 @@ export function LoginPage({}: LoginPageProps) {
               key={item.key}
               // 动态添加active类
               className={`icon-item ${activeKey === item.key ? "active" : ""}`}
-              onClick={() => setActiveKey(item.key)}
+              onClick={() => {
+                setActiveKey(item.key);
+                item.onClick();
+              }}
             >
               <div className="triangle"></div>
               {/* 图标（实际项目可替换为img/svg） */}

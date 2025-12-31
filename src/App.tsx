@@ -26,6 +26,7 @@ import {
   CommunityPage,
   // LoginPage,
 } from "./pages";
+import { OAuthCallbackPage } from "./pages/OAuthCallbackPage";
 import { AppProvider } from "./contexts/AppContext";
 import "./App.css";
 import { SettingOutlined, ClockCircleOutlined } from "@ant-design/icons";
@@ -160,6 +161,8 @@ function AppContent() {
         {/* 社区页面 */}
         <Route path="/community" element={<CommunityPage />} />
         <Route path="/communityProject" element={<CommunityProject />} />
+        {/* OAuth 回调 */}
+        <Route path="/oauth/callback/:provider" element={<OAuthCallbackPage />} />
       </Routes>
 
       {/* File Preview Dialog */}

@@ -17,6 +17,7 @@ import {
   WechatWorkOutlined,
 } from "@ant-design/icons";
 import { QRCodeSVG } from "qrcode.react";
+import { initiateOAuthLogin, type OAuthProvider } from "../../api/auth";
 import "./StartUsingPage.css"; // 样式文件
 const { Text } = Typography;
 
@@ -39,6 +40,15 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const [activeKey, setActiveKey] = useState<string>("qq");
   const defaultLogo = isDark ? logoNight : logoDay;
 
+  // OAuth 登录处理
+  const handleOAuthLogin = async (provider: OAuthProvider) => {
+    try {
+      await initiateOAuthLogin(provider);
+    } catch (error) {
+      messageApi.error(`${provider} 登录失败，请重试`);
+    }
+  };
+
   // 登录方式列表
   const loginTypes = [
     {
@@ -46,51 +56,50 @@ export function StartUsingPage({}: StartUsingPageProps) {
       icon: (
         <WechatOutlined
           className="third-icon-page"
-          onClick={() => setLoginIcon(true)}
         />
       ),
       name: "微信",
+      onClick: () => handleOAuthLogin("wechat"),
     },
     {
       key: "qqOutlined",
       icon: (
         <QqOutlined
           className="third-icon-page"
-          onClick={() => setLoginIcon(true)}
         />
       ),
       name: "QQ",
-    },
-    {
-      key: "img",
-      icon: (
-        <WechatWorkOutlined
-          className="third-icon-page"
-          onClick={() => setLoginIcon(false)}
-        />
-      ),
-      name: "GitHub",
+      onClick: () => handleOAuthLogin("qq"),
     },
     {
       key: "githubOutlined",
       icon: (
         <GithubOutlined
           className="third-icon-page"
-          onClick={() => setLoginIcon(true)}
+        />
+      ),
+      name: "GitHub",
+      onClick: () => handleOAuthLogin("github"),
+    },
+    {
+      key: "phoneLogin",
+      icon: (
+        <WechatWorkOutlined
+          className="third-icon-page"
         />
       ),
       name: "本站",
+      onClick: () => setLoginIcon(false),
     },
-
     {
       key: "ellipsisOutlined",
       icon: (
         <EllipsisOutlined
           className="third-icon-page"
-          onClick={() => setLoginIcon(true)}
         />
       ),
       name: "更多",
+      onClick: () => setLoginIcon(true),
     },
   ];
   // const theme = isDark ? "dark" : "light";
@@ -287,7 +296,10 @@ export function StartUsingPage({}: StartUsingPageProps) {
                   className={`icon-item ${
                     activeKey === item.key ? "active" : ""
                   }`}
-                  onClick={() => setActiveKey(item.key)}
+                  onClick={() => {
+                    setActiveKey(item.key);
+                    item.onClick();
+                  }}
                 >
                   {/* 三角形元素 */}
                   <div className="triangle"></div>

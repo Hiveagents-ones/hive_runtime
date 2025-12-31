@@ -4,8 +4,9 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 
 // https://vite.dev/config/
-const isProduction = process.env.NODE_ENV === 'production'
-const base = isProduction ? '/Hive/' : '/'
+// AWS S3 uses root path, GitHub Pages uses /Hive/
+const isGitHubPages = process.env.DEPLOY_TARGET === 'github'
+const base = isGitHubPages ? '/Hive/' : '/'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Send, Brain } from "lucide-react";
+import { Plus, Send, Brain, Loader2 } from "lucide-react";
 import {
   MagicCard,
   InteractiveHoverButton,
@@ -8,11 +8,11 @@ import {
   RequirementsLayout,
 } from "../../components";
 import { BorderBeam } from "@/components/ui/border-beam";
-import { Button, Upload, Image, Card, Typography, Popover } from "antd";
+import { Button, Upload, Image, Card, Typography, Popover, message as antMessage } from "antd";
 import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
-import { conversationApi, requirementApi } from "@/api";
+import { conversationApi } from "@/api";
 import { FilePdfOutlined, FileTextOutlined } from "@ant-design/icons";
 import fiveIcon from "../../assets/five-icon.png";
 type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
@@ -130,14 +130,19 @@ export function HomePage({ className }: HomePageProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [_loading, setLoading] = useState(false);
+  // 当前对话 ID（实时对话模式）
+  const [conversationId, setConversationId] = useState<number | null>(null);
+  // 发送消息中状态
+  const [isSending, setIsSending] = useState(false);
   const mainContentRef = useRef<HTMLElement>(null);
   const inputContainerRef = useRef<HTMLDivElement>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState("");
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   // 当前选中的对话类型（点击按钮后设置）
-  const [selectedConversationType, setSelectedConversationType] =
+  const [_selectedConversationType, setSelectedConversationType] =
     useState<ConversationType | null>(null);
+  void _selectedConversationType; // Reserved for future use
   // 控制输入框内容淡入淡出动画
   const [isContentFading, setIsContentFading] = useState(false);
   // 是否显示 Agent Group（用于动画控制）
@@ -313,73 +318,118 @@ export function HomePage({ className }: HomePageProps) {
   );
 
   const handleSendMessage = useCallback(async () => {
-    if (!inputValue.trim()) return;
+    if (!inputValue.trim() || isSending) return;
 
-    // 获取对话 ID（如果选择了按钮则使用对应 ID，否则使用默认）
-    const conversationId = selectedConversationType
-      ? CONVERSATION_CONFIG[selectedConversationType].id
-      : 5; // 默认对话 ID
+    const messageContent = inputValue.trim();
+    setIsSending(true);
 
-    // Start fade-out animation
-    setIsWelcomeFading(true);
+    // Start fade-out animation (first message only)
+    if (messages.length === 0) {
+      setIsWelcomeFading(true);
+    }
 
-    // Add user message
-    const userMessage: Message = {
-      id: Date.now().toString(),
+    // Add user message to UI immediately
+    const tempUserMessage: Message = {
+      id: `temp-${Date.now()}`,
       type: "user",
-      content: inputValue,
+      content: messageContent,
     };
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev) => [...prev, tempUserMessage]);
     setInputValue("");
     // 重置文件和记忆列表
     setFileList([]);
     setMemoryList([]);
     setSelectedConversationType(null);
 
-    // 从 API 加载真实数据
     setLoading(true);
     try {
-      // 获取会话详情（包含消息）和需求列表
-      const [conversationData, requirementsData] = await Promise.all([
-        conversationApi.getConversation(conversationId),
-        requirementApi.getRequirements({
-          conversation: conversationId,
-        }),
-      ]);
+      let currentConversationId = conversationId;
+
+      // 如果没有对话，先创建一个
+      if (!currentConversationId) {
+        // 创建新对话（projectId=1 为默认项目）
+        const newConversation = await conversationApi.createConversation({
+          projectId: 1,
+          title: messageContent.slice(0, 50), // 使用消息前50字作为标题
+        });
+        currentConversationId = newConversation.id;
+        setConversationId(currentConversationId);
+      }
+
+      // 调用 chat API
+      const chatResponse = await conversationApi.chat(
+        currentConversationId,
+        messageContent
+      );
 
       // 转换消息格式
-      const apiMessages: Message[] = conversationData.messages.map((msg) => ({
-        id: msg.id.toString(),
-        type: msg.type as "user" | "assistant",
-        content: msg.content,
-      }));
+      const userMsg: Message = {
+        id: chatResponse.userMessage.id.toString(),
+        type: "user",
+        content: chatResponse.userMessage.content,
+      };
+      const assistantMsg: Message = {
+        id: chatResponse.assistantMessage.id.toString(),
+        type: "assistant",
+        content: chatResponse.assistantMessage.content,
+      };
 
-      // 转换需求格式
-      const apiRequirements: Requirement[] = requirementsData.map((req) => ({
-        id: req.id.toString(),
-        content: req.content,
-        type: req.type === "requirement" ? "需求" : "交付标准",
-        deliveryStandards: req.deliveryStandards.map((ds) => ds.content),
-      }));
+      // 更新消息列表（替换临时消息）
+      setMessages((prev) => {
+        // 移除临时用户消息
+        const filtered = prev.filter((m) => m.id !== tempUserMessage.id);
+        return [...filtered, userMsg, assistantMsg];
+      });
 
-      setTimeout(() => {
-        setShowRequirements(true);
-        setMessages(apiMessages);
-        setRequirements(apiRequirements);
-      }, 300);
+      // 合并需求列表
+      const newRequirements = [
+        ...chatResponse.requirementsCreated,
+        ...chatResponse.requirementsUpdated,
+      ];
+
+      if (newRequirements.length > 0) {
+        // 转换需求格式并合并
+        const formattedRequirements: Requirement[] = newRequirements.map(
+          (req) => ({
+            id: req.id.toString(),
+            content: req.content,
+            type: req.type === "requirement" ? "需求" : "交付标准",
+            deliveryStandards: req.deliveryStandards?.map((ds) => ds.content) || [],
+          })
+        );
+
+        setRequirements((prev) => {
+          // 按 ID 去重，新的覆盖旧的
+          const map = new Map(prev.map((r) => [r.id, r]));
+          formattedRequirements.forEach((r) => map.set(r.id, r));
+          return Array.from(map.values());
+        });
+      }
+
+      // 显示需求面板（首次发送后）
+      if (!showRequirements) {
+        setTimeout(() => {
+          setShowRequirements(true);
+        }, 300);
+      }
     } catch (err) {
-      console.error("Failed to fetch conversation data:", err);
+      console.error("Failed to send message:", err);
+      antMessage.error("发送消息失败，请稍后重试");
       // 显示错误提示消息
       const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
+        id: `error-${Date.now()}`,
         type: "assistant",
-        content: "抱歉，加载数据时出现错误，请稍后重试。",
+        content: "抱歉，发送消息时出现错误，请稍后重试。",
       };
-      setMessages((prev) => [...prev, errorMessage]);
+      setMessages((prev) => {
+        // 保留临时用户消息，添加错误消息
+        return [...prev, errorMessage];
+      });
     } finally {
       setLoading(false);
+      setIsSending(false);
     }
-  }, [inputValue, selectedConversationType]);
+  }, [inputValue, isSending, messages.length, conversationId, showRequirements]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -621,9 +671,18 @@ export function HomePage({ className }: HomePageProps) {
                 <RainbowButton
                   className="input-card__submit-btn"
                   onClick={handleSendMessage}
+                  disabled={isSending}
                 >
-                  send
-                  <Send size={16} />
+                  {isSending ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                    </>
+                  ) : (
+                    <>
+                      send
+                      <Send size={16} />
+                    </>
+                  )}
                 </RainbowButton>
               </div>
             </div>

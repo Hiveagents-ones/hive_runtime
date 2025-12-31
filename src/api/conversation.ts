@@ -176,3 +176,56 @@ export async function updateMessage(
 export async function deleteMessage(id: number): Promise<void> {
   await apiClient.delete(`/messages/${id}/`);
 }
+
+// ============ AA Chat API ============
+
+/**
+ * Chat response from AA
+ */
+export interface ChatResponse {
+  userMessage: Message;
+  assistantMessage: Message;
+  requirementsCreated: Requirement[];
+  requirementsUpdated: Requirement[];
+}
+
+/**
+ * Chat with AA assistant
+ *
+ * Sends a message to the AA and receives:
+ * - The user message (saved)
+ * - The assistant's response
+ * - Any requirements extracted from the conversation
+ *
+ * @param conversationId - The conversation to chat in
+ * @param content - The user's message content
+ * @returns ChatResponse with messages and requirements
+ */
+export async function chat(
+  conversationId: number,
+  content: string
+): Promise<ChatResponse> {
+  const response = await apiClient.post(
+    `/conversations/${conversationId}/chat/`,
+    { content }
+  );
+  return keysToCamelCase<ChatResponse>(response.data);
+}
+
+/**
+ * Extract requirements from conversation
+ *
+ * Re-analyzes the entire conversation and extracts/updates all requirements.
+ * This clears existing requirements and creates new ones.
+ *
+ * @param conversationId - The conversation to analyze
+ * @returns List of extracted requirements
+ */
+export async function extractRequirements(
+  conversationId: number
+): Promise<Requirement[]> {
+  const response = await apiClient.post(
+    `/conversations/${conversationId}/extract_requirements/`
+  );
+  return keysToCamelCase<Requirement[]>(response.data);
+}

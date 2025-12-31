@@ -82,6 +82,12 @@ export { projectApi };
 import * as conversationApi from './conversation';
 export { conversationApi };
 
+// Chat types
+export type { ChatResponse } from './conversation';
+
+// Chat functions (convenience exports)
+export { chat, extractRequirements } from './conversation';
+
 // Requirement API
 import * as requirementApi from './requirement';
 export { requirementApi };
@@ -94,5 +100,131 @@ export { taskApi };
 import * as fileApi from './file';
 export { fileApi };
 
+// Execution API
+import * as executionApi from './execution';
+export { executionApi };
+
+// Execution types
+export type {
+  ExecutionRound,
+  ExecutionProgress,
+  ExecutionOptions,
+  ExecutionStartRequest,
+  ExecutionStartResponse,
+  ExecutionStatus,
+  ExecutionArtifact,
+  ExecutionArtifactListItem,
+  ArtifactContentResponse,
+  ArtifactDownloadUrlResponse,
+  ExecutionLog,
+  SSEEventType,
+  SSEEvent,
+  ExecutionProgressEvent,
+  AgentEvent,
+  ArtifactEvent,
+} from './execution';
+
+// SSE subscription functions
+export {
+  subscribeToExecution,
+  subscribeToActiveExecutions,
+} from './execution';
+
+// Artifact functions
+export {
+  getArtifact,
+  getArtifactContent,
+  getArtifactDownloadUrl,
+  listArtifacts,
+  downloadArtifact,
+} from './execution';
+
+// Decision API
+import * as decisionApi from './decision';
+export { decisionApi };
+
+// Selection API (Agent selection decisions)
+import * as selectionApi from './selection';
+export { selectionApi };
+
+// Decision types
+export type {
+  DecisionCategory,
+  ProjectDecision,
+  ProjectDecisionListItem,
+  ProjectDecisionCreate,
+  ProjectFileRegistry,
+  ProjectContext,
+} from './decision';
+
+// Selection types
+export type {
+  DecisionSource,
+  RequirementFitBreakdown,
+  AgentSelectionListItem,
+  AgentSelectionDecision,
+  SelectionsByRound,
+  AgentSelectionHistory,
+} from './selection';
+
+// Selection functions
+export {
+  listSelections,
+  getSelection,
+  getSelectionsForRound,
+  getSelectedAgent,
+  getSelectionsByRound,
+  getAgentSelectionHistory,
+  getRankedCandidates,
+  formatRequirementFit,
+  getRiskLevel,
+  getScoreColorClass,
+  formatScore,
+} from './selection';
+
+// Decision functions
+export {
+  listDecisions,
+  getDecision,
+  createDecision,
+  getProjectDecisions,
+  getDecisionsByCategory,
+  listFileRegistry,
+  getProjectFileRegistry,
+  getProjectContext,
+  getCategoryLabel,
+  getCategoryIcon,
+  CATEGORY_LABELS,
+  CATEGORY_ICONS,
+} from './decision';
+
 // Utils (for advanced usage)
 export { keysToCamelCase, keysToSnakeCase, buildQueryString } from './utils';
+
+// Auth API
+import * as authApi from './auth';
+export { authApi };
+
+// Auth types
+export type {
+  OAuthAuthorizeResponse,
+  OAuthCallbackResponse,
+  SocialAccount,
+  OAuthProvider,
+} from './auth';
+
+// Auth functions
+export {
+  getOAuthAuthorizeUrl,
+  handleOAuthCallback,
+  getSocialAccounts,
+  unbindSocialAccount,
+  storeTokens,
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  isAuthenticated,
+  initiateOAuthLogin,
+  completeOAuthLogin,
+  OAUTH_PROVIDERS,
+} from './auth';
