@@ -24,6 +24,7 @@ import {
   OverviewHistory,
   StartUsingPage,
   CommunityPage,
+  LoginPage,
 } from "./pages";
 import { AppProvider } from "./contexts/AppContext";
 import "./App.css";
@@ -150,7 +151,7 @@ function AppContent() {
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
         <Route path="/team" element={<TeamBuildingPage />} />
-        {/* <Route path="/login" element={<LoginPage />} /> */}
+        <Route path="/login1" element={<LoginPage />} /> {/* 登录弹框 */}
         {/* 登录页 */}
         <Route path="/monitoring" element={<MonitoringPage />} />
         <Route path="/overviewHistory" element={<OverviewHistory />} />

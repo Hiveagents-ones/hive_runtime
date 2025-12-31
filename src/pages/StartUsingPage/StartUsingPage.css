@@ -28,7 +28,10 @@
   bottom: 4rem;
   left: 2rem;
 }
-
+.ant-input-affix-wrapper > input.ant-input,
+.ant-input-affix-wrapper > textarea.ant-input {
+  font-size: 16px;
+}
 /* 右侧区域样式 */
 .right-section {
   width: 40%;
@@ -42,7 +45,7 @@
 
 .content-wrapper {
   text-align: center;
-  margin-bottom: 8rem;
+  /* margin-bottom: 8rem; */
 }
 .start-image-page {
   display: flex;
@@ -125,8 +128,9 @@
   border-radius: 20px;
 }
 .login-card-input {
-  font-size: 30px;
+  font-size: 28px;
   color: var(--color-nav-indicator);
+  margin-right: 15px;
   /* background-color: var(--color-text-placeholder); */
 }
 .login-title {
@@ -270,25 +274,119 @@
 .split-line-text {
   display: flex;
   align-items: center; /* 文字与横线垂直居中 */
-  width: 100%; /* 可自定义宽度 */
+  width: 600px; /* 可自定义宽度 */
   margin: 20px auto; /* 居中显示 */
   font-size: 20px;
   color: var(--color-brand-primary-lighter);
 }
 
 /* 左右横线伪元素 */
-.split-line-text::before,
+/* .split-line-text::before,
+.split-line-text::after {
+  content: "";
+  flex: 1; 
+  height: 1px;
+  background-color: var(--color-brand-primary-lighter);
+} */
+
+/* 左右横线伪元素 */
+.split-line-text::before {
+  content: "";
+  flex: 1; /* 横线占满剩余空间 */
+  height: 1px; /* 横线粗细 */
+  background: linear-gradient(
+    to right,
+    #ffffff,
+    var(--color-brand-primary-lighter),
+    var(--color-brand-primary-lighter)
+  );
+  transform: translateY(-50%);
+}
 .split-line-text::after {
   content: "";
   flex: 1; /* 横线占满剩余空间 */
   height: 1px; /* 横线粗细 */
-  background-color: var(--color-brand-primary-lighter);
+  background: linear-gradient(
+    to left,
+    #ffffff,
+    var(--color-brand-primary-lighter),
+    var(--color-brand-primary-lighter)
+  );
+  transform: translateY(-50%);
 }
 
 /* 文字左右间距 */
-.split-line-text::before {
+/* .split-line-text::before {
   margin-right: 15px;
 }
 .split-line-text::after {
   margin-left: 15px;
+} */
+
+
+.login-container {
+  width: 500px;
+  margin: 50px auto;
+  padding: 20px;
+}
+
+/* 输入框样式（仅模拟界面） */
+.input-box {
+  display: flex;
+  align-items: center;
+  border: 1px solid #4ecdc4;
+  border-radius: 20px;
+  padding: 8px 16px;
+  margin-bottom: 30px;
+}
+.input-box input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 16px;
+  margin-left: 8px;
+}
+
+/* 图标组布局：水平排列+居中 */
+.icon-group {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 40px; /* 图标之间的间距 */
+  position: relative;
+}
+
+/* 单个图标项：相对定位，让三角绝对定位基于此 */
+.icon-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  font-size: 30px; /* 图标大小 */
+}
+
+/* 三角形样式（核心） */
+.triangle {
+  width: 0;
+  height: 0;
+  border-left: 20px solid transparent;
+  border-right: 20px solid transparent;
+  border-top: 17px solid #4ecdc4;
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 5px; /* 三角与图标之间的间距 */
+}
+
+/* 选中时显示三角 */
+.icon-item.active .triangle {
+  display: block;
+}
+
+/* 图标hover效果（可选） */
+.icon-item:hover {
+  color: #4ecdc4;
 }

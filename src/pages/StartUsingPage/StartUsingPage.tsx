@@ -1,18 +1,22 @@
-import { Button, Input, Typography, message as messageAnt, Space } from "antd";
+import { Button, Input, Typography, message as messageAnt } from "antd";
 import { useState, useEffect } from "react";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
+// import loginIcon1 from "../../assets/login-icon1.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
-import {  AnimatedThemeToggler } from "../../components";
+import { AnimatedThemeToggler } from "../../components";
 import {
   UserOutlined,
   LockOutlined,
-  AppleOutlined,
   WechatOutlined,
   QqOutlined,
-  GoogleOutlined,
+  EllipsisOutlined,
+  GiftOutlined,
+  GithubOutlined,
+  WechatWorkOutlined,
 } from "@ant-design/icons";
+import { QRCodeSVG } from "qrcode.react";
 import "./StartUsingPage.css"; // 样式文件
 const { Text } = Typography;
 
@@ -25,13 +29,70 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [isDark, setIsDark] = useState(false);
+  const [loginIcon, setLoginIcon] = useState(false);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [link] = useState<string>("https://www.example.com");
   const phoneReg = /^1[3-9]\d{9}$/;
+  const [activeKey, setActiveKey] = useState<string>("qq");
   const defaultLogo = isDark ? logoNight : logoDay;
 
+  // 登录方式列表
+  const loginTypes = [
+    {
+      key: "wechatOutlined",
+      icon: (
+        <WechatOutlined
+          className="third-icon-page"
+          onClick={() => setLoginIcon(true)}
+        />
+      ),
+      name: "微信",
+    },
+    {
+      key: "qqOutlined",
+      icon: (
+        <QqOutlined
+          className="third-icon-page"
+          onClick={() => setLoginIcon(true)}
+        />
+      ),
+      name: "QQ",
+    },
+    {
+      key: "img",
+      icon: (
+        <WechatWorkOutlined
+          className="third-icon-page"
+          onClick={() => setLoginIcon(false)}
+        />
+      ),
+      name: "GitHub",
+    },
+    {
+      key: "githubOutlined",
+      icon: (
+        <GithubOutlined
+          className="third-icon-page"
+          onClick={() => setLoginIcon(true)}
+        />
+      ),
+      name: "本站",
+    },
+
+    {
+      key: "ellipsisOutlined",
+      icon: (
+        <EllipsisOutlined
+          className="third-icon-page"
+          onClick={() => setLoginIcon(true)}
+        />
+      ),
+      name: "更多",
+    },
+  ];
   // const theme = isDark ? "dark" : "light";
   const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
@@ -117,7 +178,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       </div>
       {/* 右侧区域 */}
       <div className="right-section">
-        {isModalOpen ? (
+        {isModalOpen && !loginIcon ? (
           <div className="content-wrapper">
             <div className="login-title">欢迎回来</div>
             <Input
@@ -149,27 +210,48 @@ export function StartUsingPage({}: StartUsingPageProps) {
             {codeError && (
               <Text className="error-text">验证码有误，请重试。</Text>
             )}
+            {/* 验证码输入框 + 获login取按钮 */}
+            {/* 邀请码 */}
+            <div>
+              <Input
+                prefix={<GiftOutlined className="login-card-input" />}
+                placeholder="请输入邀请码"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="login-input"
+              />
+            </div>
 
             {/* 登录按钮 */}
             <Button type="primary" className="login-btn" onClick={handleLogin}>
               登录
             </Button>
-
-            <div className="split-line-text">其他方式登录</div>
-            {/* 第三方登录 */}
-            <Space className="third-party-page">
-              <AppleOutlined className="third-icon-page" />
-              <WechatOutlined className="third-icon-page" />
-              <QqOutlined className="third-icon-page" />
-              <GoogleOutlined className="third-icon-page" />
-            </Space>
-            {/* <Button
-            type="primary"
-            className="start-btn"
-            onClick={() => showModal()}
+          </div>
+        ) : loginIcon ? (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              alignItems: "center",
+            }}
           >
-            登录
-          </Button> */}
+            <div className="login-title">扫码登录</div>
+            <QRCodeSVG
+              value={link}
+              size={200}
+              bgColor="#fff"
+              fgColor="#000"
+              level="M"
+            />
+            <Input
+              prefix={<GiftOutlined className="login-card-input" />}
+              placeholder="请输入邀请码"
+              value={phone}
+              style={{ marginTop: "30px" }}
+              onChange={(e) => setPhone(e.target.value)}
+              className="login-input"
+            />
           </div>
         ) : (
           <div className="content-wrapper">
@@ -191,7 +273,32 @@ export function StartUsingPage({}: StartUsingPageProps) {
             </Button>
           </div>
         )}
-
+        {isModalOpen && (
+          <div>
+            <div className="split-line-text">
+              <div className="triangle"></div>
+            </div>
+            {/* 第三方登录 */}
+            {/* 登录方式图标区域 */}
+            <div className="icon-group">
+              {loginTypes.map((item) => (
+                <div
+                  key={item.key}
+                  // 动态添加active类
+                  className={`icon-item ${
+                    activeKey === item.key ? "active" : ""
+                  }`}
+                  onClick={() => setActiveKey(item.key)}
+                >
+                  {/* 三角形元素 */}
+                  <div className="triangle"></div>
+                  {/* 图标（实际项目可替换为img/svg） */}
+                  <div className="icon">{item.icon}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="footer">
           <div className="start-image-page">
             <img src={defaultLogo} alt="Logo" className="start-image" />

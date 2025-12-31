@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import lodingIcon from "../../../src/assets/loding-icon.png";
+// import { LightRays } from "../../components";
 import "./ProgressBar.css";
 
 // 进度组件 Props 类型
@@ -53,6 +54,10 @@ export function ProgressBar({
 
   return (
     <div className="progress-container">
+      <div className="page-mask"></div>
+      {/* <div className="relative h-[400px] w-full overflow-hidden rounded-xl border">
+        <LightRays />
+      </div> */}
       {/* 圆形进度条 */}
       <div className="circle-progress">
         <div
