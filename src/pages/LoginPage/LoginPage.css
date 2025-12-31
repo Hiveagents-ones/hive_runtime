@@ -11,7 +11,7 @@
 
 /* 表单卡片 */
 .form-card {
-  padding: 2.5rem 2rem;
+  padding: 0.5rem 2rem;
   width: 100%;
   margin-top: 20px;
 
@@ -125,8 +125,9 @@
 }
 
 .agreement-text {
-  font-size: 25px;
+  font-size: 18px;
   font-family: cursive;
+  margin-top: 20px;
   display: flex;
   justify-content: center;
   color: var(--color-btn-primary-bg);
@@ -139,7 +140,7 @@
 .split-line-model {
   display: flex;
   align-items: center; 
-  width: 100px;
+  width: 70%;
   margin: 20px auto; 
   font-size: 20px;
   color: var(--color-brand-primary-lighter);
@@ -197,7 +198,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 40px; /* 图标之间的间距 */
+  gap: 20px; /* 图标之间的间距 */
   position: relative;
 }
 
@@ -210,7 +211,13 @@
   cursor: pointer;
   font-size: 30px; /* 图标大小 */
 }
-
+.model-title {
+  font-size: 30px;
+  color: var(--color-text-link);
+  font-weight: bold;
+  margin: 20px;
+  /* margin-bottom: 4rem; */
+}
 /* 三角形样式（核心） */
 .triangle {
 width: 0;

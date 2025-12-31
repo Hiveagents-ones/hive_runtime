@@ -323,7 +323,6 @@
   margin-left: 15px;
 } */
 
-
 .login-container {
   width: 500px;
   margin: 50px auto;
@@ -380,7 +379,10 @@
   transform: translateX(-50%);
   margin-bottom: 5px; /* 三角与图标之间的间距 */
 }
-
+.triangle::after {
+  content: "";
+  border-radius: 0 0 15px 10px;
+}
 /* 选中时显示三角 */
 .icon-item.active .triangle {
   display: block;
