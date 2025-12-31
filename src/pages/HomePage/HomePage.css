@@ -477,7 +477,7 @@
   margin-right: 20px;
 }
 .home-review {
-  text-decoration: underline solid 1px var(--color-text-heading);
+  text-decoration: underline solid 1px var(--color-brand-primary-dark);
   font-size: 18px;
   color: var(--color-brand-primary-dark);
   margin-left: 20px;
