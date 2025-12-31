@@ -6,16 +6,19 @@ import {
   Space,
   Modal,
 } from "antd";
+import { QRCodeSVG } from "qrcode.react";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import {
   UserOutlined,
   LockOutlined,
-  AppleOutlined,
+  EllipsisOutlined,
   WechatOutlined,
   QqOutlined,
-  GoogleOutlined,
+  WechatWorkOutlined,
+  GiftOutlined,
+  GithubOutlined,
 } from "@ant-design/icons";
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import "./LoginPage.css"; // 样式文件
@@ -31,11 +34,67 @@ export function LoginPage({}: LoginPageProps) {
   const location = useLocation();
   const [, setIsDark] = useState(false);
   const [phone, setPhone] = useState("");
+  const [link] = useState<string>("https://www.example.com");
+  const [loginIcon, setLoginIcon] = useState(false);
   const [code, setCode] = useState("");
+  const [activeKey, setActiveKey] = useState<string>("qq");
   const [codeError, setCodeError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(true);
   const phoneReg = /^1[3-9]\d{9}$/;
+  // 登录方式列表
+  const loginTypes = [
+    {
+      key: "wechatOutlined",
+      icon: (
+        <WechatOutlined
+          className="third-icon-page"
+          onClick={() => setLoginIcon(true)}
+        />
+      ),
+      name: "微信",
+    },
+    {
+      key: "qqOutlined",
+      icon: (
+        <QqOutlined
+          className="third-icon-page"
+          onClick={() => setLoginIcon(true)}
+        />
+      ),
+      name: "QQ",
+    },
+    {
+      key: "img",
+      icon: (
+        <WechatWorkOutlined
+          className="third-icon-page"
+          onClick={() => setLoginIcon(false)}
+        />
+      ),
+      name: "GitHub",
+    },
+    {
+      key: "githubOutlined",
+      icon: (
+        <GithubOutlined
+          className="third-icon-page"
+          onClick={() => setLoginIcon(true)}
+        />
+      ),
+      name: "本站",
+    },
 
+    {
+      key: "ellipsisOutlined",
+      icon: (
+        <EllipsisOutlined
+          className="third-icon-page"
+          onClick={() => setLoginIcon(true)}
+        />
+      ),
+      name: "更多",
+    },
+  ];
   // const theme = isDark ? "dark" : "light";
   const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
@@ -125,55 +184,102 @@ export function LoginPage({}: LoginPageProps) {
           <div className="card-div">
             <img src={loginModalIcon} alt="Logo" className="card-img" />
           </div>
-          <div className="title">登录</div>
-
-          {/* 手机号输入框 */}
-
-          <Input
-            prefix={<UserOutlined className="login-card-input" />}
-            placeholder="请输入手机号"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="login-input"
-          />
-          {/* 验证码输入框 + 获login取按钮 */}
-          <div className="code-wrapper">
-            <Input
-              className="code-wrapper-input"
-              prefix={<LockOutlined className="login-card-input" />}
-              placeholder="请输入验证码"
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value);
-                setCodeError(false); // 输入时清除错误
+          {!loginIcon ? (
+            <div>
+              {" "}
+              <div className="title">登录</div>
+              <Input
+                prefix={<UserOutlined className="login-card-input" />}
+                placeholder="请输入手机号"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="login-input"
+              />
+              {/* 验证码输入框 + 获login取按钮 */}
+              <div className="code-wrapper">
+                <Input
+                  className="code-wrapper-input"
+                  prefix={<LockOutlined className="login-card-input" />}
+                  placeholder="请输入验证码"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value);
+                    setCodeError(false); // 输入时清除错误
+                  }}
+                />{" "}
+                <Button onClick={handleGetCode} className="code-btn">
+                  获取验证码
+                </Button>
+              </div>
+              {/* 邀请码 */}
+              <div>
+                <Input
+                  prefix={<GiftOutlined className="login-card-input" />}
+                  placeholder="请输入邀请码"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="login-input"
+                />
+              </div>
+              {/* 验证码错误提示（条件显示） */}
+              {/* <Text className="error-text">验证码有误，请重试。</Text> */}
+              {codeError && (
+                <Text className="error-text">验证码有误，请重试。</Text>
+              )}
+              {/* 登录按钮 */}
+              <Button
+                type="primary"
+                className="login-btn"
+                onClick={handleLogin}
+              >
+                登录
+              </Button>
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                alignItems: "center",
               }}
-            />{" "}
-            <Button onClick={handleGetCode} className="code-btn">
-              获取验证码
-            </Button>
-          </div>
-
-          {/* 验证码错误提示（条件显示） */}
-          {/* <Text className="error-text">验证码有误，请重试。</Text> */}
-          {codeError && (
-            <Text className="error-text">验证码有误，请重试。</Text>
+            >
+              <div className="model-title">扫码登录</div>
+              <QRCodeSVG
+                value={link}
+                size={200}
+                bgColor="#fff"
+                fgColor="#000"
+                level="M"
+              />
+              <Input
+                prefix={<GiftOutlined className="login-card-input" />}
+                placeholder="请输入邀请码"
+                value={phone}
+                style={{ marginTop: "30px" }}
+                onChange={(e) => setPhone(e.target.value)}
+                className="login-input"
+              />
+            </div>
           )}
-
-          {/* 登录按钮 */}
-          <Button type="primary" className="login-btn" onClick={handleLogin}>
-            登录
-          </Button>
-
-          <div className="split-line-text">其他方式登录</div>
-          {/* 第三方登录 */}
-          <Space className="third-party-page">
-            <AppleOutlined className="third-icon-page" />
-            <WechatOutlined className="third-icon-page" />
-            <QqOutlined className="third-icon-page" />
-            <GoogleOutlined className="third-icon-page" />
-          </Space>
         </div>
-
+        <div className="split-line-model">
+          
+        </div>
+        <div className="icon-group">
+          {loginTypes.map((item) => (
+            <div
+              key={item.key}
+              // 动态添加active类
+              className={`icon-item ${activeKey === item.key ? "active" : ""}`}
+              onClick={() => setActiveKey(item.key)}
+            >
+              <div className="triangle"></div>
+              {/* 图标（实际项目可替换为img/svg） */}
+              <div className="icon">{item.icon}</div>
+            </div>
+          ))}
+        </div>
         {/* 底部协议 */}
         <Text className="agreement-text">
           通过注册表明您同意

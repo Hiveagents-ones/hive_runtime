@@ -276,7 +276,6 @@ export function StartUsingPage({}: StartUsingPageProps) {
         {isModalOpen && (
           <div>
             <div className="split-line-text">
-              <div className="triangle"></div>
             </div>
             {/* 第三方登录 */}
             {/* 登录方式图标区域 */}
