@@ -22,11 +22,14 @@ export interface Requirement {
   content: string;
   type: "需求" | "交付标准";
   deliveryStandards?: string[];
+  isStreaming?: boolean;  // Whether this requirement is currently being streamed
+  rawJson?: string;       // Raw JSON string being accumulated during streaming
 }
 
 export interface RequirementsLayoutProps {
   messages: Message[];
   requirements: Requirement[];
+  streamingRequirementIndex?: number | null;  // Index of requirement currently being streamed
   className?: string;
 }
 
@@ -37,6 +40,7 @@ export interface RequirementsLayoutProps {
 export function RequirementsLayout({
   messages,
   requirements,
+  streamingRequirementIndex,
   className,
 }: RequirementsLayoutProps) {
   const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(
@@ -47,12 +51,46 @@ export function RequirementsLayout({
   const [requirementsAtBottom, setRequirementsAtBottom] = useState(true);
   const [requirementsAtTop, setRequirementsAtTop] = useState(true);
 
+  // Track the previously streaming requirement to collapse it when done
+  const prevStreamingIndexRef = useRef<number | null>(null);
+
   const messagesRef = useRef<HTMLDivElement>(null);
   const requirementsRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Auto-expand streaming requirement, collapse when done
+  useEffect(() => {
+    // If we have a streaming requirement, expand it
+    if (streamingRequirementIndex !== null && streamingRequirementIndex !== undefined) {
+      const streamingReq = requirements[streamingRequirementIndex];
+      if (streamingReq) {
+        setExpandedRequirements(prev => {
+          const next = new Set(prev);
+          next.add(streamingReq.id);
+          return next;
+        });
+      }
+      prevStreamingIndexRef.current = streamingRequirementIndex;
+    }
+    // If streaming just finished (was streaming, now not), collapse the previous one
+    else if (prevStreamingIndexRef.current !== null) {
+      const prevReq = requirements[prevStreamingIndexRef.current];
+      if (prevReq) {
+        setExpandedRequirements(prev => {
+          const next = new Set(prev);
+          next.delete(prevReq.id);
+          return next;
+        });
+      }
+      prevStreamingIndexRef.current = null;
+    }
+  }, [streamingRequirementIndex, requirements]);
+
   // Auto-expand panel when any requirement is expanded
   const isExpanded = expandedRequirements.size > 0;
+
+  // Hide requirements panel when no requirements
+  const hasRequirements = requirements.length > 0;
 
   const checkScrollPosition = useCallback(
     (
@@ -121,6 +159,7 @@ export function RequirementsLayout({
       className={cn(
         "requirements-layout",
         isExpanded && "requirements-layout--expanded",
+        !hasRequirements && "requirements-layout--chat-only",
         className
       )}
     >
@@ -168,11 +207,11 @@ export function RequirementsLayout({
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="requirements-layout__divider" />
+      {/* Divider - only show when has requirements */}
+      {hasRequirements && <div className="requirements-layout__divider" />}
 
-      {/* Requirements Panel */}
-      <div className="requirements-layout__panel">
+      {/* Requirements Panel - only show when has requirements */}
+      {hasRequirements && <div className="requirements-layout__panel">
         <div className="requirements-layout__panel-header">
           <h2 className="requirements-layout__panel-title">Your Demands</h2>
           {expandableIds.length > 0 && (
@@ -208,7 +247,11 @@ export function RequirementsLayout({
           )}
         >
           {requirements.map((req, index) => (
-            <div key={req.id} className="requirements-layout__requirement">
+            <div
+              key={req.id}
+              className="requirements-layout__requirement"
+              style={{ animationDelay: `${index * 0.1}s` }}
+            >
               <div
                 className="requirements-layout__requirement-header"
                 onClick={() =>
@@ -254,7 +297,7 @@ export function RequirementsLayout({
             </div>
           ))}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

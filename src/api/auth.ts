@@ -238,3 +238,51 @@ export async function completeOAuthLogin(
 
   return response;
 }
+
+// ============ Phone Login ============
+
+export interface PhoneLoginResponse {
+  tokens: {
+    access: string;
+    refresh: string;
+  };
+  user: {
+    id: number;
+    username: string;
+    phone: string;
+  };
+  is_new_user: boolean;
+}
+
+export interface SendCodeResponse {
+  message: string;
+  hint?: string;
+}
+
+/**
+ * Send verification code to phone number
+ *
+ * @param phone - Phone number
+ * @returns Success message
+ */
+export async function sendVerificationCode(phone: string): Promise<SendCodeResponse> {
+  const response = await apiClient.post('/auth/oauth/phone/send-code/', { phone });
+  return response.data;
+}
+
+/**
+ * Login with phone number and verification code
+ *
+ * @param phone - Phone number
+ * @param code - Verification code
+ * @returns Login response with tokens and user info
+ */
+export async function phoneLogin(phone: string, code: string): Promise<PhoneLoginResponse> {
+  const response = await apiClient.post('/auth/oauth/phone/login/', { phone, code });
+  const data = response.data as PhoneLoginResponse;
+
+  // Store tokens
+  storeTokens(data.tokens.access, data.tokens.refresh);
+
+  return data;
+}

@@ -24,10 +24,10 @@ import {
   OverviewHistory,
   StartUsingPage,
   CommunityPage,
-  // LoginPage,
+  LoginPage,
 } from "./pages";
 import { OAuthCallbackPage } from "./pages/OAuthCallbackPage";
-import { AppProvider } from "./contexts/AppContext";
+import { AppProvider, useAppContext } from "./contexts/AppContext";
 import "./App.css";
 import { SettingOutlined, ClockCircleOutlined } from "@ant-design/icons";
 import type { Message, Requirement, PreviewFile } from "./components";
@@ -51,6 +51,7 @@ function AppContent() {
   const [isLogin, setIsLogin] = useState(false);
   const appRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const { showLoginModal, setShowLoginModal } = useAppContext();
   const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
@@ -171,6 +172,14 @@ function AppContent() {
         onClose={() => setShowFilePreview(false)}
         file={DEMO_FILE}
       />
+
+      {/* Login Modal - 401 时自动弹出 */}
+      {showLoginModal && (
+        <LoginPage
+          open={showLoginModal}
+          onClose={() => setShowLoginModal(false)}
+        />
+      )}
     </div>
   );
 }

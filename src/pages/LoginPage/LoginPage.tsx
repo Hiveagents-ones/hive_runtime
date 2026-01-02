@@ -20,16 +20,22 @@ import {
   GiftOutlined,
   GithubOutlined,
 } from "@ant-design/icons";
-import { initiateOAuthLogin, type OAuthProvider } from "../../api/auth";
+import { initiateOAuthLogin, phoneLogin, sendVerificationCode, type OAuthProvider } from "../../api/auth";
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import "./LoginPage.css"; // 样式文件
 const { Text } = Typography;
 
 /**
- * LoginPage - 首页
+ * LoginPage - 登录弹窗组件
+ * 可作为独立页面使用，也可作为弹窗嵌入其他页面
  */
-export interface LoginPageProps {}
-export function LoginPage({}: LoginPageProps) {
+export interface LoginPageProps {
+  /** 外部控制弹窗开关（可选，默认为 true） */
+  open?: boolean;
+  /** 关闭弹窗回调（可选） */
+  onClose?: () => void;
+}
+export function LoginPage({ open, onClose }: LoginPageProps) {
   const [messageApi, contextHolder] = messageAnt.useMessage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -42,6 +48,9 @@ export function LoginPage({}: LoginPageProps) {
   const [codeError, setCodeError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(true);
   const phoneReg = /^1[3-9]\d{9}$/;
+
+  // 如果外部传入 open prop，使用外部控制
+  const modalOpen = open !== undefined ? open : isModalOpen;
 
   // OAuth 登录处理
   const handleOAuthLogin = async (provider: OAuthProvider) => {
@@ -126,49 +135,69 @@ export function LoginPage({}: LoginPageProps) {
     return () => observer.disconnect();
   }, []);
   // 登录/激活逻辑
-  const handleLogin = () => {
-    navigate("/", {
-      state: { messages, requirements },
-    });
-
+  const handleLogin = async () => {
     if (!phone || !code) {
       messageApi.warning("请填写手机号和验证码");
-      setPhone("");
       return;
     }
-    if (phoneReg.test(phone)) {
-      // 模拟验证码错误的情况（实际应调用接口）
-      if (code !== "1234") {
-        setCodeError(true);
-        setIsModalOpen(false);
-      } else {
-        setCodeError(false);
-        messageApi.success("账号激活成功！");
-        setIsModalOpen(false);
-      }
-    } else {
+    if (!phoneReg.test(phone)) {
       messageApi.warning("请输入正确的手机号码");
       setPhone("");
       setCode("");
+      return;
+    }
+
+    try {
+      await phoneLogin(phone, code);
+      setCodeError(false);
+      messageApi.success("登录成功！");
+      setIsModalOpen(false);
+      onClose?.();
+      // 如果是弹窗模式（有 onClose 回调），不跳转，让用户继续当前操作
+      // 如果是独立页面模式，才跳转到首页
+      if (!onClose) {
+        navigate("/", {
+          state: { messages, requirements },
+        });
+      }
+    } catch (error: unknown) {
+      setCodeError(true);
+      const err = error as { response?: { data?: { error?: string } } };
+      messageApi.error(err.response?.data?.error || "登录失败");
     }
   };
 
-  // 获取验证码（模拟）
-  const handleGetCode = () => {
+  // 获取验证码
+  const handleGetCode = async () => {
     if (!phone) {
       messageApi.warning("请先输入手机号");
-      // messageAnt.warning("请先输入手机号");
       return;
     }
-    messageApi.success("验证码已发送（模拟）");
+    if (!phoneReg.test(phone)) {
+      messageApi.warning("请输入正确的手机号码");
+      return;
+    }
+
+    try {
+      const response = await sendVerificationCode(phone);
+      messageApi.success(response.message);
+      if (response.hint) {
+        messageApi.info(response.hint, 5);
+      }
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      messageApi.error(err.response?.data?.error || "发送验证码失败");
+    }
   };
 
   const handleOk = () => {
     setIsModalOpen(false);
+    onClose?.();
   };
 
   const handleCancel = () => {
     setIsModalOpen(false);
+    onClose?.();
   };
 
   const modalStyles = {
@@ -181,7 +210,7 @@ export function LoginPage({}: LoginPageProps) {
       {contextHolder}
       <Modal
         closable={{ "aria-label": "Custom Close Button" }}
-        open={isModalOpen}
+        open={modalOpen}
         onOk={handleOk}
         width={900}
         footer={null}

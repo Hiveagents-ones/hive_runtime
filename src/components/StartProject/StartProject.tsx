@@ -4,38 +4,52 @@ import {
   ArrowLeftOutlined,
   SwapOutlined,
   CheckCircleOutlined,
+  DownOutlined,
 } from "@ant-design/icons";
-import { Space, Table, Typography, Popover, Button, Spin, Image } from "antd";
+import { Space, Table, Typography, Popover, Button, Spin, Image, message, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
 import { Avatar } from "../Avatar";
 import { useNavigate, useLocation } from "react-router-dom";
 import { projectApi, agentApi } from "@/api";
-import type { TeamMember, AgentListItem } from "@/api";
+import type { RoleSuggestion, RankedAgent, MetasoAgentSpec } from "@/api";
+import metasoIcon from "../../assets/metaso-icon.png";
 import "./StartProject.css";
 const { Text } = Typography;
 
 export interface ExpandedDataType {
   key: React.Key;
-  date: string;
-  platform: string;
+  agentId: string | number;
+  isMetaso: boolean;
   name: string;
-  upgradeNum: string;
+  avatar: string;
   duty: string;
+  detail: string;
+  costPerMin: number;
+  totalScore: number;
+  metasoSpec?: MetasoAgentSpec; // 如果是秘塔 Agent，保存原始规格
 }
+
 export interface Message {
   id: string;
   type: "user" | "assistant";
   content: string;
 }
+
 export interface DataType {
   key: React.Key;
+  role: string;
+  agentId: string | number;
+  isMetaso: boolean;
   name: string;
-  platform: string;
+  avatar: string;
   duty: string;
-  date: string;
-  upgradeNum: string;
-  costPerMin: string;
+  detail: string;
+  costPerMin: number;
+  totalScore: number;
+  metasoSpec?: MetasoAgentSpec; // 如果是秘塔 Agent，保存原始规格
+  roleSuggestion: RoleSuggestion; // 保存完整的岗位推荐数据
 }
+
 export interface Requirement {
   id: string;
   content: string;
@@ -46,16 +60,34 @@ export interface Requirement {
 export interface StartProjectProps {
   messages: Message[];
   requirements: Requirement[];
+  roleSuggestions: RoleSuggestion[];
+  projectId: number;
   className?: string;
   ProgressBarFun: () => void;
 }
 
+// 默认头像列表
+const DEFAULT_AVATARS = [
+  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_2.png",
+  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_3.png",
+  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_4.png",
+  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_5.png",
+  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_7.png",
+];
+
+const getDefaultAvatar = (index: number): string => {
+  return DEFAULT_AVATARS[index % DEFAULT_AVATARS.length];
+};
+
 /**
- * StartProject - 团队组建页面
+ * StartProject - 团队组建页面（展示团队配置，支持替换 Agent）
  */
 export function StartProject({
-  // messages,
-  // requirements,
+  messages,
+  requirements,
+  roleSuggestions,
+  projectId,
   className: _className,
   ProgressBarFun,
 }: StartProjectProps) {
@@ -65,17 +97,25 @@ export function StartProject({
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { messages = [], requirements = [] } = (location.state || {}) as {
+  // 从 props 获取数据，备用从 location.state 获取
+  const { messages: stateMessages = [], requirements: stateRequirements = [] } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
   };
+  const effectiveMessages = messages.length > 0 ? messages : stateMessages;
+  const effectiveRequirements = requirements.length > 0 ? requirements : stateRequirements;
 
   // API 数据状态
   const [parentData, setParentData] = useState<DataType[]>([]); //一级表格数据源
   const [expandedRowKeys, setExpandedRowKeys] = useState<string[]>([]);
-  const [alternativeAgents, setAlternativeAgents] = useState<
-    ExpandedDataType[]
-  >([]);
+  // 每个岗位的候选 Agent 列表（按 role 索引）
+  const [candidatesMap, setCandidatesMap] = useState<Record<string, {
+    candidates: ExpandedDataType[];
+    hasMore: boolean;
+    thresholdReached: boolean;
+    offset: number;
+    loading: boolean;
+  }>>({});
   const [loading, setLoading] = useState(true);
 
   const [, setMessagesAtBottom] = useState(true);
@@ -83,58 +123,128 @@ export function StartProject({
   const [, setRequirementsAtBottom] = useState(true);
   const [, setRequirementsAtTop] = useState(true);
 
-  // 加载团队成员数据
+  // 从 roleSuggestions 初始化表格数据
   useEffect(() => {
-    async function fetchTeamData() {
-      try {
-        setLoading(true);
-        const [teamMembers, allAgents] = await Promise.all([
-          projectApi.getProjectTeam(3), // 默认项目 ID
-          agentApi.getAgents(),
-        ]);
-
-        // 转换团队成员为表格数据
-        const teamData: DataType[] = teamMembers.map(
-          (member: TeamMember, index: number) => ({
-            key: index,
-            id: member.id,
-            name: member.agent.name,
-            platform: member.agent.avatar,
-            duty: member.agent.duty,
-            upgradeNum:
-              member.agent.description ||
-              `${member.agent.name} - 专业的${member.agent.duty}`,
-            date: member.cost,
-          })
-        ) as unknown as DataType[];
-        // 转换所有 Agent 为可替换选项
-        const agentOptions: ExpandedDataType[] = allAgents.map(
-          (agent: AgentListItem, index: number) => ({
-            key: index,
-            id: agent.id,
-            date: agent.costPerMin,
-            platform: agent.avatar,
-            name: agent.name,
-            duty: agent.duty,
-            upgradeNum: agent.description || `${agent.name} - ${agent.duty}`,
-          })
-        ) as unknown as ExpandedDataType[];
-        setParentData(teamData);
-        setAlternativeAgents(agentOptions);
-      } catch (err) {
-        console.error("Failed to fetch team data:", err);
-      } finally {
-        setLoading(false);
-      }
+    if (roleSuggestions.length === 0) {
+      setLoading(false);
+      return;
     }
 
-    fetchTeamData();
-  }, []);
+    // 转换 roleSuggestions 为表格数据
+    const teamData: DataType[] = roleSuggestions.map(
+      (suggestion: RoleSuggestion, index: number) => {
+        const defaultIsMetaso = suggestion.defaultIsMetaso;
+        const metasoAgent = suggestion.metasoAgent;
+        const libraryAgent = suggestion.libraryAgent;
+
+        if (defaultIsMetaso || !libraryAgent) {
+          // 使用秘塔 Agent 作为默认
+          return {
+            key: `role-${index}`,
+            role: suggestion.role,
+            agentId: metasoAgent.agentId,
+            isMetaso: true,
+            name: metasoAgent.name,
+            avatar: getDefaultAvatar(index),
+            duty: suggestion.role,
+            detail: metasoAgent.description,
+            costPerMin: 0.5, // 秘塔 Agent 默认费用
+            totalScore: metasoAgent.estimatedScore,
+            metasoSpec: metasoAgent,
+            roleSuggestion: suggestion,
+          };
+        } else {
+          // 使用库中 Agent 作为默认
+          return {
+            key: `role-${index}`,
+            role: suggestion.role,
+            agentId: libraryAgent.agentId,
+            isMetaso: false,
+            name: libraryAgent.name,
+            avatar: libraryAgent.avatar || getDefaultAvatar(index),
+            duty: libraryAgent.duty || suggestion.role,
+            detail: libraryAgent.detail || "",
+            costPerMin: libraryAgent.costPerMin || 0,
+            totalScore: libraryAgent.score,
+            roleSuggestion: suggestion,
+          };
+        }
+      }
+    );
+
+    setParentData(teamData);
+    setLoading(false);
+  }, [roleSuggestions]);
+
+  // 加载某个岗位的候选 Agent 列表
+  const loadCandidates = useCallback(async (role: string, roleSuggestion: RoleSuggestion, offset: number = 0) => {
+    const key = role;
+
+    // 设置加载状态
+    setCandidatesMap(prev => ({
+      ...prev,
+      [key]: {
+        ...(prev[key] || { candidates: [], hasMore: true, thresholdReached: false, offset: 0 }),
+        loading: true,
+      }
+    }));
+
+    try {
+      const response = await projectApi.rankAgents(projectId, {
+        role,
+        skills: roleSuggestion.metasoAgent.skills,
+        domains: roleSuggestion.metasoAgent.domains,
+        metasoSpec: roleSuggestion.metasoAgent,
+        offset,
+        limit: 3,
+      });
+
+      const newCandidates: ExpandedDataType[] = response.candidates.map(
+        (agent: RankedAgent, idx: number) => ({
+          key: `${key}-${offset + idx}`,
+          agentId: agent.agentId,
+          isMetaso: agent.isMetaso,
+          name: agent.name,
+          avatar: agent.avatar || getDefaultAvatar(offset + idx),
+          duty: agent.duty,
+          detail: agent.detail,
+          costPerMin: agent.costPerMin,
+          totalScore: agent.totalScore,
+          metasoSpec: agent.isMetaso ? roleSuggestion.metasoAgent : undefined,
+        })
+      );
+
+      setCandidatesMap(prev => {
+        const existing = prev[key]?.candidates || [];
+        return {
+          ...prev,
+          [key]: {
+            candidates: offset === 0 ? newCandidates : [...existing, ...newCandidates],
+            hasMore: response.hasMore,
+            thresholdReached: response.thresholdReached,
+            offset: offset + newCandidates.length,
+            loading: false,
+          }
+        };
+      });
+    } catch (err) {
+      console.error("Failed to load candidates:", err);
+      message.error("加载候选 Agent 失败");
+      setCandidatesMap(prev => ({
+        ...prev,
+        [key]: {
+          ...(prev[key] || { candidates: [], hasMore: false, thresholdReached: true, offset: 0 }),
+          loading: false,
+        }
+      }));
+    }
+  }, [projectId]);
   const [selectRowKey, setSelectRowKey] = useState<React.Key>("");
   const [handleRowMouseLeave, setHandleRowMouseLeave] = useState(false);
+  const [creatingMetasoAgent, setCreatingMetasoAgent] = useState(false);
   const messagesRef = useRef<HTMLDivElement>(null);
   const requirementsRef = useRef<HTMLDivElement>(null);
-  const title = <div className="title-div">3号智能体能做些什么？</div>;
+  const title = <div className="title-div">智能体能做些什么？</div>;
   const getContent = (param: string) => {
     return (
       <div style={{ height: "380px" }}>
@@ -149,31 +259,75 @@ export function StartProject({
               src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
             />
             <p className="Image-review">查看更多 →</p>
-            {/* <PDFViewer /> */}
           </div>
         </div>
       </div>
     );
   };
-  // 二级表格点击事件：替换对应父行数据
-  const handleChildRowClick = (
+
+  // 二级表格点击事件：替换对应父行 Agent
+  const handleChildRowClick = async (
     childRecord: ExpandedDataType,
-    parentKey: any
+    parentRecord: DataType
   ) => {
-    setParentData((prev) =>
-      prev.map((item) =>
-        item.key === parentKey
-          ? {
-              ...item,
-              date: childRecord.date,
-              platform: childRecord.platform,
-              name: childRecord.name,
-              duty: childRecord.duty,
-              upgradeNum: childRecord.upgradeNum,
-            }
-          : item
-      )
-    );
+    // 如果选择的是秘塔 Agent 且需要创建
+    if (childRecord.isMetaso && childRecord.metasoSpec) {
+      try {
+        setCreatingMetasoAgent(true);
+        // 调用 API 创建真实的 Agent
+        const newAgent = await agentApi.createMetasoAgent({
+          spec: childRecord.metasoSpec,
+          projectId,
+        });
+
+        // 更新父行数据为新创建的 Agent
+        setParentData((prev) =>
+          prev.map((item) =>
+            item.key === parentRecord.key
+              ? {
+                  ...item,
+                  agentId: newAgent.id,
+                  isMetaso: true, // 保留标记
+                  name: newAgent.name,
+                  avatar: newAgent.avatar || item.avatar,
+                  duty: newAgent.duty,
+                  detail: newAgent.detail,
+                  costPerMin: newAgent.costPerMin,
+                }
+              : item
+          )
+        );
+        message.success(`已创建并选择 Agent: ${newAgent.name}`);
+      } catch (err) {
+        console.error("Failed to create Metaso agent:", err);
+        message.error("创建秘塔 Agent 失败");
+      } finally {
+        setCreatingMetasoAgent(false);
+      }
+    } else {
+      // 直接替换为库中 Agent
+      setParentData((prev) =>
+        prev.map((item) =>
+          item.key === parentRecord.key
+            ? {
+                ...item,
+                agentId: childRecord.agentId,
+                isMetaso: childRecord.isMetaso,
+                name: childRecord.name,
+                avatar: childRecord.avatar,
+                duty: childRecord.duty,
+                detail: childRecord.detail,
+                costPerMin: childRecord.costPerMin,
+                totalScore: childRecord.totalScore,
+                metasoSpec: childRecord.metasoSpec,
+              }
+            : item
+        )
+      );
+    }
+
+    // 收起展开行
+    setExpandedRowKeys([]);
   };
 
   // 鼠标移入到二级表格显示右边的对勾按钮
@@ -181,13 +335,30 @@ export function StartProject({
     setSelectRowKey(key);
     setHandleRowMouseLeave(true);
   };
+
   const menuFun = () => {
     navigate("/", {
-      state: { messages, requirements },
+      state: { messages: effectiveMessages, requirements: effectiveRequirements },
     });
   };
-  const onExpandun = (record: { key: any }) => {
-    setExpandedRowKeys((prev) => (prev[0] === record.key ? [] : [record.key]));
+
+  // 展开/收起行，并在展开时加载候选 Agent
+  const onExpandun = (record: DataType) => {
+    const isExpanding = expandedRowKeys[0] !== record.key;
+    setExpandedRowKeys(isExpanding ? [record.key as string] : []);
+
+    // 如果是展开且尚未加载候选
+    if (isExpanding && !candidatesMap[record.role]) {
+      loadCandidates(record.role, record.roleSuggestion, 0);
+    }
+  };
+
+  // 加载更多候选 Agent
+  const handleLoadMore = (record: DataType) => {
+    const roleData = candidatesMap[record.role];
+    if (roleData && !roleData.loading && roleData.hasMore) {
+      loadCandidates(record.role, record.roleSuggestion, roleData.offset);
+    }
   };
 
   const checkScrollPosition = useCallback(
@@ -245,11 +416,29 @@ export function StartProject({
     {
       title: `智能体(${parentData.length})`,
       width: 120,
-      dataIndex: ["costPerMin", "platform"],
-      key: "platform",
+      dataIndex: "avatar",
+      key: "avatar",
       render: (_text, record) => (
         <Space align="center">
-          <Avatar src={record?.platform} alt={record?.name} />
+          <div style={{ position: "relative", display: "inline-block" }}>
+            <Avatar src={record.avatar} alt={record.name} />
+            {record.isMetaso && (
+              <img
+                src={metasoIcon}
+                alt="秘塔"
+                style={{
+                  position: "absolute",
+                  bottom: 0,
+                  right: 0,
+                  width: "16px",
+                  height: "16px",
+                  borderRadius: "50%",
+                  backgroundColor: "#fff",
+                  boxShadow: "0 0 2px rgba(0,0,0,0.2)",
+                }}
+              />
+            )}
+          </div>
           <Text
             type="secondary"
             style={{
@@ -258,7 +447,7 @@ export function StartProject({
               opacity: "0.4",
             }}
           >
-             ¥{Math.floor(Number(record.date) || 0)}/分钟
+             ¥{Math.floor(record.costPerMin || 0)}/分钟
           </Text>
         </Space>
       ),
@@ -268,36 +457,34 @@ export function StartProject({
       width: 100,
       dataIndex: "name",
       key: "name",
-      render: (record) => {
-        return (
-          <div style={{ fontWeight: "bold", fontSize: "22px" }}>{record}</div>
-        );
-      },
+      render: (name) => (
+        <div style={{ fontWeight: "bold", fontSize: "22px" }}>{name}</div>
+      ),
     },
     {
       title: "岗位",
       width: 100,
-      dataIndex: "duty",
-      key: "duty",
-      render: (record) => {
-        return <div style={{ fontSize: "22px" }}>{record}</div>;
+      dataIndex: "role",
+      key: "role",
+      render: (role) => {
+        return <div style={{ fontSize: "22px" }}>{role}</div>;
       },
     },
     {
       title: "详细",
       width: 180,
-      dataIndex: "upgradeNum",
-      key: "upgradeNum",
-      render: (text, record) => (
+      dataIndex: "detail",
+      key: "detail",
+      render: (detail, _record) => (
         <div>
           <span style={{ textAlign: "center", fontSize: "22px" }}>
-            {record?.upgradeNum}
+            {detail}
           </span>
           <div style={{ textAlign: "right" }}>
             <Popover
               placement="leftTop"
               title={<div style={{ marginLeft: "20px" }}>{title}</div>}
-              content={getContent(text)}
+              content={getContent(detail)}
               overlayInnerStyle={{
                 padding: "20px 0 0 0",
                 backgroundColor: "var(--color-bg-card)",
@@ -339,11 +526,29 @@ export function StartProject({
     {
       title: "",
       width: 80,
-      dataIndex: ["date", "platform"],
-      key: "platform",
+      dataIndex: "avatar",
+      key: "avatar",
       render: (_text, record) => (
         <Space align="center">
-          <Avatar src={record.platform} alt={record.name} />
+          <div style={{ position: "relative", display: "inline-block" }}>
+            <Avatar src={record.avatar} alt={record.name} />
+            {record.isMetaso && (
+              <img
+                src={metasoIcon}
+                alt="秘塔"
+                style={{
+                  position: "absolute",
+                  bottom: 0,
+                  right: 0,
+                  width: "16px",
+                  height: "16px",
+                  borderRadius: "50%",
+                  backgroundColor: "#fff",
+                  boxShadow: "0 0 2px rgba(0,0,0,0.2)",
+                }}
+              />
+            )}
+          </div>
           <Text
             type="secondary"
             style={{
@@ -352,7 +557,7 @@ export function StartProject({
               opacity: "0.4",
             }}
           >
-            ¥{Math.floor(Number(record.date) || 0)}/分钟
+            ¥{Math.floor(record.costPerMin || 0)}/分钟
           </Text>
         </Space>
       ),
@@ -362,25 +567,23 @@ export function StartProject({
       width: 80,
       dataIndex: "name",
       key: "name",
-      render: (record) => {
-        return (
-          <div style={{ fontWeight: "bold", fontSize: "22px" }}>{record}</div>
-        );
-      },
+      render: (name) => (
+        <div style={{ fontWeight: "bold", fontSize: "22px" }}>{name}</div>
+      ),
     },
     {
       title: "",
       width: 120,
-      dataIndex: "upgradeNum",
-      key: "upgradeNum",
-      render: (text, record) => (
+      dataIndex: "detail",
+      key: "detail",
+      render: (detail, _record) => (
         <div>
-          <span style={{ fontSize: "22px" }}>{record.upgradeNum}</span>
+          <span style={{ fontSize: "22px" }}>{detail}</span>
           <div style={{ textAlign: "right" }}>
             <Popover
               placement="leftTop"
               title={<div style={{ marginLeft: "20px" }}>{title}</div>}
-              content={getContent(text)}
+              content={getContent(detail)}
               overlayInnerStyle={{
                 padding: "20px 0 0 0",
                 backgroundColor: "var(--color-bg-card)",
@@ -420,48 +623,103 @@ export function StartProject({
           style={{ maxHeight: "800px", overflow: "auto" }}
           expandedRowKeys={expandedRowKeys}
           pagination={false}
-          expandedRowRender={(parentRecord) => (
-            <Table
-              dataSource={alternativeAgents}
-              className="custom-table"
-              columns={childColumns}
-              showHeader={false}
-              pagination={false}
-              // 子行点击事件：传递父行 key 用于匹配替换
-              onRow={(record) => {
-                return {
-                  onMouseEnter: () => handSeleKey(record.key),
-                  onMouseLeave: () => setHandleRowMouseLeave(false),
-                  // 鼠标移入行
-                };
-              }}
-              
-              
-              expandable={{
-                expandedRowRender,
-                expandIcon: ({ record }) =>
-                  handleRowMouseLeave && selectRowKey === record.key ? (
-                    <Button
-                      style={{ border: "none", backgroundColor: "transparent" }}
-                      onClick={() =>
-                        handleChildRowClick(record, parentRecord.key)
-                      }
-                    >
-                      <CheckCircleOutlined className="custom-table-icon" />
-                    </Button>
-                  ) : (
-                    ""
-                  ),
-              }}
-            />
-          )}
+          expandedRowRender={(parentRecord: DataType) => {
+            const roleData = candidatesMap[parentRecord.role];
+            const candidates = roleData?.candidates || [];
+            const isLoadingCandidates = roleData?.loading || false;
+            const hasMore = roleData?.hasMore ?? true;
+            const thresholdReached = roleData?.thresholdReached || false;
+
+            return (
+              <div>
+                {isLoadingCandidates && candidates.length === 0 ? (
+                  <div style={{ textAlign: "center", padding: "20px" }}>
+                    <Spin size="small" />
+                    <span style={{ marginLeft: "8px" }}>加载候选 Agent...</span>
+                  </div>
+                ) : (
+                  <>
+                    <Table
+                      dataSource={candidates}
+                      className="custom-table"
+                      columns={childColumns}
+                      showHeader={false}
+                      pagination={false}
+                      onRow={(record) => ({
+                        onMouseEnter: () => handSeleKey(record.key),
+                        onMouseLeave: () => setHandleRowMouseLeave(false),
+                      })}
+                      expandable={{
+                        expandedRowRender,
+                        expandIcon: ({ record }) =>
+                          handleRowMouseLeave && selectRowKey === record.key ? (
+                            <Button
+                              style={{ border: "none", backgroundColor: "transparent" }}
+                              onClick={() => handleChildRowClick(record, parentRecord)}
+                              disabled={creatingMetasoAgent}
+                            >
+                              {creatingMetasoAgent ? (
+                                <Spin size="small" />
+                              ) : (
+                                <CheckCircleOutlined className="custom-table-icon" />
+                              )}
+                            </Button>
+                          ) : null,
+                      }}
+                    />
+                    {/* 加载更多 / 阈值提示 */}
+                    <div style={{ textAlign: "center", padding: "12px" }}>
+                      {isLoadingCandidates ? (
+                        <Spin size="small" />
+                      ) : thresholdReached ? (
+                        <Text type="secondary" style={{ fontSize: "14px" }}>
+                          没有更多匹配的 Agent，
+                          <a href="#" onClick={(e) => { e.preventDefault(); /* 可跳转到定制页面 */ }}>
+                            尝试定制
+                          </a>
+                        </Text>
+                      ) : hasMore ? (
+                        <Button
+                          type="link"
+                          icon={<DownOutlined />}
+                          onClick={() => handleLoadMore(parentRecord)}
+                        >
+                          加载更多
+                        </Button>
+                      ) : null}
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          }}
           expandable={{
-            expandIcon: ({ record }) => (
-              <SwapOutlined
-                style={{ fontSize: "28px" }}
-                onClick={() => onExpandun(record)}
-              />
-            ),
+            expandIcon: ({ record }) => {
+              // 判断是否是秘塔Agent且没有库中候选
+              const hasNoCandidate = record.isMetaso && !record.roleSuggestion?.libraryAgent;
+
+              if (hasNoCandidate) {
+                return (
+                  <Tooltip title="没有候选">
+                    <SwapOutlined
+                      style={{
+                        fontSize: "28px",
+                        cursor: "not-allowed",
+                        opacity: 0.4,
+                        color: "var(--color-text-disabled)"
+                      }}
+                    />
+                  </Tooltip>
+                );
+              }
+
+              return (
+                <SwapOutlined
+                  style={{ fontSize: "28px", cursor: "pointer" }}
+                  onClick={() => onExpandun(record)}
+                />
+              );
+            },
           }}
           dataSource={parentData}
         />

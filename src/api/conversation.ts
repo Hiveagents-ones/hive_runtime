@@ -229,3 +229,204 @@ export async function extractRequirements(
   );
   return keysToCamelCase<Requirement[]>(response.data);
 }
+
+// ============ Streaming Chat API ============
+
+/**
+ * Stream event types from SSE
+ */
+export interface ChatStreamTokenEvent {
+  type: "token";
+  content: string;
+}
+
+export interface ChatStreamDoneEvent {
+  type: "done";
+  userMessage: Message;
+  assistantMessage: Message;
+  requirementsCreated: Requirement[];
+}
+
+export interface ChatStreamErrorEvent {
+  type: "error";
+  error: string;
+}
+
+export type ChatStreamEvent =
+  | ChatStreamTokenEvent
+  | ChatStreamDoneEvent
+  | ChatStreamErrorEvent;
+
+/**
+ * Stream chat with AA assistant using Server-Sent Events
+ *
+ * @param conversationId - The conversation to chat in
+ * @param content - The user's message content
+ * @param onToken - Callback for each token received
+ * @param onDone - Callback when streaming is complete
+ * @param onError - Callback on error
+ */
+export interface ChatStreamRequirementsEvent {
+  requirements: Array<{
+    content: string;
+    type: string;
+    deliveryStandards: string[];
+  }>;
+}
+
+export interface ChatStreamRequirementEvent {
+  requirement: {
+    content: string;
+    type: string;
+    deliveryStandards: string[];
+  };
+  index: number;
+}
+
+// New fine-grained streaming events
+export interface ChatStreamRequirementStartEvent {
+  index: number;
+}
+
+export interface ChatStreamRequirementTokenEvent {
+  content: string;
+  index: number;
+}
+
+export interface ChatStreamRequirementEndEvent {
+  index: number;
+}
+
+export async function chatStream(
+  conversationId: number,
+  content: string,
+  callbacks: {
+    onToken?: (token: string) => void;
+    onRequirementStart?: (data: ChatStreamRequirementStartEvent) => void;
+    onRequirementToken?: (data: ChatStreamRequirementTokenEvent) => void;
+    onRequirementEnd?: (data: ChatStreamRequirementEndEvent) => void;
+    onRequirement?: (data: ChatStreamRequirementEvent) => void;
+    onRequirements?: (data: ChatStreamRequirementsEvent) => void;
+    onDone?: (data: ChatStreamDoneEvent) => void;
+    onError?: (error: string) => void;
+  }
+): Promise<void> {
+  const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+  const token = localStorage.getItem("auth_token");
+
+  const response = await fetch(
+    `${API_BASE_URL}/conversations/${conversationId}/chat-stream/`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ content }),
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.text();
+    callbacks.onError?.(`HTTP ${response.status}: ${error}`);
+    return;
+  }
+
+  const reader = response.body?.getReader();
+  if (!reader) {
+    callbacks.onError?.("No response body");
+    return;
+  }
+
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+
+      // Parse SSE events from buffer
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || ""; // Keep incomplete line in buffer
+
+      let eventType = "";
+      let eventData = "";
+
+      for (const line of lines) {
+        if (line.startsWith("event: ")) {
+          eventType = line.slice(7).trim();
+        } else if (line.startsWith("data: ")) {
+          eventData = line.slice(6);
+        } else if (line === "" && eventType && eventData) {
+          // End of event, process it
+          try {
+            const data = JSON.parse(eventData);
+            if (eventType === "token") {
+              callbacks.onToken?.(data.content);
+            } else if (eventType === "requirement_start") {
+              // New requirement object started
+              callbacks.onRequirementStart?.({
+                index: data.index || 0,
+              });
+            } else if (eventType === "requirement_token") {
+              // Streaming token within a requirement
+              callbacks.onRequirementToken?.({
+                content: data.content || "",
+                index: data.index || 0,
+              });
+            } else if (eventType === "requirement_end") {
+              // Requirement object completed
+              callbacks.onRequirementEnd?.({
+                index: data.index || 0,
+              });
+            } else if (eventType === "requirement") {
+              // Single requirement event (legacy) - incremental update
+              const req = data.requirement;
+              if (req) {
+                callbacks.onRequirement?.({
+                  requirement: {
+                    content: req.content,
+                    type: req.type,
+                    deliveryStandards: req.delivery_standards || [],
+                  },
+                  index: data.index || 0,
+                });
+              }
+            } else if (eventType === "requirements") {
+              // Batch requirements event (legacy)
+              const requirements = data.requirements?.map((req: {
+                content: string;
+                type: string;
+                delivery_standards?: string[];
+              }) => ({
+                content: req.content,
+                type: req.type,
+                deliveryStandards: req.delivery_standards || [],
+              })) || [];
+              callbacks.onRequirements?.({ requirements });
+            } else if (eventType === "done") {
+              callbacks.onDone?.({
+                type: "done",
+                userMessage: keysToCamelCase(data.user_message),
+                assistantMessage: keysToCamelCase(data.assistant_message),
+                requirementsCreated: keysToCamelCase(data.requirements_created),
+              });
+            } else if (eventType === "error") {
+              callbacks.onError?.(data.error);
+            }
+          } catch (e) {
+            console.error("Failed to parse SSE data:", e, eventData);
+          }
+          eventType = "";
+          eventData = "";
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}

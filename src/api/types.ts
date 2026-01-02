@@ -69,11 +69,16 @@ export interface AgentDetailPanel {
 
 // ============ Project Types ============
 
+/** Project workflow phases (四个阶段) */
+export type ProjectPhase = 'conversation' | 'team_building' | 'working' | 'delivery';
+
 export interface Project {
   id: number;
   name: string;
   description: string;
   status: 'draft' | 'in_progress' | 'completed' | 'cancelled';
+  phase: ProjectPhase;
+  mainConversation: number | null;
   memberCount: number;
   runTime: string;
   creditsUsage: number;
@@ -89,6 +94,8 @@ export interface ProjectListItem {
   id: number;
   name: string;
   status: 'draft' | 'in_progress' | 'completed' | 'cancelled';
+  phase: ProjectPhase;
+  mainConversation: number | null;
   memberCount: number;
   progress: number;
   totalCost: number;
@@ -285,6 +292,61 @@ export interface FolderCreate {
   parentId?: number;
 }
 
+// ============ Suggest Agents Types ============
+
+export interface RequirementItem {
+  id: string;
+  content: string;
+  skills?: string[];
+}
+
+export interface SuggestAgentsRequest {
+  requirements: RequirementItem[];
+}
+
+export interface AgentSuggestion {
+  role: string;
+  agentId: string;
+  name: string;
+  description: string;
+  skills: string[];
+  domains: string[];
+  tags: string[];
+  parentDomain?: string | null;
+  systemPrompt?: string | null;
+}
+
+export interface SuggestAgentsResponse {
+  suggestions: AgentSuggestion[];
+  reasoning: string;
+  complexity: string;
+}
+
+// ============ Avatar Generation Types ============
+
+export interface AvatarGenerationAgent {
+  agentId: string;
+  name: string;
+  description: string;
+}
+
+export interface AvatarGenerationRequest {
+  agents: AvatarGenerationAgent[];
+  style?: 'professional' | 'cartoon' | 'pixel' | '3d';
+}
+
+export interface AvatarResult {
+  agentId: string;
+  avatarUrl: string | null;
+  error: string | null;
+}
+
+export interface AvatarGenerationResponse {
+  results: AvatarResult[];
+  successCount: number;
+  errorCount: number;
+}
+
 // ============ API Response Types ============
 
 export interface PaginatedResponse<T> {
@@ -298,4 +360,100 @@ export interface ApiError {
   detail?: string;
   message?: string;
   errors?: Record<string, string[]>;
+}
+
+// ============ Metaso Agent Types (Enhanced Team Building) ============
+
+/**
+ * 秘塔Agent规格（计划生成，未入库）
+ * Metaso Agent Specification - planned but not yet created in Agent pool
+ */
+export interface MetasoAgentSpec {
+  agentId: string; // 临时ID，如 "metaso_frontend_xxx"
+  name: string;
+  description: string;
+  skills: string[];
+  domains: string[];
+  tags: string[];
+  parentDomain?: string | null;
+  systemPrompt?: string | null;
+  estimatedScore: number;
+}
+
+/**
+ * 库中Agent信息（用于岗位推荐）
+ */
+export interface LibraryAgent {
+  agentId: number;
+  name: string;
+  avatar: string;
+  duty?: string;
+  detail?: string;
+  costPerMin?: number;
+  score: number;
+}
+
+/**
+ * 岗位推荐（包含秘塔Agent和库中Agent）
+ */
+export interface RoleSuggestion {
+  role: string;
+  metasoAgent: MetasoAgentSpec; // 秘塔Agent规格
+  libraryAgent: LibraryAgent | null; // 库中最高分Agent（可能为null）
+  defaultIsMetaso: boolean; // 默认选秘塔还是库中Agent
+  defaultAgentId: string | number; // 默认Agent的ID
+}
+
+/**
+ * 增强的推荐响应（包含岗位推荐列表）
+ */
+export interface SuggestAgentsResponseEnhanced {
+  suggestions: RoleSuggestion[];
+  reasoning: string;
+  complexity: string;
+}
+
+/**
+ * 排名候选Agent（用于替换选项）
+ */
+export interface RankedAgent {
+  agentId: string | number; // 秘塔临时ID或库中Agent ID
+  isMetaso: boolean;
+  name: string;
+  avatar: string;
+  duty: string;
+  detail: string;
+  costPerMin: number;
+  totalScore: number;
+  sBaseScore: number;
+  requirementFitScore: number;
+}
+
+/**
+ * 排名请求参数
+ */
+export interface RankAgentsRequest {
+  role: string;
+  skills?: string[];
+  domains?: string[];
+  metasoSpec?: MetasoAgentSpec; // 秘塔Agent规格（用于一起排名）
+  offset?: number;
+  limit?: number;
+}
+
+/**
+ * 排名响应
+ */
+export interface RankAgentsResponse {
+  candidates: RankedAgent[];
+  hasMore: boolean;
+  thresholdReached: boolean;
+}
+
+/**
+ * 创建秘塔Agent请求
+ */
+export interface CreateMetasoAgentRequest {
+  spec: MetasoAgentSpec;
+  projectId: number;
 }

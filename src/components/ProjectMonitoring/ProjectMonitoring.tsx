@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import {
   Card,
   Row,
-  Col,
   Progress,
   Typography,
   Space,

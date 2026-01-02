@@ -11,6 +11,11 @@ import type {
   TeamMemberCreate,
   Task,
   FileTree,
+  SuggestAgentsRequest,
+  SuggestAgentsResponse,
+  SuggestAgentsResponseEnhanced,
+  RankAgentsRequest,
+  RankAgentsResponse,
 } from "./types";
 import {
   keysToCamelCase,
@@ -48,10 +53,20 @@ export async function getProject(id: number): Promise<Project> {
 }
 
 /**
+ * Project creation data
+ */
+export interface ProjectCreateData {
+  name: string;
+  description?: string;
+  phase?: 'conversation' | 'team_building' | 'working' | 'delivery';
+  mainConversation?: number;
+}
+
+/**
  * Create a new project
  */
 export async function createProject(
-  data: Pick<Project, "name" | "description">
+  data: ProjectCreateData
 ): Promise<Project> {
   const response = await apiClient.post("/projects/", keysToSnakeCase(data));
   return keysToCamelCase<Project>(response.data);
@@ -155,4 +170,59 @@ export async function removeTeamMember(id: number): Promise<void> {
 export async function getProjectFileTree(projectId: number): Promise<FileTree> {
   const response = await apiClient.get(`/projects/${projectId}/file-tree/`);
   return keysToCamelCase<FileTree>(response.data);
+}
+
+// ============ Suggest Agents ============
+
+/**
+ * Get agent suggestions for project requirements using LLM
+ * Note: This API may take longer due to LLM processing, so we use a longer timeout
+ */
+export async function suggestAgents(
+  projectId: number,
+  data: SuggestAgentsRequest
+): Promise<SuggestAgentsResponse> {
+  const response = await apiClient.post(
+    `/projects/${projectId}/suggest-agents/`,
+    keysToSnakeCase(data),
+    { timeout: 120000 } // 2 minutes timeout for LLM processing
+  );
+  return keysToCamelCase<SuggestAgentsResponse>(response.data);
+}
+
+/**
+ * Get enhanced agent suggestions with Metaso and library agents comparison
+ * Returns both Metaso-generated agent specs and best matching library agents for each role
+ */
+export async function suggestAgentsEnhanced(
+  projectId: number,
+  data: SuggestAgentsRequest
+): Promise<SuggestAgentsResponseEnhanced> {
+  const response = await apiClient.post(
+    `/projects/${projectId}/suggest-agents/`,
+    keysToSnakeCase(data),
+    { timeout: 120000 } // 2 minutes timeout for LLM processing
+  );
+  return keysToCamelCase<SuggestAgentsResponseEnhanced>(response.data);
+}
+
+// ============ Rank Agents ============
+
+/**
+ * Get ranked agent candidates for a specific role
+ * Used for displaying replacement options in team building
+ *
+ * @param projectId - The project ID
+ * @param data - Role info, skills/domains filter, and pagination
+ * @returns Ranked candidates with scores and pagination info
+ */
+export async function rankAgents(
+  projectId: number,
+  data: RankAgentsRequest
+): Promise<RankAgentsResponse> {
+  const response = await apiClient.post(
+    `/projects/${projectId}/rank-agents/`,
+    keysToSnakeCase(data)
+  );
+  return keysToCamelCase<RankAgentsResponse>(response.data);
 }

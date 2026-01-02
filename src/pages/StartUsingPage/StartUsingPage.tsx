@@ -17,7 +17,7 @@ import {
   WechatWorkOutlined,
 } from "@ant-design/icons";
 import { QRCodeSVG } from "qrcode.react";
-import { initiateOAuthLogin, type OAuthProvider } from "../../api/auth";
+import { initiateOAuthLogin, phoneLogin, sendVerificationCode, type OAuthProvider } from "../../api/auth";
 import "./StartUsingPage.css"; // 样式文件
 const { Text } = Typography;
 
@@ -123,44 +123,57 @@ export function StartUsingPage({}: StartUsingPageProps) {
     return () => observer.disconnect();
   }, []);
   // 登录/激活逻辑
-  const handleLogin = () => {
-    navigate("/", {
-      state: { messages, requirements },
-    });
+  const handleLogin = async () => {
     if (!phone) {
       messageApi.warning("请填写手机号");
-      // setPhone("");
       return;
     }
     if (!code) {
       messageApi.warning("请填写验证码");
-      // setPhone("");
       return;
     }
-
-    if (phoneReg.test(phone)) {
-      // 模拟验证码错误的情况（实际应调用接口）
-      if (code !== "1234") {
-        setCodeError(true);
-      } else {
-        setCodeError(false);
-        messageApi.success("账号激活成功！");
-      }
-    } else {
+    if (!phoneReg.test(phone)) {
       messageApi.warning("请输入正确的手机号码");
       setPhone("");
       setCode("");
+      return;
+    }
+
+    try {
+      await phoneLogin(phone, code);
+      setCodeError(false);
+      messageApi.success("登录成功！");
+      navigate("/", {
+        state: { messages, requirements },
+      });
+    } catch (error: unknown) {
+      setCodeError(true);
+      const err = error as { response?: { data?: { error?: string } } };
+      messageApi.error(err.response?.data?.error || "登录失败");
     }
   };
 
-  // 获取验证码（模拟）
-  const handleGetCode = () => {
+  // 获取验证码
+  const handleGetCode = async () => {
     if (!phone) {
       messageApi.warning("请先输入手机号");
-      // messageAnt.warning("请先输入手机号");
       return;
     }
-    messageApi.success("验证码已发送（模拟）");
+    if (!phoneReg.test(phone)) {
+      messageApi.warning("请输入正确的手机号码");
+      return;
+    }
+
+    try {
+      const response = await sendVerificationCode(phone);
+      messageApi.success(response.message);
+      if (response.hint) {
+        messageApi.info(response.hint, 5);
+      }
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      messageApi.error(err.response?.data?.error || "发送验证码失败");
+    }
   };
 
   const showModal = () => {

@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Send, Brain, Loader2 } from "lucide-react";
+import { Plus, Send, Brain, Loader2, MessageSquarePlus } from "lucide-react";
 import {
   MagicCard,
   InteractiveHoverButton,
@@ -134,6 +134,10 @@ export function HomePage({ className }: HomePageProps) {
   const [conversationId, setConversationId] = useState<number | null>(null);
   // 发送消息中状态
   const [isSending, setIsSending] = useState(false);
+  // 正在流式传输的需求索引
+  const [streamingRequirementIndex, setStreamingRequirementIndex] = useState<number | null>(null);
+  // 存储正在流式传输的需求的原始 JSON 内容
+  const streamingRequirementJsonRef = useRef<Map<number, string>>(new Map());
   const mainContentRef = useRef<HTMLElement>(null);
   const inputContainerRef = useRef<HTMLDivElement>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -317,24 +321,54 @@ export function HomePage({ className }: HomePageProps) {
     [showAgentGroup]
   );
 
+  // 流式响应内容引用（用于实时更新）
+  const streamingContentRef = useRef<string>("");
+
+  // 实时清理流式内容，过滤掉 JSON 和内部标记
+  const cleanStreamingContent = (content: string): string => {
+    let cleaned = content;
+    // 移除内部标记标题
+    cleaned = cleaned.replace(/#{1,3}\s*第[一二]部分[：:]\s*对话内容\s*/g, "");
+    cleaned = cleaned.replace(/#{1,3}\s*第[一二]部分[：:]\s*需求\s*JSON[\s\S]*/gi, "");
+    cleaned = cleaned.replace(/#{1,3}\s*对话内容\s*\n?/g, "");
+    cleaned = cleaned.replace(/#{1,3}\s*需求\s*JSON[\s\S]*/gi, "");
+    // 移除 JSON 代码块（包括不完整的）
+    cleaned = cleaned.replace(/```json[\s\S]*?```/g, "");
+    cleaned = cleaned.replace(/```json[\s\S]*/g, ""); // 不完整的 JSON 块
+    cleaned = cleaned.replace(/```\s*\{[\s\S]*?```/g, "");
+    cleaned = cleaned.replace(/```\s*\{[\s\S]*/g, ""); // 不完整的代码块
+    return cleaned.trim();
+  };
+
   const handleSendMessage = useCallback(async () => {
     if (!inputValue.trim() || isSending) return;
 
     const messageContent = inputValue.trim();
     setIsSending(true);
+    streamingContentRef.current = "";
 
-    // Start fade-out animation (first message only)
+    // Start fade-out animation and show requirements panel (first message only)
     if (messages.length === 0) {
       setIsWelcomeFading(true);
+      // Show requirements layout immediately when first message is sent
+      setTimeout(() => {
+        setShowRequirements(true);
+      }, 300);
     }
 
     // Add user message to UI immediately
     const tempUserMessage: Message = {
-      id: `temp-${Date.now()}`,
+      id: `temp-user-${Date.now()}`,
       type: "user",
       content: messageContent,
     };
-    setMessages((prev) => [...prev, tempUserMessage]);
+    // Add placeholder for streaming assistant message
+    const tempAssistantMessage: Message = {
+      id: `temp-assistant-${Date.now()}`,
+      type: "assistant",
+      content: "",
+    };
+    setMessages((prev) => [...prev, tempUserMessage, tempAssistantMessage]);
     setInputValue("");
     // 重置文件和记忆列表
     setFileList([]);
@@ -345,87 +379,226 @@ export function HomePage({ className }: HomePageProps) {
     try {
       let currentConversationId = conversationId;
 
-      // 如果没有对话，先创建一个
+      // 如果没有对话，先创建一个（不关联 Project，等需求确认后再创建 Project）
       if (!currentConversationId) {
-        // 创建新对话（projectId=1 为默认项目）
         const newConversation = await conversationApi.createConversation({
-          projectId: 1,
+          // 不传 projectId，后续需求确认后再创建 Project 并关联
           title: messageContent.slice(0, 50), // 使用消息前50字作为标题
         });
         currentConversationId = newConversation.id;
         setConversationId(currentConversationId);
       }
 
-      // 调用 chat API
-      const chatResponse = await conversationApi.chat(
-        currentConversationId,
-        messageContent
-      );
+      // 辅助函数：从原始 JSON 字符串中解析需求数据
+      const parseRequirementFromJson = (rawJson: string): { content: string; type: string; deliveryStandards: string[] } => {
+        // 尝试提取 content 字段
+        let content = "";
+        const contentMatch = rawJson.match(/"content"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+        if (contentMatch) {
+          content = contentMatch[1].replace(/\\"/g, '"').replace(/\\n/g, '\n').replace(/\\\\/g, '\\');
+        }
 
-      // 转换消息格式
-      const userMsg: Message = {
-        id: chatResponse.userMessage.id.toString(),
-        type: "user",
-        content: chatResponse.userMessage.content,
-      };
-      const assistantMsg: Message = {
-        id: chatResponse.assistantMessage.id.toString(),
-        type: "assistant",
-        content: chatResponse.assistantMessage.content,
+        // 尝试提取 type 字段
+        let type = "requirement";
+        const typeMatch = rawJson.match(/"type"\s*:\s*"([^"]*)"/);
+        if (typeMatch) {
+          type = typeMatch[1];
+        }
+
+        // 尝试提取 delivery_standards 数组
+        const deliveryStandards: string[] = [];
+        const dsMatch = rawJson.match(/"delivery_standards"\s*:\s*\[([\s\S]*?)(?:\]|$)/);
+        if (dsMatch) {
+          const dsContent = dsMatch[1];
+          // 匹配所有完整的字符串
+          const stringMatches = dsContent.matchAll(/"((?:[^"\\]|\\.)*)"/g);
+          for (const match of stringMatches) {
+            deliveryStandards.push(match[1].replace(/\\"/g, '"').replace(/\\n/g, '\n').replace(/\\\\/g, '\\'));
+          }
+        }
+
+        return { content, type, deliveryStandards };
       };
 
-      // 更新消息列表（替换临时消息）
-      setMessages((prev) => {
-        // 移除临时用户消息
-        const filtered = prev.filter((m) => m.id !== tempUserMessage.id);
-        return [...filtered, userMsg, assistantMsg];
+      // 调用流式 chat API
+      await conversationApi.chatStream(currentConversationId, messageContent, {
+        onToken: (token) => {
+          // 累积原始 token
+          streamingContentRef.current += token;
+          // 实时清理并显示（过滤掉 JSON 和内部标记）
+          const cleanedContent = cleanStreamingContent(streamingContentRef.current);
+          // 更新流式消息内容 - 创建新对象以触发 React 重新渲染
+          setMessages((prev) => {
+            return prev.map((msg) =>
+              msg.id === tempAssistantMessage.id
+                ? { ...msg, content: cleanedContent }
+                : msg
+            );
+          });
+        },
+        onRequirementStart: (data) => {
+          // 新需求开始 - 创建一个空的流式需求
+          const newReq: Requirement = {
+            id: `streaming-${Date.now()}-${data.index}`,
+            content: "",
+            type: "需求",
+            deliveryStandards: [],
+            isStreaming: true,
+            rawJson: "",
+          };
+          streamingRequirementJsonRef.current.set(data.index, "");
+          setStreamingRequirementIndex(data.index);
+          setRequirements((prev) => [...prev, newReq]);
+        },
+        onRequirementToken: (data) => {
+          // 流式 token - 追加到原始 JSON 并更新解析后的内容
+          const currentJson = streamingRequirementJsonRef.current.get(data.index) || "";
+          const newJson = currentJson + data.content;
+          streamingRequirementJsonRef.current.set(data.index, newJson);
+
+          // 解析当前 JSON 内容
+          const parsed = parseRequirementFromJson(newJson);
+
+          // 更新需求
+          setRequirements((prev) => {
+            return prev.map((req) => {
+              if (req.id.endsWith(`-${data.index}`) && req.isStreaming) {
+                return {
+                  ...req,
+                  content: parsed.content,
+                  type: parsed.type === "requirement" ? "需求" : "交付标准",
+                  deliveryStandards: parsed.deliveryStandards,
+                  rawJson: newJson,
+                };
+              }
+              return req;
+            });
+          });
+        },
+        onRequirementEnd: (data) => {
+          // 需求流式传输完成 - 标记为非流式
+          setRequirements((prev) => {
+            return prev.map((req) => {
+              if (req.id.endsWith(`-${data.index}`) && req.isStreaming) {
+                return {
+                  ...req,
+                  isStreaming: false,
+                };
+              }
+              return req;
+            });
+          });
+          streamingRequirementJsonRef.current.delete(data.index);
+          setStreamingRequirementIndex(null);
+        },
+        onRequirement: (data) => {
+          // 单个需求事件（旧版兼容） - 逐条动态添加到需求列表
+          const newReq: Requirement = {
+            id: `streaming-${Date.now()}-${data.index}`,
+            content: data.requirement.content,
+            type: data.requirement.type === "requirement" ? "需求" : "交付标准",
+            deliveryStandards: data.requirement.deliveryStandards || [],
+          };
+          setRequirements((prev) => {
+            // 检查是否已存在相同 index 的需求（避免重复）
+            const exists = prev.some((r) => r.id.endsWith(`-${data.index}`));
+            if (exists) {
+              return prev;
+            }
+            return [...prev, newReq];
+          });
+        },
+        onRequirements: (data) => {
+          // 批量需求事件（兼容旧逻辑）
+          if (data.requirements && data.requirements.length > 0) {
+            const formattedRequirements: Requirement[] = data.requirements.map(
+              (req, idx) => ({
+                id: `streaming-${Date.now()}-${idx}`,
+                content: req.content,
+                type: req.type === "requirement" ? "需求" : "交付标准",
+                deliveryStandards: req.deliveryStandards || [],
+              })
+            );
+            setRequirements(formattedRequirements);
+          }
+        },
+        onDone: (data) => {
+          // 转换消息格式
+          const userMsg: Message = {
+            id: data.userMessage.id.toString(),
+            type: "user",
+            content: data.userMessage.content,
+          };
+          const assistantMsg: Message = {
+            id: data.assistantMessage.id.toString(),
+            type: "assistant",
+            content: data.assistantMessage.content,
+          };
+
+          // 更新消息列表（替换临时消息）
+          setMessages((prev) => {
+            // 移除临时消息
+            const filtered = prev.filter(
+              (m) =>
+                m.id !== tempUserMessage.id && m.id !== tempAssistantMessage.id
+            );
+            return [...filtered, userMsg, assistantMsg];
+          });
+
+          // 合并需求列表
+          const newRequirements = data.requirementsCreated || [];
+
+          if (newRequirements.length > 0) {
+            // 转换需求格式并合并
+            const formattedRequirements: Requirement[] = newRequirements.map(
+              (req) => ({
+                id: req.id.toString(),
+                content: req.content,
+                type: req.type === "requirement" ? "需求" : "交付标准",
+                deliveryStandards:
+                  req.deliveryStandards?.map((ds) =>
+                    typeof ds === "string" ? ds : ds.content
+                  ) || [],
+              })
+            );
+
+            setRequirements((prev) => {
+              // 按 ID 去重，新的覆盖旧的
+              const map = new Map(prev.map((r) => [r.id, r]));
+              formattedRequirements.forEach((r) => map.set(r.id, r));
+              return Array.from(map.values());
+            });
+          }
+
+          setLoading(false);
+          setIsSending(false);
+        },
+        onError: (error) => {
+          console.error("Stream error:", error);
+          antMessage.error("发送消息失败，请稍后重试");
+          // 更新流式消息为错误提示 - 创建新对象以触发 React 重新渲染
+          setMessages((prev) => {
+            return prev.map((msg) =>
+              msg.id === tempAssistantMessage.id
+                ? { ...msg, content: "抱歉，发送消息时出现错误，请稍后重试。" }
+                : msg
+            );
+          });
+          setLoading(false);
+          setIsSending(false);
+        },
       });
-
-      // 合并需求列表
-      const newRequirements = [
-        ...chatResponse.requirementsCreated,
-        ...chatResponse.requirementsUpdated,
-      ];
-
-      if (newRequirements.length > 0) {
-        // 转换需求格式并合并
-        const formattedRequirements: Requirement[] = newRequirements.map(
-          (req) => ({
-            id: req.id.toString(),
-            content: req.content,
-            type: req.type === "requirement" ? "需求" : "交付标准",
-            deliveryStandards: req.deliveryStandards?.map((ds) => ds.content) || [],
-          })
-        );
-
-        setRequirements((prev) => {
-          // 按 ID 去重，新的覆盖旧的
-          const map = new Map(prev.map((r) => [r.id, r]));
-          formattedRequirements.forEach((r) => map.set(r.id, r));
-          return Array.from(map.values());
-        });
-      }
-
-      // 显示需求面板（首次发送后）
-      if (!showRequirements) {
-        setTimeout(() => {
-          setShowRequirements(true);
-        }, 300);
-      }
     } catch (err) {
       console.error("Failed to send message:", err);
       antMessage.error("发送消息失败，请稍后重试");
-      // 显示错误提示消息
-      const errorMessage: Message = {
-        id: `error-${Date.now()}`,
-        type: "assistant",
-        content: "抱歉，发送消息时出现错误，请稍后重试。",
-      };
+      // 显示错误提示消息 - 创建新对象以触发 React 重新渲染
       setMessages((prev) => {
-        // 保留临时用户消息，添加错误消息
-        return [...prev, errorMessage];
+        return prev.map((msg) =>
+          msg.id.startsWith("temp-assistant-")
+            ? { ...msg, content: "抱歉，发送消息时出现错误，请稍后重试。" }
+            : msg
+        );
       });
-    } finally {
       setLoading(false);
       setIsSending(false);
     }
@@ -443,9 +616,25 @@ export function HomePage({ className }: HomePageProps) {
 
   const handleConfirmRequirements = useCallback(() => {
     navigate("/team", {
-      state: { messages, requirements },
+      state: { messages, requirements, conversationId },
     });
-  }, [navigate, messages, requirements]);
+  }, [navigate, messages, requirements, conversationId]);
+
+  // 新建对话
+  const handleNewConversation = useCallback(() => {
+    // 重置所有对话相关状态
+    setConversationId(null);
+    setMessages([]);
+    setRequirements([]);
+    setInputValue("");
+    setShowRequirements(false);
+    setRequirementsVisible(false);
+    setIsWelcomeFading(false);
+    setFileList([]);
+    setMemoryList([]);
+    setSelectedConversationType(null);
+    setShowAgentGroup(false);
+  }, []);
 
   //删除上传的文件
   const handleRemove = (file: UploadFile) => {
@@ -514,7 +703,7 @@ export function HomePage({ className }: HomePageProps) {
             requirementsVisible ? "requirements-container--visible" : ""
           }`}
         >
-          <RequirementsLayout messages={messages} requirements={requirements} />
+          <RequirementsLayout messages={messages} requirements={requirements} streamingRequirementIndex={streamingRequirementIndex} />
         </div>
       )}
 
@@ -663,6 +852,13 @@ export function HomePage({ className }: HomePageProps) {
                     </button>
                   </div>
                 </Upload>
+                <button
+                  className="input-card__add-btn"
+                  onClick={handleNewConversation}
+                  title="新建对话"
+                >
+                  <MessageSquarePlus size={20} />
+                </button>
                 <div className="input-card__dots">
                   <span className="dot" />
                   <span className="dot" />

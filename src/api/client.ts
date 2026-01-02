@@ -4,6 +4,7 @@
 
 import axios from 'axios';
 import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import { emitAuthRequired } from '../contexts/AppContext';
 
 // API base URL - can be configured via environment variable
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
@@ -11,7 +12,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000
 // Create axios instance
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 30000,
+  timeout: 60000, // 60 seconds default, individual requests can override
   headers: {
     'Content-Type': 'application/json',
   },
@@ -42,8 +43,9 @@ apiClient.interceptors.response.use(
     if (error.response) {
       switch (error.response.status) {
         case 401:
-          // Unauthorized - redirect to login or refresh token
-          console.error('Unauthorized access');
+          // Unauthorized - 触发登录弹窗
+          console.error('Unauthorized access - triggering login modal');
+          emitAuthRequired();
           break;
         case 403:
           console.error('Forbidden');

@@ -29,6 +29,7 @@ export type {
   Project,
   ProjectListItem,
   ProjectStats,
+  ProjectPhase,
 
   // Team types
   TeamMember,
@@ -64,6 +65,22 @@ export type {
   FolderCreate,
   FolderListItem,
   FileTree,
+
+  // Suggest Agents types
+  RequirementItem,
+  SuggestAgentsRequest,
+  AgentSuggestion,
+  SuggestAgentsResponse,
+
+  // Enhanced Suggest Agents types (Metaso + Library)
+  MetasoAgentSpec,
+  LibraryAgent,
+  RoleSuggestion,
+  SuggestAgentsResponseEnhanced,
+  RankedAgent,
+  RankAgentsRequest,
+  RankAgentsResponse,
+  CreateMetasoAgentRequest,
 
   // Common types
   PaginatedResponse,
@@ -226,5 +243,10 @@ export {
   isAuthenticated,
   initiateOAuthLogin,
   completeOAuthLogin,
+  sendVerificationCode,
+  phoneLogin,
   OAUTH_PROVIDERS,
 } from './auth';
+
+// Phone login types
+export type { PhoneLoginResponse, SendCodeResponse } from './auth';
