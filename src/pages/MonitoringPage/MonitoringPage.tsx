@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from "react";
+import { message } from "antd";
 import { ProjectMonitoring, ProgressBar } from "../../components";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
@@ -7,6 +8,8 @@ import { useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import { useAppContext } from "../../contexts/AppContext";
 import { projectApi } from "@/api";
+import { useExecutionStream } from "@/hooks/useExecutionStream";
+import type { ExecutionStatus, AgentEvent, ArtifactEvent } from "@/api/execution";
 
 export interface MonitoringPageProps {
   className?: string;
@@ -14,25 +17,103 @@ export interface MonitoringPageProps {
 
 /**
  * MonitoringPage - 工作监控页（进度条加载层 + 项目监控）
+ *
+ * 支持两种模式：
+ * 1. 有 executionRoundId：使用 SSE 实时订阅执行进度
+ * 2. 无 executionRoundId：兼容旧模式，直接加载项目数据
  */
 export function MonitoringPage({ className }: MonitoringPageProps) {
   const mainContentRef = useRef<HTMLElement>(null);
-  // const navigate = useNavigate();
   const location = useLocation();
-  const { } = (location.state || {}) as {
+  const {
+    executionRoundId,
+    projectId: stateProjectId,
+  } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
+    executionRoundId?: string;
+    projectId?: number;
   };
   const [pokePosition, setPokePosition] = useState<{ x: number; y: number }>({
     x: 20,
     y: 100,
   });
   const [pokeVisible, setPokeVisible] = useState(true);
-  // const { setProject, project: globalProject } = useAppContext();
   const { setProject } = useAppContext();
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(!!executionRoundId); // 有 executionRoundId 时默认加载中
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
   const [pokeChatKey, setPokeChatKey] = useState(0);
+
+  // SSE 实时数据（当有 executionRoundId 时使用）
+  const [sseExecutionData, setSseExecutionData] = useState<ExecutionStatus | null>(null);
+  const [sseAgentEvents, setSseAgentEvents] = useState<AgentEvent[]>([]);
+  const [sseArtifacts, setSseArtifacts] = useState<ArtifactEvent[]>([]);
+
+  // 使用 useExecutionStream hook 订阅 SSE
+  const {
+    status: sseStatus,
+    progress: sseProgress,
+    executionData,
+    isConnected,
+    agentEvents,
+    artifacts,
+  } = useExecutionStream(executionRoundId ?? null, {
+    onCompleted: (data) => {
+      console.log("执行完成:", data);
+      setSseExecutionData(data);
+      setIsLoading(false);
+      message.success("项目执行完成");
+    },
+    onFailed: (data) => {
+      console.error("执行失败:", data);
+      setSseExecutionData(data);
+      setIsLoading(false);
+      message.error(data.errorMessage || "项目执行失败");
+    },
+    onProgress: (data) => {
+      console.log("执行进度:", data);
+    },
+    onAgentStart: (data) => {
+      console.log("Agent 开始:", data.agentName);
+      setSseAgentEvents((prev) => [...prev, data]);
+    },
+    onAgentComplete: (data) => {
+      console.log("Agent 完成:", data.agentName);
+      setSseAgentEvents((prev) => [...prev, data]);
+    },
+    onArtifactCreated: (data) => {
+      console.log("工件创建:", data.fileName);
+      setSseArtifacts((prev) => [...prev, data]);
+    },
+  });
+
+  // 同步 SSE 数据到状态
+  useEffect(() => {
+    if (executionData) {
+      setSseExecutionData(executionData);
+    }
+  }, [executionData]);
+
+  useEffect(() => {
+    if (agentEvents.length > 0) {
+      setSseAgentEvents(agentEvents);
+    }
+  }, [agentEvents]);
+
+  useEffect(() => {
+    if (artifacts.length > 0) {
+      setSseArtifacts(artifacts);
+    }
+  }, [artifacts]);
+
+  // 当连接成功且正在执行时，显示进度条
+  useEffect(() => {
+    if (isConnected && (sseStatus === 'pending' || sseStatus === 'running')) {
+      setIsLoading(true);
+    } else if (sseStatus === 'completed' || sseStatus === 'failed' || sseStatus === 'cancelled') {
+      setIsLoading(false);
+    }
+  }, [isConnected, sseStatus]);
 
   const handleProgressComplete = useCallback(() => {
     setIsLoading(false);

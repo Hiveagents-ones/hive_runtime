@@ -1,56 +1,52 @@
-import { useState, useEffect, useRef } from "react";
 import lodingIcon from "../../../src/assets/loding-icon.png";
 // import { LightRays } from "../../components";
 import "./ProgressBar.css";
 
 // 进度组件 Props 类型
 export interface ProgressBarProps {
-  initialProgress?: number; // 初始进度（默认0）
-  duration?: number; // 自动增长的持续时间（毫秒，默认2000）
-  projectDisplay: () => void;
+  /** 当前进度百分比（0-100），来自 SSE 实时数据 */
+  progress?: number;
+  /** 执行阶段描述 */
+  phase?: string;
+  /** 当前正在执行的 Agent 名称 */
+  currentAgent?: string;
+  /** 当前任务描述 */
+  currentTask?: string;
+  /** 兼容旧接口：初始进度 @deprecated 使用 progress */
+  initialProgress?: number;
+  /** 兼容旧接口：完成回调 @deprecated 使用父组件控制 */
+  projectDisplay?: () => void;
 }
 
 export function ProgressBar({
-  initialProgress = 0,
-  duration = 2000,
+  progress = 0,
+  phase,
+  currentAgent,
+  currentTask,
+  initialProgress,
   projectDisplay,
 }: ProgressBarProps) {
-  const [progress, setProgress] = useState<number>(initialProgress);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // 兼容旧接口：如果传入了 initialProgress 但没传 progress，使用 initialProgress
+  const displayProgress = progress > 0 ? progress : (initialProgress ?? 0);
 
-  // 模拟后端接口请求（实际项目替换为真实接口）
-  const fetchData = async () => {
-    try {
-      // 模拟接口延迟（实际项目用 axios/fetch 调用真实接口）
-      await new Promise((resolve) => setTimeout(resolve, duration));
-      // 接口返回成功后，进度直接到100%
-      setProgress(100);
-      projectDisplay();
-    } catch (error) {
-      console.error("接口请求失败:", error);
+  // 如果使用旧模式（传入了 projectDisplay），当进度达到 100% 时调用
+  if (projectDisplay && displayProgress >= 100) {
+    projectDisplay();
+  }
+
+  // 动态生成进度描述
+  const getProgressMessage = () => {
+    if (phase) {
+      return phase;
     }
+    if (displayProgress < 30) {
+      return "正在为各 Agent 分派第一轮任务......";
+    }
+    if (displayProgress < 70) {
+      return "正在准备进入协作工作状态......";
+    }
+    return "AI 团队已准备就绪，即将进入工作界面";
   };
-
-  // 自动增长进度（模拟加载中）
-  useEffect(() => {
-    // 启动自动增长（从 initialProgress 到 90% 左右，留10%等接口返回）
-    let current = initialProgress;
-    const step = (90 - initialProgress) / (duration / 50); // 每50ms更新一次
-    timerRef.current = setInterval(() => {
-      current += step;
-      if (current < 90) {
-        setProgress(Math.round(current));
-      }
-    }, 50);
-
-    // 调用接口
-    fetchData();
-
-    // 组件卸载时清除定时器
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [initialProgress, duration, projectDisplay]);
 
   return (
     <div className="progress-container">
