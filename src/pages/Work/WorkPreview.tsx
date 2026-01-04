@@ -16,7 +16,23 @@ import { projectApi } from "@/api";
 import type { TeamMember } from "@/api";
 import Loading from "@/components/Loading/Loading";
 
-const PreviewContainer = () => {
+interface PreviewContainerProps {
+  sseProgress?: { phase?: string; currentAgent?: string; currentTask?: string; progressPercent?: number } | null;
+  sseAgentEvents?: { agentName: string; eventType?: string; message?: string; timestamp?: string }[];
+  agentName?: string;
+}
+
+const PreviewContainer: React.FC<PreviewContainerProps> = ({ sseProgress, sseAgentEvents = [], agentName }) => {
+  // 过滤当前 Agent 相关的事件
+  const currentAgentEvents = agentName
+    ? sseAgentEvents.filter((e) => e.agentName === agentName)
+    : sseAgentEvents;
+
+  // 获取当前进度
+  const progressPercent = sseProgress?.progressPercent ?? 0;
+  const currentTask = sseProgress?.currentTask || '等待任务分配...';
+  const currentPhase = sseProgress?.phase || '初始化';
+
   return (
     <div className={styles.previewContainer}>
       <div className={styles.previewDetailBody}>
@@ -30,13 +46,19 @@ const PreviewContainer = () => {
                 </div>
                 <div className={styles.thinkText}>
                   <div className={styles.thinkDesc}>
-                    首先接收输入，包括用户的需求描述、文本指令、页面设计稿或接口文档等。
-                    对输入信息进行理解，制定建站任务的拆解规划。例如，将“搭建个人博客”分为页面结构设计、样式布局、功能开发、数据接口等子任务。
-                    根据任务需求，选择合适的技术栈（如React、Vue、HTML/CSS/JS等），查阅相关文档和过往项目代码，做出技术决策。
-                    生成对应的前端代码，或调用工具链，如Webpack、Babel、UI库等，逐步完善页面布局与交互逻辑。
-                    自动检测页面功能、样式效果与交互体验，若有异常，智能体会自动修正并重新测试。
-                    智能体持续记录对话历史、项目结构、用户偏好，为后续调整和提升效率提供支持。
-                    根据用户反馈自动优化设计与功能，循环提升最终效果。
+                    {currentAgentEvents.length > 0 ? (
+                      currentAgentEvents.map((event, idx) => (
+                        <div key={idx} style={{ marginBottom: '8px' }}>
+                          <strong>[{event.eventType}]</strong> {event.message || event.agentName}
+                          {event.timestamp && <span style={{ color: '#999', fontSize: '12px', marginLeft: '8px' }}>{new Date(event.timestamp).toLocaleTimeString()}</span>}
+                        </div>
+                      ))
+                    ) : (
+                      <>
+                        首先接收输入，包括用户的需求描述、文本指令、页面设计稿或接口文档等。
+                        对输入信息进行理解，制定建站任务的拆解规划。
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -54,28 +76,16 @@ const PreviewContainer = () => {
                     />
                   </div>
 
-                  <div className={styles.userName}>FE</div>
-                  <div className={styles.userNo}>Agent No.2</div>
+                  <div className={styles.userName}>{agentName || 'Agent'}</div>
+                  <div className={styles.userNo}>{currentPhase}</div>
                 </div>
                 <div className={styles.taskDetail}>
                   <div className={styles.taskDeyalItem}>
-                    用React或Vue开发交互式Web应用，实现聊天界面、多智能体协作逻辑及可视比组件，并部署上线。
+                    {currentTask}
                   </div>
                   <Progress
                     type="circle"
-                    percent={50}
-                    size={20}
-                    strokeColor="#32a8a8"
-                    trailColor="#d0f2f1"
-                  />
-                </div>
-                <div className={styles.taskDetail}>
-                  <div className={styles.taskDeyalItem}>
-                    用React或Vue开发交互式Web应用，实现聊天界面、多智能体协作逻辑及可视比组件，并部署上线。
-                  </div>
-                  <Progress
-                    type="circle"
-                    percent={50}
+                    percent={progressPercent}
                     size={20}
                     strokeColor="#32a8a8"
                     trailColor="#d0f2f1"
@@ -87,38 +97,43 @@ const PreviewContainer = () => {
           <div className={styles.chatItemBody}>
             <div className={styles.chatItemTitle}>协作历史:</div>
             <div className={styles.collaborationBody}>
-              <div className={styles.collaborationItem}>
-                <div className={styles.collabAvatar}>
-                  <AvataAnt
-                    style={{ backgroundColor: "#87d068" }}
-                    icon={<UserOutlined />}
-                    size={45}
-                  />
-                </div>
-                <div className={styles.collaborationDetail}>
-                  <div className={styles.collabInfo}>
-                    <div className={styles.collabJob}>Front End</div>
-                    <div className={styles.collabName}>Front End</div>
+              {currentAgentEvents.length > 0 ? (
+                currentAgentEvents.slice(-5).map((event, idx) => (
+                  <div className={styles.collaborationItem} key={idx}>
+                    <div className={styles.collabAvatar}>
+                      <AvataAnt
+                        style={{ backgroundColor: event.eventType === 'agent_error' ? '#ff4d4f' : "#87d068" }}
+                        icon={<UserOutlined />}
+                        size={45}
+                      />
+                    </div>
+                    <div className={styles.collaborationDetail}>
+                      <div className={styles.collabInfo}>
+                        <div className={styles.collabJob}>{event.agentName}</div>
+                        <div className={styles.collabName}>{event.eventType}</div>
+                      </div>
+                      <div className={styles.chatMessage}>{event.message || '处理中...'}</div>
+                    </div>
                   </div>
-                  <div className={styles.chatMessage}>这是聊天内容</div>
-                </div>
-              </div>
-              <div className={styles.collaborationItem}>
-                <div className={styles.collabAvatar}>
-                  <AvataAnt
-                    style={{ backgroundColor: "#87d068" }}
-                    icon={<UserOutlined />}
-                    size={45}
-                  />
-                </div>
-                <div className={styles.collaborationDetail}>
-                  <div className={styles.collabInfo}>
-                    <div className={styles.collabJob}>Front End</div>
-                    <div className={styles.collabName}>Front End</div>
+                ))
+              ) : (
+                <div className={styles.collaborationItem}>
+                  <div className={styles.collabAvatar}>
+                    <AvataAnt
+                      style={{ backgroundColor: "#87d068" }}
+                      icon={<UserOutlined />}
+                      size={45}
+                    />
                   </div>
-                  <div className={styles.chatMessage}>这是聊天内容</div>
+                  <div className={styles.collaborationDetail}>
+                    <div className={styles.collabInfo}>
+                      <div className={styles.collabJob}>System</div>
+                      <div className={styles.collabName}>Waiting</div>
+                    </div>
+                    <div className={styles.chatMessage}>等待任务开始...</div>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>
@@ -229,6 +244,10 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
   onClosePage,
   projectId,
   agentId,
+  sseAgentEvents = [],
+  sseProgress,
+  sseExecutionData: _sseExecutionData,
+  executionRoundId: _executionRoundId,
 }) => {
   const appRef = useRef<HTMLDivElement>(null);
   const [activeKey, setActiveKey] = useState("1");
@@ -240,6 +259,42 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
   // API 数据状态
   const [tabData, setTabData] = useState<TabItemProps[]>([]);
   const [loading, setLoading] = useState(true);
+  // SSE Agent 状态映射（用于未来扩展）
+  const [_agentStatusMap, setAgentStatusMap] = useState<Record<string, { status: string; message?: string }>>({});
+
+  // 监听 SSE Agent 事件，更新状态
+  useEffect(() => {
+    if (sseAgentEvents.length > 0) {
+      const statusMap: Record<string, { status: string; message?: string }> = {};
+      sseAgentEvents.forEach((event) => {
+        // 根据事件类型映射状态
+        let status = 'Running';
+        if (event.eventType === 'agent_started') {
+          status = 'Running';
+        } else if (event.eventType === 'agent_completed') {
+          status = 'Complete';
+        } else if (event.eventType === 'agent_error') {
+          status = 'Error';
+        }
+        statusMap[event.agentName] = {
+          status,
+          message: event.message,
+        };
+      });
+      setAgentStatusMap(statusMap);
+
+      // 同时更新 tabData 中的状态
+      setTabData((prev) =>
+        prev.map((tab) => {
+          const sseStatus = statusMap[tab.label];
+          if (sseStatus) {
+            return { ...tab, status: sseStatus.status };
+          }
+          return tab;
+        })
+      );
+    }
+  }, [sseAgentEvents]);
 
   // 加载团队成员数据
   useEffect(() => {
@@ -252,10 +307,12 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
         const teamMembers = await projectApi.getProjectTeam(projectId);
         const convertedData = convertToTabData(teamMembers);
         // console.log("convertedData:", convertedData);
-        if (agentId && agentId < 7) {
-          setActiveKey(agentId.toString());
-        } else {
-          setActiveKey(convertedData[0].id.toString());
+        if (convertedData.length > 0) {
+          if (agentId && agentId < 7) {
+            setActiveKey(agentId.toString());
+          } else {
+            setActiveKey(convertedData[0].id.toString());
+          }
         }
         setTabData(convertedData);
         // if (convertedData.length > 0) {
@@ -300,7 +357,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
     return {
       key: item.id.toString(),
       label: item.label,
-      children: <PreviewContainer />,
+      children: <PreviewContainer sseProgress={sseProgress} sseAgentEvents={sseAgentEvents} agentName={item.label} />,
       status: item.status,
       avatar: item.avatar,
       style,
@@ -393,7 +450,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
                         display: item.isActive ? "block" : "none",
                       }}
                     >
-                      <PreviewContainer />
+                      <PreviewContainer sseProgress={sseProgress} sseAgentEvents={sseAgentEvents} agentName={item.label} />
                     </div>
                   ))}
                 </div>

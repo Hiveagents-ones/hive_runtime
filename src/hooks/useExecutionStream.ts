@@ -165,25 +165,43 @@ export function useExecutionStream(
       },
 
       onAgentStart: (data) => {
+        const enrichedData = {
+          ...data,
+          eventType: 'agent_started' as const,
+          message: data.task || `${data.agentName} 开始执行任务`,
+          timestamp: new Date().toISOString(),
+        };
         setState((prev) => ({
           ...prev,
-          agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), data],
+          agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), enrichedData],
         }));
-        callbacksRef.current.onAgentStart?.(data);
+        callbacksRef.current.onAgentStart?.(enrichedData);
       },
 
       onAgentComplete: (data) => {
+        const enrichedData = {
+          ...data,
+          eventType: 'agent_completed' as const,
+          message: data.output || `${data.agentName} 完成任务`,
+          timestamp: new Date().toISOString(),
+        };
         setState((prev) => ({
           ...prev,
-          agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), data],
+          agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), enrichedData],
         }));
-        callbacksRef.current.onAgentComplete?.(data);
+        callbacksRef.current.onAgentComplete?.(enrichedData);
       },
 
       onAgentError: (data) => {
+        const enrichedData = {
+          ...data,
+          eventType: 'agent_error' as const,
+          message: data.error || `${data.agentName} 执行出错`,
+          timestamp: new Date().toISOString(),
+        };
         setState((prev) => ({
           ...prev,
-          agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), data],
+          agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), enrichedData],
         }));
       },
 

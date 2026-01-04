@@ -21,6 +21,7 @@ import Work from "@/pages/Work/Work";
 import WorkPreview from "@/pages/Work/WorkPreview";
 import { projectApi } from "@/api";
 import type { TeamMember, ProjectStats } from "@/api";
+import type { ExecutionProgressEvent, AgentEvent, ArtifactEvent, ExecutionStatus } from "@/api/execution";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
 import { useNavigate } from "react-router-dom";
@@ -40,10 +41,32 @@ export interface Requirement {
 
 export interface ProjectMonitoringProps {
   projectId?: number;
+  /** SSE 实时进度数据 */
+  sseProgress?: ExecutionProgressEvent | null;
+  /** SSE 执行状态 */
+  sseStatus?: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | null;
+  /** SSE 连接状态 */
+  isConnected?: boolean;
+  /** 执行轮次 ID */
+  executionRoundId?: string;
+  /** SSE Agent 事件列表 */
+  sseAgentEvents?: AgentEvent[];
+  /** SSE Artifact 事件列表 */
+  sseArtifacts?: ArtifactEvent[];
+  /** SSE 执行数据 */
+  sseExecutionData?: ExecutionStatus | null;
 }
 
 // 项目监控页面组件
-export function ProjectMonitoring() {
+export function ProjectMonitoring({
+  sseProgress,
+  sseStatus,
+  isConnected,
+  executionRoundId,
+  sseAgentEvents = [],
+  sseArtifacts = [],
+  sseExecutionData,
+}: ProjectMonitoringProps) {
   const navigate = useNavigate();
   const { project } = useAppContext();
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
@@ -74,19 +97,33 @@ export function ProjectMonitoring() {
   useEffect(() => {
     async function fetchData() {
       if (!currentProjectId) {
+        // 如果没有项目 ID，停止加载状态
+        setLoading(false);
         return;
       }
       try {
         setLoading(true);
         setError(null);
 
-        const [teamData, statsData] = await Promise.all([
-          projectApi.getProjectTeam(currentProjectId),
-          projectApi.getProjectStats(currentProjectId),
-        ]);
+        // 并行获取团队成员和项目统计
+        const promises: Promise<unknown>[] = [];
+        promises.push(
+          projectApi.getProjectTeam(currentProjectId).catch((err) => {
+            console.warn("获取团队成员失败:", err);
+            return []; // 返回空数组作为fallback
+          })
+        );
+        promises.push(
+          projectApi.getProjectStats(currentProjectId).catch((err) => {
+            console.warn("获取项目统计失败:", err);
+            return null; // 返回null作为fallback
+          })
+        );
 
-        setTeamMembers(teamData);
-        setStats(statsData);
+        const [teamData, statsData] = await Promise.all(promises);
+
+        setTeamMembers(teamData as TeamMember[]);
+        setStats(statsData as ProjectStats | null);
       } catch (err) {
         console.error("Failed to fetch project data:", err);
         setError("加载数据失败");
@@ -203,9 +240,17 @@ export function ProjectMonitoring() {
   const runTimeData = stats
     ? parseRunTime(stats.runTime)
     : { hours: "0", minutes: "0" };
-  const progressPercent = stats
-    ? Math.round((stats.progress / stats.progressTotal) * 100)
-    : 0;
+
+  // 优先使用 SSE 实时进度数据
+  const progressPercent = sseProgress?.progressPercent
+    ?? (stats ? Math.round((stats.progress / stats.progressTotal) * 100) : 0);
+
+  // SSE 实时数据覆盖静态数据
+  const displayProgress = sseProgress?.completedTasks ?? stats?.progress ?? 0;
+  const displayProgressTotal = sseProgress?.totalTasks ?? stats?.progressTotal ?? 0;
+
+  // 调试日志
+  console.log('SSE 状态:', { sseStatus, isConnected, executionRoundId, sseProgress });
 
   return (
     <div
@@ -337,7 +382,7 @@ export function ProjectMonitoring() {
                   className={cn("card-propetry-progress-complete")}
                 />
                 <div className={cn("card-propetry-progress-value")}>
-                  ({stats?.progress ?? 0} / {stats?.progressTotal ?? 0})
+                  ({displayProgress} / {displayProgressTotal})
                 </div>
               </div>
             </div>
@@ -465,7 +510,12 @@ export function ProjectMonitoring() {
         onClose={handleCloseWork}
         placement="left"
       >
-        <Work onClosePage={handleCloseWork} projectId={project?.id} />
+        <Work
+          onClosePage={handleCloseWork}
+          projectId={project?.id}
+          sseArtifacts={sseArtifacts}
+          executionRoundId={executionRoundId}
+        />
       </Drawer>
 
       {/* 任务预览页面 右侧滑出 */}
@@ -479,6 +529,10 @@ export function ProjectMonitoring() {
           onClosePage={handleCloseWorkPreview}
           projectId={project?.id}
           agentId={agentId}
+          sseAgentEvents={sseAgentEvents}
+          sseProgress={sseProgress}
+          sseExecutionData={sseExecutionData}
+          executionRoundId={executionRoundId}
         />
       </Drawer>
     </div>

@@ -123,13 +123,50 @@ function convertToDocItems(files: ApiFile[]): DocItemProps[] {
   }));
 }
 
-const Work: React.FC<WorkProps> = ({ onClosePage, projectId }) => {
+const Work: React.FC<WorkProps> = ({ onClosePage, projectId, sseArtifacts = [], executionRoundId: _executionRoundId }) => {
   const [searchText, setSearchText] = useState("");
   const [docAllDownload, setDocAllDownload] = useState<boolean>(false);
   const [docItems, setDocItems] = useState<DocItemProps[]>([]);
   const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [fileCount, setFileCount] = useState(0);
+  // SSE 实时创建的文件列表（用于未来扩展）
+  const [_sseFiles, setSseFiles] = useState<{ name: string; path: string; agentName: string }[]>([]);
+
+  // 监听 SSE artifacts 更新，实时追加到文件列表
+  useEffect(() => {
+    if (sseArtifacts.length > 0) {
+      const newFiles = sseArtifacts.map((artifact) => ({
+        name: artifact.fileName,
+        path: artifact.filePath || artifact.fileName,
+        agentName: artifact.generatedBy || 'Agent',
+      }));
+      setSseFiles(newFiles);
+
+      // 将 SSE 文件添加到树形结构
+      if (newFiles.length > 0) {
+        const sseTreeNodes: TreeDataNode[] = newFiles.map((file, index) => ({
+          title: `${file.name} (by ${file.agentName})`,
+          key: `sse-file-${index}`,
+          isLeaf: true,
+        }));
+
+        // 添加一个"实时生成"文件夹
+        const sseFolder: TreeDataNode = {
+          title: `🔄 实时生成 (${newFiles.length})`,
+          key: 'sse-folder',
+          children: sseTreeNodes,
+        };
+
+        setTreeData((prev) => {
+          // 移除旧的 SSE 文件夹，添加新的
+          const filtered = prev.filter((node) => node.key !== 'sse-folder');
+          return [sseFolder, ...filtered];
+        });
+        setFileCount((prev) => prev + newFiles.length);
+      }
+    }
+  }, [sseArtifacts]);
 
   // 加载文件数据
   useEffect(() => {

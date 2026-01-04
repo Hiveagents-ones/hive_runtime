@@ -27,7 +27,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const location = useLocation();
   const {
     executionRoundId,
-    projectId: stateProjectId,
+    projectId: _stateProjectId,
   } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
@@ -45,9 +45,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const [pokeChatKey, setPokeChatKey] = useState(0);
 
   // SSE 实时数据（当有 executionRoundId 时使用）
-  const [sseExecutionData, setSseExecutionData] = useState<ExecutionStatus | null>(null);
-  const [sseAgentEvents, setSseAgentEvents] = useState<AgentEvent[]>([]);
-  const [sseArtifacts, setSseArtifacts] = useState<ArtifactEvent[]>([]);
+  const [_sseExecutionData, setSseExecutionData] = useState<ExecutionStatus | null>(null);
+  const [_sseAgentEvents, setSseAgentEvents] = useState<AgentEvent[]>([]);
+  const [_sseArtifacts, setSseArtifacts] = useState<ArtifactEvent[]>([]);
 
   // 使用 useExecutionStream hook 订阅 SSE
   const {
@@ -106,14 +106,13 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     }
   }, [artifacts]);
 
-  // 当连接成功且正在执行时，显示进度条
+  // SSE 连接成功后关闭 loading，显示工作监控页面
   useEffect(() => {
-    if (isConnected && (sseStatus === 'pending' || sseStatus === 'running')) {
-      setIsLoading(true);
-    } else if (sseStatus === 'completed' || sseStatus === 'failed' || sseStatus === 'cancelled') {
+    if (isConnected) {
+      // SSE 连接成功后，关闭 loading 显示 ProjectMonitoring
       setIsLoading(false);
     }
-  }, [isConnected, sseStatus]);
+  }, [isConnected]);
 
   const handleProgressComplete = useCallback(() => {
     setIsLoading(false);
@@ -190,7 +189,10 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
 
   const getAllProject = async () => {
     try {
-      setIsLoading(true);
+      // 只在没有 executionRoundId 时设置 loading（避免覆盖 SSE 的 loading 状态）
+      if (!executionRoundId) {
+        setIsLoading(true);
+      }
       const projects = await projectApi.getProjects();
       console.log("项目列表:", projects);
       if (projects.length > 0) {
@@ -201,13 +203,17 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     } catch (error) {
       console.error("获取项目列表失败:", error);
     } finally {
-      handleProgressComplete();
+      // 只在没有 executionRoundId 时关闭 loading
+      // 有 executionRoundId 时由 SSE 状态控制
+      if (!executionRoundId) {
+        handleProgressComplete();
+      }
     }
   };
 
   useEffect(() => {
     getAllProject();
-  }, []);
+  }, [executionRoundId]);
 
   // 更新精灵球初始位置
   useEffect(() => {
@@ -292,11 +298,27 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       )} */}
 
       {/* Loading Progress Bar Overlay */}
-      {isLoading && <ProgressBar projectDisplay={handleProgressComplete} />}
+      {isLoading && (
+        <ProgressBar
+          projectDisplay={handleProgressComplete}
+          progress={sseProgress?.progressPercent ?? 0}
+          phase={sseProgress?.phase}
+          currentAgent={sseProgress?.currentAgent}
+          currentTask={sseProgress?.currentTask}
+        />
+      )}
       {/* Project Monitoring Content */}
       {!isLoading && (
         <div className="monitoring-page__content">
-          <ProjectMonitoring />
+          <ProjectMonitoring
+            executionRoundId={executionRoundId}
+            sseProgress={sseProgress}
+            sseStatus={sseStatus}
+            isConnected={isConnected}
+            sseAgentEvents={agentEvents}
+            sseArtifacts={artifacts}
+            sseExecutionData={executionData}
+          />
         </div>
       )}
 

@@ -198,6 +198,12 @@ export interface AgentEvent {
   error?: string;
   durationMs?: number;
   tokensUsed?: number;
+  /** Event type: agent_started, agent_completed, agent_error */
+  eventType?: 'agent_started' | 'agent_completed' | 'agent_error';
+  /** Human-readable message */
+  message?: string;
+  /** Event timestamp */
+  timestamp?: string;
 }
 
 export interface ArtifactEvent {
@@ -397,6 +403,58 @@ export async function downloadArtifact(artifact: ExecutionArtifact | ExecutionAr
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
 
 /**
+ * Transform backend SSE data (snake_case, nested) to frontend format (camelCase, flat)
+ */
+function transformConnectedData(data: Record<string, unknown>): ExecutionStatus {
+  const progress = data.progress as Record<string, unknown> | null;
+  return {
+    id: String(data.execution_round_id || data.id || ''),
+    status: String(data.status || ''),
+    roundNumber: Number(data.round_number || 0),
+    startedAt: data.started_at as string | null,
+    completedAt: data.completed_at as string | null,
+    durationSeconds: data.duration_seconds as number | null,
+    summary: String(data.summary || ''),
+    errorMessage: String(data.error_message || ''),
+    usage: {
+      totalTokens: Number(data.total_tokens || 0),
+      totalCostUsd: Number(data.total_cost_usd || 0),
+      totalLlmCalls: Number(data.total_llm_calls || 0),
+    },
+    progress: progress ? {
+      currentPhase: String(progress.phase || ''),
+      currentAgent: String(progress.agent || ''),
+      currentTask: String(progress.task || ''),
+      progressPercent: Number(progress.progress_percent || 0),
+      completedTasks: Number(progress.completed_tasks || 0),
+      totalTasks: Number(progress.total_tasks || 0),
+      completedRequirements: Number(progress.completed_requirements || 0),
+      totalRequirements: Number(progress.total_requirements || 0),
+      lastEvent: '',
+      lastEventData: {},
+      updatedAt: '',
+    } : null,
+  };
+}
+
+/**
+ * Transform backend progress event data to frontend format
+ */
+function transformProgressData(data: Record<string, unknown>): ExecutionProgressEvent {
+  return {
+    executionRoundId: String(data.execution_round_id || ''),
+    status: String(data.status || ''),
+    phase: String(data.phase || ''),
+    currentAgent: String(data.agent || data.current_agent || ''),
+    currentTask: String(data.task || data.current_task || ''),
+    progressPercent: Number(data.progress_percent || 0),
+    completedTasks: Number(data.completed_tasks || 0),
+    totalTasks: Number(data.total_tasks || 0),
+    message: String(data.message || ''),
+  };
+}
+
+/**
  * Subscribe to execution progress via SSE
  *
  * @param roundId - Execution round UUID
@@ -433,19 +491,37 @@ export function subscribeToExecution(
     onHeartbeat?: () => void;
   }
 ): () => void {
-  // Token reserved for future auth implementation
-  const _token = localStorage.getItem('auth_token');
-  void _token;
-  const url = `${API_BASE_URL}/execution/rounds/${roundId}/stream/`;
+  // EventSource doesn't support custom headers, so pass token via query param
+  const token = localStorage.getItem('auth_token');
+  let url = `${API_BASE_URL}/execution/rounds/${roundId}/stream/`;
+  if (token) {
+    url += `?token=${encodeURIComponent(token)}`;
+  }
 
-  // Note: EventSource doesn't support custom headers
-  // For auth, we rely on cookies or query params
   const eventSource = new EventSource(url);
 
   eventSource.addEventListener('connected', (event) => {
     try {
-      const data = JSON.parse(event.data);
+      const rawData = JSON.parse(event.data);
+      const data = transformConnectedData(rawData);
+      console.log('SSE connected (transformed):', data);
       handlers.onConnected?.(data);
+
+      // Also emit initial progress from connected data
+      if (rawData.progress) {
+        const progressData: ExecutionProgressEvent = {
+          executionRoundId: data.id,
+          status: data.status,
+          phase: data.progress?.currentPhase || '',
+          currentAgent: data.progress?.currentAgent || '',
+          currentTask: data.progress?.currentTask || '',
+          progressPercent: data.progress?.progressPercent || 0,
+          completedTasks: data.progress?.completedTasks || 0,
+          totalTasks: data.progress?.totalTasks || 0,
+          message: '',
+        };
+        handlers.onProgress?.(progressData);
+      }
     } catch (e) {
       console.error('Failed to parse connected event:', e);
     }
@@ -453,7 +529,9 @@ export function subscribeToExecution(
 
   eventSource.addEventListener('execution_progress', (event) => {
     try {
-      const data = JSON.parse(event.data);
+      const rawData = JSON.parse(event.data);
+      const data = transformProgressData(rawData);
+      console.log('SSE progress (transformed):', data);
       handlers.onProgress?.(data);
     } catch (e) {
       console.error('Failed to parse progress event:', e);
@@ -498,7 +576,8 @@ export function subscribeToExecution(
 
   eventSource.addEventListener('status_change', (event) => {
     try {
-      const data = JSON.parse(event.data);
+      const rawData = JSON.parse(event.data);
+      const data = transformConnectedData(rawData);
       handlers.onStatusChange?.(data);
     } catch (e) {
       console.error('Failed to parse status_change event:', e);
@@ -507,7 +586,9 @@ export function subscribeToExecution(
 
   eventSource.addEventListener('execution_completed', (event) => {
     try {
-      const data = JSON.parse(event.data);
+      const rawData = JSON.parse(event.data);
+      const data = transformConnectedData(rawData);
+      console.log('SSE completed (transformed):', data);
       handlers.onCompleted?.(data);
     } catch (e) {
       console.error('Failed to parse completed event:', e);
@@ -516,7 +597,8 @@ export function subscribeToExecution(
 
   eventSource.addEventListener('execution_failed', (event) => {
     try {
-      const data = JSON.parse(event.data);
+      const rawData = JSON.parse(event.data);
+      const data = transformConnectedData(rawData);
       handlers.onFailed?.(data);
     } catch (e) {
       console.error('Failed to parse failed event:', e);
@@ -525,7 +607,8 @@ export function subscribeToExecution(
 
   eventSource.addEventListener('execution_cancelled', (event) => {
     try {
-      const data = JSON.parse(event.data);
+      const rawData = JSON.parse(event.data);
+      const data = transformConnectedData(rawData);
       handlers.onCancelled?.(data);
     } catch (e) {
       console.error('Failed to parse cancelled event:', e);
