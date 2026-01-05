@@ -1,4 +1,4 @@
-import { Button, Input, Avatar } from "antd";
+import { Button, Input, Avatar, message as antdMessage } from "antd";
 import { ArrowUpOutlined, CloseCircleFilled } from "@ant-design/icons";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Rnd } from "react-rnd";
@@ -57,6 +57,12 @@ const PokeChat: React.FC<PokeChatProps> = ({
   const [messages, setMessages] = useState(initialMessages);
   const [messageId, setMessageId] = useState(initialMessages.length + 1);
 
+  // 跟踪用户是否发送过消息
+  const [hasUserMessages, setHasUserMessages] = useState(() => {
+    // 检查初始消息中是否包含用户消息
+    return initialMessages.some((msg) => msg.sender === "user");
+  });
+
   // 对话框显示状态
   const [showChatDialog, setShowChatDialog] = useState(externalShowChat);
   const [showRecordDialog, setShowRecordDialog] = useState(externalShowRecord);
@@ -94,6 +100,11 @@ const PokeChat: React.FC<PokeChatProps> = ({
   const chatBodyRef = useRef<HTMLDivElement>(null);
   const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // 获取所有用户发送的消息（用于显示在记录对话框中）
+  const getUserMessages = () => {
+    return messages.filter((msg) => msg.sender === "user");
+  };
+
   // 更新聊天对话框位置（基于精灵球位置）
   const updateChatPosition = useCallback(() => {
     const { width, height } = chatSize;
@@ -109,7 +120,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
     targetY = Math.max(20, Math.min(screenHeight - height - 20, targetY));
 
     setChatPosition({ x: targetX, y: targetY });
-  }, [pokePosition, chatSize]); // 添加 chatSize 依赖
+  }, [pokePosition, chatSize]);
 
   // 更新记录对话框位置（基于聊天对话框位置）
   const updateRecordPosition = useCallback(() => {
@@ -131,7 +142,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
     targetY = Math.max(20, Math.min(screenHeight - height - 20, targetY));
 
     setRecordPosition({ x: targetX, y: targetY });
-  }, [chatPosition, chatSize, recordSize]); // 添加 recordSize 依赖
+  }, [chatPosition, chatSize, recordSize]);
 
   // 当外部props变化时
   useEffect(() => {
@@ -169,6 +180,8 @@ const PokeChat: React.FC<PokeChatProps> = ({
   useEffect(() => {
     setMessages(initialMessages);
     setMessageId(initialMessages.length + 1);
+    // 更新是否有用户消息的状态
+    setHasUserMessages(initialMessages.some((msg) => msg.sender === "user"));
   }, [initialMessages]);
 
   // 当pokePosition变化时更新位置
@@ -204,6 +217,9 @@ const PokeChat: React.FC<PokeChatProps> = ({
     };
 
     setMessages((prev) => [...prev, newMessage]);
+
+    // 设置用户已发送消息状态为true
+    setHasUserMessages(true);
 
     if (onMessageSend) {
       onMessageSend(inputValue);
@@ -241,6 +257,12 @@ const PokeChat: React.FC<PokeChatProps> = ({
 
   // 确认需求按钮点击处理
   const handleConfirm = () => {
+    // 检查用户是否发送过消息
+    if (!hasUserMessages) {
+      antdMessage.warning("请先发送您的需求");
+      return;
+    }
+
     if (onConfirmClick) {
       onConfirmClick();
     }
@@ -428,6 +450,9 @@ const PokeChat: React.FC<PokeChatProps> = ({
     document.addEventListener("mouseup", handleMouseUp);
   };
 
+  // 获取用户消息用于显示在记录对话框中
+  const userMessages = getUserMessages();
+
   return (
     <>
       {/* 聊天对话框 */}
@@ -474,9 +499,9 @@ const PokeChat: React.FC<PokeChatProps> = ({
               style={{
                 position: "absolute",
                 top: 0,
-                left: "20px", // 左侧留出空间给缩放句柄
-                right: "20px", // 右侧留出空间给缩放句柄
-                height: "40px", // 高度减小
+                left: "20px",
+                right: "20px",
+                height: "40px",
                 cursor: draggable ? "move" : "default",
                 zIndex: 5,
                 pointerEvents: "auto",
@@ -498,7 +523,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
             <div
               className={styles.title}
               style={{
-                pointerEvents: "none", // 标题区域不接收鼠标事件
+                pointerEvents: "none",
               }}
             >
               正在与Assistant Agent 对话
@@ -553,6 +578,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 type="primary"
                 onClick={handleConfirm}
                 className={styles.confimBtn}
+                disabled={!hasUserMessages} // 没有用户消息时禁用按钮
               >
                 确认需求
               </Button>
@@ -575,6 +601,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 className={styles.sendButton}
                 icon={<ArrowUpOutlined />}
                 onClick={sendMessage}
+                disabled={!inputValue.trim()} // 输入为空时禁用发送按钮
               />
             </div>
           </div>
@@ -587,11 +614,10 @@ const PokeChat: React.FC<PokeChatProps> = ({
           size={{ width: recordSize.width, height: recordSize.height }}
           position={{ x: recordPosition.x, y: recordPosition.y }}
           onDragStop={handleRecordDragStop}
-          minWidth={RECORD_DIALOG_DEFAULT.width} // 固定最小宽高为默认值
+          minWidth={RECORD_DIALOG_DEFAULT.width}
           minHeight={RECORD_DIALOG_DEFAULT.height}
-          maxWidth={RECORD_DIALOG_DEFAULT.width} // 固定最大宽高为默认值
+          maxWidth={RECORD_DIALOG_DEFAULT.width}
           maxHeight={RECORD_DIALOG_DEFAULT.height}
-          // 禁用缩放
           enableResizing={false}
           disableDragging={true}
           bounds="window"
@@ -644,13 +670,16 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 <div className={styles.recordListHeader}>
                   好的。我们将记录您的需求。
                 </div>
-                <div className={styles.recordItem}>
-                  <div className={styles.recordInfo}>
-                    <div className={styles.recordText}>.xxx</div>
-                    <div className={styles.recordWork}>
-                      .@FE,将输入框颜色改为黑色。
+                <div className={styles.recordListContent}>
+                  {userMessages.map((msg, index) => (
+                    <div key={msg.id} className={styles.recordItem}>
+                      <div className={styles.recordInfo}>
+                        <div className={styles.recordText}>
+                          {index + 1}. {msg.content}
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             </div>
