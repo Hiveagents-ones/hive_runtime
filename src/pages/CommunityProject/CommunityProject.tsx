@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Col, Row, Input, Avatar } from "antd";
-import { SearchOutlined, HeartFilled } from "@ant-design/icons";
+import { Col, Row, Input } from "antd";
+import { SearchOutlined } from "@ant-design/icons";
 import styles from "./CommunityProject.module.css";
 import type { MenuProps } from "antd";
 import type { projectItemProps, PositionProps } from "@/type/community";
@@ -11,6 +11,7 @@ import ProjectDetail from "./ProjectDetail";
 import AgentDetail from "./AgentDetail";
 import { MenuModule } from "@/components/MenuModule/MenuModule";
 import { useDarkMode } from "@/hook/useDarkMode";
+import ProjectItem from "@/components/ProjectItem/ProjectItem";
 
 const CommunityProject = () => {
   const isDarkMode = useDarkMode();
@@ -370,45 +371,17 @@ const CommunityProject = () => {
           onClick={(e) => handleProjectClick(item.id, e)}
           data-project-id={item.id}
         >
-          <div className={styles.projectItemContent}>
-            <div
-              className={`${styles.likedContent} ${
-                item.liked ? styles.liked : ""
-              } ${clickAnimation === item.id ? styles.clicked : ""} ${
-                pulseAnimation === item.id && item.liked ? styles.pulse : ""
-              }`}
-              onClick={(e) => changeProjectLiked(item.id, e)}
-            >
-              <HeartFilled />
-            </div>
-            <img
-              src={item.imgSrc}
-              className={styles.projectItemImg}
-              alt={item.name}
-            />
-            <div className={styles.projectTaginfo}>
-              <div className={styles.projectTagList}>
-                {item.tagList.map((tag, tagIndex) => (
-                  <div className={styles.projectTag} key={tagIndex}>
-                    {tag}
-                  </div>
-                ))}
-              </div>
-              <Avatar.Group>
-                {item.avatarList.map((avatar, avatarIndex) => (
-                  <Avatar
-                    key={avatarIndex}
-                    src={avatar}
-                    style={{ background: "#e2f4e8" }}
-                  />
-                ))}
-              </Avatar.Group>
-            </div>
-            <div className={styles.projectDetail}>
-              <div className={styles.projectTitle}>{item.name}</div>
-              <div className={styles.projectDesc}>{item.description}</div>
-            </div>
-          </div>
+          <ProjectItem
+            id={item.id}
+            imgSrc={item.imgSrc}
+            name={item.name}
+            description={item.description}
+            tagList={item.tagList}
+            avatarList={item.avatarList}
+            liked={item.liked}
+            onClick={handleProjectClick}
+            onLikeClick={changeProjectLiked}
+          />
         </div>
       );
     });
@@ -418,6 +391,8 @@ const CommunityProject = () => {
     setItemRef,
     handleProjectClick,
     changeProjectLiked,
+    clickAnimation,
+    pulseAnimation,
   ]);
 
   const renderGlobalClickedCard = useCallback(() => {
@@ -460,45 +435,19 @@ const CommunityProject = () => {
           }
         }}
       >
-        <div className={styles.projectItemContent}>
-          <div
-            className={`${styles.likedContent} ${
-              clickedProjectData.liked ? styles.liked : ""
-            }`}
-            onClick={(e) => changeProjectLiked(clickedProjectData.id, e)}
-          >
-            <HeartFilled />
-          </div>
-          <img
-            src={clickedProjectData.imgSrc}
-            className={styles.projectItemImg}
-            alt={clickedProjectData.name}
-          />
-          <div className={styles.projectTaginfo}>
-            <div className={styles.projectTagList}>
-              {clickedProjectData.tagList.map((tag, tagIndex) => (
-                <div className={styles.projectTag} key={tagIndex}>
-                  {tag}
-                </div>
-              ))}
-            </div>
-            <Avatar.Group>
-              {clickedProjectData.avatarList.map((avatar, avatarIndex) => (
-                <Avatar
-                  key={avatarIndex}
-                  src={avatar}
-                  style={{ background: "#e2f4e8" }}
-                />
-              ))}
-            </Avatar.Group>
-          </div>
-          <div className={styles.projectDetail}>
-            <div className={styles.projectTitle}>{clickedProjectData.name}</div>
-            <div className={styles.projectDesc}>
-              {clickedProjectData.description}
-            </div>
-          </div>
-        </div>
+        <ProjectItem
+          id={clickedProjectData.id}
+          imgSrc={clickedProjectData.imgSrc}
+          name={clickedProjectData.name}
+          description={clickedProjectData.description}
+          tagList={clickedProjectData.tagList}
+          avatarList={clickedProjectData.avatarList}
+          liked={clickedProjectData.liked}
+          isHovered={true}
+          isActive={cardAnimateActive}
+          onClick={handleProjectClick}
+          onLikeClick={changeProjectLiked}
+        />
       </div>
     );
   }, [
