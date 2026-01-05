@@ -221,6 +221,10 @@
   background-color: var(--v-ball-chat-send-btn-bg-color) !important;
   border-radius: 20px;
 }
+.confimBtn:disabled {
+  background-color: var(--v-ball-chat-send-btn-bg-color) !important;
+  opacity: 0.4;
+}
 
 /* ========== 输入区域 ========== */
 .inputContainer {
@@ -311,9 +315,9 @@
 }
 
 .sendButton:disabled {
-  background-color: #a0c8ff !important;
+  background-color: var(--v-ball-chat-send-btn-bg-color) !important;
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.4;
 }
 
 /* ========== 记录对话框内部样式 ========== */
@@ -352,7 +356,7 @@
   color: var(--v-ball-chat-record-item-color);
   border-left: 2px solid var(--v-ball-chat-record-item-border-color);
   position: relative;
-  margin-bottom: 8px;
+  /* margin-bottom: 8px; */
 }
 
 .recordInfo {
