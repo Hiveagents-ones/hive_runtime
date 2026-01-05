@@ -142,6 +142,7 @@
   align-items: center; 
   width: 70%;
   margin: 20px auto; 
+  position: relative;
   font-size: 20px;
   color: var(--color-brand-primary-lighter);
 }
@@ -180,7 +181,7 @@
 .input-box {
   display: flex;
   align-items: center;
-  border: 1px solid #4ecdc4;
+  border: 1px solid #80C3C3;
   border-radius: 20px;
   padding: 8px 16px;
   margin-bottom: 30px;
@@ -219,26 +220,28 @@
   /* margin-bottom: 4rem; */
 }
 /* 三角形样式（核心） */
-.triangle {
-width: 0;
+.triangle-model {
+  width: 0;
   height: 0;
   border-left: 20px solid transparent;
   border-right: 20px solid transparent;
-  border-top: 17px solid #4ecdc4;
-  display: none;
+  border-top: 17px solid #80C3C3;
+  /* display: none; */
   position: absolute;
   bottom: 100%;
+  top: 0px;
   left: 50%;
   transform: translateX(-50%);
-  margin-bottom: 5px; /* 三角与图标之间的间距 */
+  margin-bottom: 5px; 
+   transition: left 0.5s ease;
 }
 
 /* 选中时显示三角 */
-.icon-item.active .triangle {
+/* .icon-item:active .triangle {
   display: block;
-}
+} */
 
 /* 图标hover效果（可选） */
-.icon-item:hover {
-  color: #4ecdc4;
-}
+/* .icon-item:hover {
+  color: #80C3C3;
+} */
