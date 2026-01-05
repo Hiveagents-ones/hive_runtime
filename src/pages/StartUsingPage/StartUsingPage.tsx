@@ -2,7 +2,7 @@ import { Button, Input, Typography, message as messageAnt } from "antd";
 import { useState, useEffect } from "react";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
-// import loginIcon1 from "../../assets/login-icon1.png";
+import loginIcon1 from "../../assets/login-icon1.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import { AnimatedThemeToggler } from "../../components";
@@ -69,7 +69,17 @@ export function StartUsingPage({}: StartUsingPageProps) {
         />
       ),
       name: "QQ",
-      onClick: () => handleOAuthLogin("qq"),
+    },
+    {
+      key: "img",
+      icon: (
+        <img src={loginIcon1}/>
+        // <WechatWorkOutlined
+        //   className="third-icon-page"
+        //   onClick={() => setLoginIcon(false)}
+        // />
+      ),
+      name: "GitHub",
     },
     {
       key: "githubOutlined",
