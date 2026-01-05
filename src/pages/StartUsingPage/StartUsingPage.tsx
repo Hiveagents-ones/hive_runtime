@@ -1,8 +1,9 @@
 import { Button, Input, Typography, message as messageAnt } from "antd";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
 import loginIcon1 from "../../assets/login-icon1.png";
+// import Arrow from "../../assets/Arrow.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import { AnimatedThemeToggler } from "../../components";
@@ -14,10 +15,14 @@ import {
   EllipsisOutlined,
   GiftOutlined,
   GithubOutlined,
-  WechatWorkOutlined,
 } from "@ant-design/icons";
 import { QRCodeSVG } from "qrcode.react";
-import { initiateOAuthLogin, phoneLogin, sendVerificationCode, type OAuthProvider } from "../../api/auth";
+import {
+  initiateOAuthLogin,
+  phoneLogin,
+  sendVerificationCode,
+  type OAuthProvider,
+} from "../../api/auth";
 import "./StartUsingPage.css"; // 样式文件
 const { Text } = Typography;
 
@@ -37,8 +42,15 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [link] = useState<string>("https://www.example.com");
   const phoneReg = /^1[3-9]\d{9}$/;
-  const [activeKey, setActiveKey] = useState<string>("qq");
+  const [, setActiveKey] = useState<string>("qq");
   const defaultLogo = isDark ? logoNight : logoDay;
+
+  // 1. 状态管理：悬浮索引、选中索引（默认选中第二个图标，对应QQ）
+  const [hoverIndex, setHoverIndex] = useState<number>(2);
+  const [activeIndex, setActiveIndex] = useState<number>(2);
+  // 2. Ref引用：存储图标DOM节点、三角形DOM节点
+  const iconRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const triangleRef = useRef<HTMLDivElement>(null);
 
   // OAuth 登录处理
   const handleOAuthLogin = async (provider: OAuthProvider) => {
@@ -52,62 +64,38 @@ export function StartUsingPage({}: StartUsingPageProps) {
   // 登录方式列表
   const loginTypes = [
     {
+      id: 0,
       key: "wechatOutlined",
-      icon: (
-        <WechatOutlined
-          className="third-icon-page"
-        />
-      ),
+      icon: <WechatOutlined className="third-icon-page" />,
       name: "微信",
       onClick: () => handleOAuthLogin("wechat"),
     },
     {
+      id: 1,
       key: "qqOutlined",
-      icon: (
-        <QqOutlined
-          className="third-icon-page"
-        />
-      ),
+      icon: <QqOutlined className="third-icon-page" />,
+      onClick: () => handleOAuthLogin("qq"),
       name: "QQ",
     },
     {
+      id: 2,
       key: "img",
-      icon: (
-        <img src={loginIcon1}/>
-        // <WechatWorkOutlined
-        //   className="third-icon-page"
-        //   onClick={() => setLoginIcon(false)}
-        // />
-      ),
+      icon: <img src={loginIcon1} />,
+      onClick: () => handleOAuthLogin("qq"),
       name: "GitHub",
     },
     {
+      id: 3,
       key: "githubOutlined",
-      icon: (
-        <GithubOutlined
-          className="third-icon-page"
-        />
-      ),
+      icon: <GithubOutlined className="third-icon-page" />,
       name: "GitHub",
       onClick: () => handleOAuthLogin("github"),
     },
+
     {
-      key: "phoneLogin",
-      icon: (
-        <WechatWorkOutlined
-          className="third-icon-page"
-        />
-      ),
-      name: "本站",
-      onClick: () => setLoginIcon(false),
-    },
-    {
+      id: 4,
       key: "ellipsisOutlined",
-      icon: (
-        <EllipsisOutlined
-          className="third-icon-page"
-        />
-      ),
+      icon: <EllipsisOutlined className="third-icon-page" />,
       name: "更多",
       onClick: () => setLoginIcon(true),
     },
@@ -117,6 +105,20 @@ export function StartUsingPage({}: StartUsingPageProps) {
     messages?: Message[];
     requirements?: Requirement[];
   };
+  // 3. 计算三角形位置：依赖hoverIndex/activeIndex变化
+  useEffect(() => {
+    // 优先取悬浮索引，悬浮消失则取选中/默认索引
+    const currentIndex = hoverIndex !== -1 ? hoverIndex : activeIndex;
+    const targetIcon = iconRefs.current[currentIndex];
+
+    const triangle = triangleRef.current;
+
+    if (targetIcon && triangle) {
+      // 计算图标中心位置，让三角形居中对齐
+      const iconLeft = targetIcon.offsetLeft + targetIcon.offsetWidth / 2 - 3;
+      triangle.style.left = `${iconLeft}px`;
+    }
+  }, [hoverIndex, activeIndex]);
 
   useEffect(() => {
     const updateTheme = () => {
@@ -133,6 +135,12 @@ export function StartUsingPage({}: StartUsingPageProps) {
     return () => observer.disconnect();
   }, []);
   // 登录/激活逻辑
+
+  const handleOnTypes = (item: any, index: number) => {
+    setActiveIndex(index);
+    setActiveKey(item.key);
+    item.onClick();
+  };
   const handleLogin = async () => {
     if (!phone) {
       messageApi.warning("请填写手机号");
@@ -308,24 +316,30 @@ export function StartUsingPage({}: StartUsingPageProps) {
         {isModalOpen && (
           <div>
             <div className="split-line-text">
+              <div className="triangle" ref={triangleRef}></div>
+
+              {/* <div className="triangle" ref={triangleRef}> </div> */}
             </div>
+
             {/* 第三方登录 */}
             {/* 登录方式图标区域 */}
             <div className="icon-group">
-              {loginTypes.map((item) => (
+              {loginTypes.map((item, index) => (
                 <div
                   key={item.key}
-                  // 动态添加active类
-                  className={`icon-item ${
-                    activeKey === item.key ? "active" : ""
-                  }`}
-                  onClick={() => {
-                    setActiveKey(item.key);
-                    item.onClick();
+                  style={{
+                    width: "60px",
+                    height: "60px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
                   }}
+                  ref={(el) => (iconRefs.current[index] = el)} // 存储每个图标DOM节点
+                  onMouseEnter={() => setHoverIndex(index)} // 鼠标悬浮：更新悬浮索引
+                  onMouseLeave={() => setHoverIndex(-1)} // 鼠标离开：重置悬浮索引
+                  onClick={() => handleOnTypes(item, index)} // 点击：更新选中索引
                 >
-                  {/* 三角形元素 */}
-                  <div className="triangle"></div>
                   {/* 图标（实际项目可替换为img/svg） */}
                   <div className="icon">{item.icon}</div>
                 </div>
@@ -333,6 +347,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
             </div>
           </div>
         )}
+
         <div className="footer">
           <div className="start-image-page">
             <img src={defaultLogo} alt="Logo" className="start-image" />

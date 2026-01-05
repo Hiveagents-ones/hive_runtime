@@ -255,7 +255,8 @@
 .third-icon-page {
   font-size: 2.1rem;
   cursor: pointer;
-  color: var(--color-nav-indicator);
+  /* color: var(--color-nav-indicator); */
+  color: #80c3c3;
   margin: 20px;
 }
 
@@ -276,6 +277,7 @@
   align-items: center; /* 文字与横线垂直居中 */
   width: 600px; /* 可自定义宽度 */
   margin: 20px auto; /* 居中显示 */
+  position: relative;
   font-size: 20px;
   color: var(--color-brand-primary-lighter);
 }
@@ -333,7 +335,7 @@
 .input-box {
   display: flex;
   align-items: center;
-  border: 1px solid #4ecdc4;
+  border: 1px solid #80c3c3;
   border-radius: 20px;
   padding: 8px 16px;
   margin-bottom: 30px;
@@ -371,24 +373,17 @@
   height: 0;
   border-left: 20px solid transparent;
   border-right: 20px solid transparent;
-  border-top: 17px solid #4ecdc4;
-  display: none;
+  border-top: 17px solid #80C3C3;
   position: absolute;
   bottom: 100%;
+  top: 48%;
   left: 50%;
   transform: translateX(-50%);
-  margin-bottom: 5px; /* 三角与图标之间的间距 */
-}
-.triangle::after {
-  content: "";
-  border-radius: 0 0 15px 10px;
-}
-/* 选中时显示三角 */
-.icon-item.active .triangle {
-  display: block;
+  margin-bottom: 5px; 
+   transition: left 0.5s ease;
+
 }
 
-/* 图标hover效果（可选） */
 .icon-item:hover {
-  color: #4ecdc4;
+  /* color: #80c3c3; */
 }
