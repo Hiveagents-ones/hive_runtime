@@ -34,6 +34,9 @@ const CommunityProject = () => {
   const itemRefs = useRef<Record<number, HTMLDivElement>>({});
   const [clickedCardOriginalWidth, setClickedCardOriginalWidth] =
     useState<number>(280);
+  // 点赞动画效果
+  const [clickAnimation, setClickAnimation] = useState<number | null>(null);
+  const [pulseAnimation, setPulseAnimation] = useState<number | null>(null);
 
   const calculateClickedPosition = useCallback(
     (itemId: number): PositionProps | null => {
@@ -115,15 +118,38 @@ const CommunityProject = () => {
   const changeProjectLiked = useCallback(
     (id: number, e: React.MouseEvent) => {
       e.stopPropagation();
+
+      // 设置点击动画
+      setClickAnimation(id);
+
       setProjectList((prevList) => {
         const newList = prevList.map((item) =>
           item.id === id ? { ...item, liked: !item.liked } : item
         );
-        if (id === clickedProjectId) {
-          setClickedProjectData(newList.find((item) => item.id === id) || null);
+
+        const newItem = newList.find((item) => item.id === id);
+        const isLiked = newItem?.liked;
+
+        // 如果是点赞操作，添加脉动动画
+        if (isLiked) {
+          setPulseAnimation(id);
+          // 3秒后清除脉动动画类
+          setTimeout(() => {
+            setPulseAnimation(null);
+          }, 600);
         }
+
+        if (id === clickedProjectId) {
+          setClickedProjectData(newItem || null);
+        }
+
         return newList;
       });
+
+      // 300ms后清除点击动画类
+      setTimeout(() => {
+        setClickAnimation(null);
+      }, 300);
     },
     [clickedProjectId]
   );
@@ -152,7 +178,6 @@ const CommunityProject = () => {
         if (itemElement) {
           const originalWidth = itemElement.offsetWidth;
           setClickedCardOriginalWidth(originalWidth);
-          console.log("点击时保存的原始宽度:", originalWidth);
         }
 
         const newPosition = calculateClickedPosition(id);
@@ -349,6 +374,8 @@ const CommunityProject = () => {
             <div
               className={`${styles.likedContent} ${
                 item.liked ? styles.liked : ""
+              } ${clickAnimation === item.id ? styles.clicked : ""} ${
+                pulseAnimation === item.id && item.liked ? styles.pulse : ""
               }`}
               onClick={(e) => changeProjectLiked(item.id, e)}
             >
