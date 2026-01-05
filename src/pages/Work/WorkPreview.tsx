@@ -13,6 +13,7 @@ import type {
 } from "@/type/work";
 import styles from "./Work.module.css";
 import { projectApi } from "@/api";
+import { normalizeAvatarUrl } from "@/lib/utils";
 import type { TeamMember } from "@/api";
 import Loading from "@/components/Loading/Loading";
 
@@ -169,7 +170,7 @@ const WorkerPopup: React.FC<WorkerPopupProps> = ({
         <div className={styles.workerHeader}>
           <div className={styles.workerAvatar}>
             {workerInfo.avatar ? (
-              <AvataAnt src={workerInfo.avatar} size={48} />
+              <AvataAnt src={normalizeAvatarUrl(workerInfo.avatar)} size={48} />
             ) : (
               <AvataAnt
                 style={{ backgroundColor: "#3d5af1" }}
@@ -231,7 +232,7 @@ function convertToTabData(members: TeamMember[]): TabItemProps[] {
   return members.map((member) => ({
     id: member.id,
     label: member.agent.name,
-    avatar: member.agent.avatar,
+    avatar: normalizeAvatarUrl(member.agent.avatar) ?? '',
     status: member.status,
     workerName: member.agent.name,
     workerPosition: member.role || member.agent.duty,

@@ -4,6 +4,7 @@ import { Spin, message } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import { projectApi } from "@/api";
+import { normalizeAvatarUrl } from "@/lib/utils";
 import type { RoleSuggestion } from "@/api";
 import nextButton from "../../assets/next-button.png";
 import logoNight from "../../assets/logo-night.png";
@@ -145,7 +146,7 @@ export function StartProjectNot({ requirements, onComplete }: StartProjectNotPro
           </div>
           <div className="card-avatar">
             <img
-              src={agent.avatar}
+              src={normalizeAvatarUrl(agent.avatar)}
               alt={agent.agentNo}
               className="avatar-img-not"
             />

@@ -10,7 +10,7 @@ import {
 } from "@ant-design/icons";
 import { projectApi, taskApi } from "@/api";
 import type { ProjectListItem, Task } from "@/api";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 const { Text } = Typography;
 // 项目显示数据类型
 interface ProjectDisplay {
@@ -58,11 +58,6 @@ export function OverviewHistory() {
   const pieChartRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const navigate = useNavigate();
-  const location = useLocation();
-  const { messages = [], requirements = [] } = (location.state || {}) as {
-    messages?: Message[];
-    requirements?: Requirement[];
-  };
   // API 数据状态
   const [projects, setProjects] = useState<ProjectDisplay[]>([]);
   const [taskStats, setTaskStats] = useState<TaskStats>({
@@ -232,10 +227,12 @@ export function OverviewHistory() {
       </div>
     );
   }
-  const handleOverview = () => {
-    navigate("/monitoring", {
-      state: { messages, requirements },
-    });
+  /**
+   * Navigate to monitoring page for a specific project
+   * Uses URL parameter to ensure data survives page refresh
+   */
+  const handleOverview = (projectId: number) => {
+    navigate(`/monitoring/${projectId}`);
   };
   return (
     <div className="overview">
@@ -351,7 +348,7 @@ export function OverviewHistory() {
             <div
               key={project.id}
               className="overview-project-content"
-              onClick={() => handleOverview()}
+              onClick={() => handleOverview(project.id)}
             >
               <img
                 src={project.cover}

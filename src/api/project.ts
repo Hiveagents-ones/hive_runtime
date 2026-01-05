@@ -133,7 +133,7 @@ export async function addTeamMember(
   data: TeamMemberCreate
 ): Promise<TeamMember> {
   const payload = {
-    project: projectId,
+    project_id: projectId,
     agent_id: data.agentId,
     role: data.role || "",
   };

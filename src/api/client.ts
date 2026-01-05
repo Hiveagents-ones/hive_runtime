@@ -18,9 +18,24 @@ const apiClient = axios.create({
   },
 });
 
+// URLs that should not include Authorization header
+const PUBLIC_URLS = [
+  '/auth/oauth/phone/login/',
+  '/auth/oauth/phone/send-code/',
+  '/auth/oauth/github/',
+  '/auth/oauth/wechat/',
+  '/auth/oauth/qq/',
+];
+
 // Request interceptor
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    // Skip auth header for public endpoints (login, send-code, etc.)
+    const isPublicUrl = PUBLIC_URLS.some(url => config.url?.includes(url));
+    if (isPublicUrl) {
+      return config;
+    }
+
     // Add auth token if available
     const token = localStorage.getItem('auth_token');
     if (token && config.headers) {

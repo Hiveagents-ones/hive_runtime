@@ -48,37 +48,59 @@ export function ProgressBar({
     return "AI 团队已准备就绪，即将进入工作界面";
   };
 
+  // 获取当前 Agent 显示文本
+  const getAgentMessage = () => {
+    if (currentAgent) {
+      return `当前 Agent: ${currentAgent}`;
+    }
+    return "";
+  };
+
+  // 获取当前任务显示文本
+  const getTaskMessage = () => {
+    if (currentTask) {
+      return currentTask;
+    }
+    return "";
+  };
+
   return (
     <div className="progress-container">
       <div className="page-mask"></div>
-      {/* <div className="relative h-[400px] w-full overflow-hidden rounded-xl border">
-        <LightRays />
-      </div> */}
       {/* 圆形进度条 */}
       <div className="circle-progress">
         <div
           className="circle-progress-fill"
           style={{
-            background: `conic-gradient(#fff ${progress}%, rgba(255,255,255,0.2) ${progress}%)`,
+            background: `conic-gradient(#fff ${displayProgress}%, rgba(255,255,255,0.2) ${displayProgress}%)`,
           }}
         >
-          <span className="progress-text">{progress}%</span>
+          <span className="progress-text">{displayProgress}%</span>
         </div>
       </div>
       <div className="progress-content">
-        <div>正在为各 Agent 分派第一轮任务......</div>
-        <div>正在准备进入协作工作状态......</div>
-        <div>
-          <img src={lodingIcon} />
-          AI 团队已准备就绪，即将进入工作界面
-          <img src={lodingIcon} />
-        </div>
+        {/* 显示 SSE 实时进度信息 */}
+        <div className="progress-phase">{getProgressMessage()}</div>
+        {currentAgent && <div className="progress-agent">{getAgentMessage()}</div>}
+        {currentTask && <div className="progress-task">{getTaskMessage()}</div>}
+        {/* 如果没有 SSE 数据，显示默认提示 */}
+        {!phase && !currentAgent && !currentTask && (
+          <>
+            <div>正在为各 Agent 分派第一轮任务......</div>
+            <div>正在准备进入协作工作状态......</div>
+            <div>
+              <img src={lodingIcon} alt="" />
+              AI 团队已准备就绪，即将进入工作界面
+              <img src={lodingIcon} alt="" />
+            </div>
+          </>
+        )}
       </div>
       {/* 线性进度条 */}
       <div className="linear-progress">
         <div
           className="linear-progress-fill"
-          style={{ width: `${progress}%` }}
+          style={{ width: `${displayProgress}%` }}
         />
       </div>
     </div>

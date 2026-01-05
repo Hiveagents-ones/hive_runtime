@@ -162,7 +162,7 @@ export function HomePage({ className }: HomePageProps) {
         <div className="agent-content">
           <img
             style={{ height: "50px", width: "50px" }}
-            src="http://192.168.110.228:8000/static/avatars/Frame_1.png"
+            src="https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png"
             // className="avatar__image"
           />{" "}
           <span 

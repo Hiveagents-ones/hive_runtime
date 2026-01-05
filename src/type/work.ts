@@ -1,6 +1,12 @@
+import type { ArtifactEvent, AgentEvent, ExecutionProgressEvent, ExecutionStatus } from "@/api/execution";
+
 export interface WorkProps {
   onClosePage: () => void;
   projectId?: number;
+  /** SSE 实时推送的工件创建事件 */
+  sseArtifacts?: ArtifactEvent[];
+  /** 执行轮次 ID，用于实时更新 */
+  executionRoundId?: string;
 }
 
 export interface DocItemProps {
@@ -24,6 +30,14 @@ export interface WorkPreviewProps {
   onClosePage: () => void;
   projectId?: number;
   agentId?: number | null;
+  /** SSE 实时推送的 Agent 事件 */
+  sseAgentEvents?: AgentEvent[];
+  /** SSE 实时推送的进度事件 */
+  sseProgress?: ExecutionProgressEvent | null;
+  /** SSE 实时推送的执行状态 */
+  sseExecutionData?: ExecutionStatus | null;
+  /** 执行轮次 ID */
+  executionRoundId?: string;
 }
 
 export interface TabItemProps {

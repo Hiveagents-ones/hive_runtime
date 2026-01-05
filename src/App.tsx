@@ -156,6 +156,7 @@ function AppContent() {
         {/* <Route path="/login1" element={<LoginPage />} />  */}
         {/* 登录页 */}
         <Route path="/monitoring" element={<MonitoringPage />} />
+        <Route path="/monitoring/:projectId" element={<MonitoringPage />} />
         <Route path="/overviewHistory" element={<OverviewHistory />} />
         {/* 交付页面 */}
         <Route path="/delivery" element={<Delivery />} />

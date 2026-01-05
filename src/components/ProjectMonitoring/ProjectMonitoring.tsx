@@ -11,7 +11,7 @@ import {
 } from "antd";
 import { RightOutlined } from "@ant-design/icons";
 import { Avatar } from "../Avatar";
-import { cn } from "@/lib/utils";
+import { cn, normalizeAvatarUrl } from "@/lib/utils";
 import folderPart1 from "../../assets/folder-part1.png";
 import folderPart2 from "../../assets/folder-part2.png";
 import notebook from "../../assets/notebook.png";
@@ -446,7 +446,7 @@ export function ProjectMonitoring({
                       }}
                     >
                       <Avatar
-                        src={member.agent?.avatar}
+                        src={normalizeAvatarUrl(member.agent?.avatar)}
                         alt={member.agent?.name}
                       />
                     </span>

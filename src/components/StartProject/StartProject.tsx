@@ -11,6 +11,7 @@ import type { TableColumnsType } from "antd";
 import { Avatar } from "../Avatar";
 import { useNavigate, useLocation } from "react-router-dom";
 import { projectApi, agentApi } from "@/api";
+import { normalizeAvatarUrl } from "@/lib/utils";
 import type { RoleSuggestion, RankedAgent, MetasoAgentSpec } from "@/api";
 import metasoIcon from "../../assets/metaso-icon.png";
 import "./StartProject.css";
@@ -421,7 +422,7 @@ export function StartProject({
       render: (_text, record) => (
         <Space align="center">
           <div style={{ position: "relative", display: "inline-block" }}>
-            <Avatar src={record.avatar} alt={record.name} />
+            <Avatar src={normalizeAvatarUrl(record.avatar)} alt={record.name} />
             {record.isMetaso && (
               <img
                 src={metasoIcon}
@@ -531,7 +532,7 @@ export function StartProject({
       render: (_text, record) => (
         <Space align="center">
           <div style={{ position: "relative", display: "inline-block" }}>
-            <Avatar src={record.avatar} alt={record.name} />
+            <Avatar src={normalizeAvatarUrl(record.avatar)} alt={record.name} />
             {record.isMetaso && (
               <img
                 src={metasoIcon}

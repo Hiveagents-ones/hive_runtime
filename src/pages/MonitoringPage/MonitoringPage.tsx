@@ -4,10 +4,11 @@ import { ProjectMonitoring, ProgressBar } from "../../components";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
 import "./MonitoringPage.css";
-import { useLocation } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import { useAppContext } from "../../contexts/AppContext";
 import { projectApi } from "@/api";
+import { getLatestExecutionRound } from "@/api/execution";
 import { useExecutionStream } from "@/hooks/useExecutionStream";
 import type { ExecutionStatus, AgentEvent, ArtifactEvent } from "@/api/execution";
 
@@ -18,22 +19,69 @@ export interface MonitoringPageProps {
 /**
  * MonitoringPage - 工作监控页（进度条加载层 + 项目监控）
  *
- * 支持两种模式：
- * 1. 有 executionRoundId：使用 SSE 实时订阅执行进度
- * 2. 无 executionRoundId：兼容旧模式，直接加载项目数据
+ * 支持三种数据来源（按优先级）：
+ * 1. state.executionRoundId：来自新执行跳转，直接使用 SSE 订阅
+ * 2. URL 参数 projectId：从历史页面跳转，自动获取该项目最新执行记录
+ * 3. state.projectId：兼容旧模式
+ *
+ * 刷新页面时：
+ * - 如果 URL 有 projectId，会自动恢复数据
+ * - 如果只有 state，数据会丢失（需要返回重新进入）
  */
 export function MonitoringPage({ className }: MonitoringPageProps) {
   const mainContentRef = useRef<HTMLElement>(null);
   const location = useLocation();
+  const { projectId: urlProjectId } = useParams<{ projectId?: string }>();
   const {
-    executionRoundId,
-    projectId: _stateProjectId,
+    executionRoundId: stateExecutionRoundId,
+    projectId: stateProjectId,
   } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
     executionRoundId?: string;
     projectId?: number;
   };
+
+  // Resolve projectId from URL or state
+  const projectId = urlProjectId ? parseInt(urlProjectId, 10) : stateProjectId;
+
+  // Track resolved executionRoundId (may be resolved from projectId)
+  const [resolvedExecutionRoundId, setResolvedExecutionRoundId] = useState<string | undefined>(
+    stateExecutionRoundId
+  );
+
+  // Fetch latest execution round when we have projectId but no executionRoundId
+  useEffect(() => {
+    async function fetchLatestExecution() {
+      if (stateExecutionRoundId) {
+        // Already have executionRoundId from state, use it
+        setResolvedExecutionRoundId(stateExecutionRoundId);
+        return;
+      }
+
+      if (projectId) {
+        try {
+          console.log("Fetching latest execution for project:", projectId);
+          const latestRound = await getLatestExecutionRound(projectId);
+          if (latestRound) {
+            console.log("Found latest execution:", latestRound.id);
+            setResolvedExecutionRoundId(latestRound.id);
+          } else {
+            console.log("No execution found for project:", projectId);
+            setResolvedExecutionRoundId(undefined);
+          }
+        } catch (error) {
+          console.error("Failed to fetch latest execution:", error);
+          setResolvedExecutionRoundId(undefined);
+        }
+      }
+    }
+
+    fetchLatestExecution();
+  }, [projectId, stateExecutionRoundId]);
+
+  // Use resolved executionRoundId
+  const executionRoundId = resolvedExecutionRoundId;
   const [pokePosition, setPokePosition] = useState<{ x: number; y: number }>({
     x: 20,
     y: 100,
@@ -187,21 +235,31 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     console.log("确认需求按钮被点击");
   }, []);
 
-  const getAllProject = async () => {
+  const loadProject = async () => {
     try {
       // 只在没有 executionRoundId 时设置 loading（避免覆盖 SSE 的 loading 状态）
       if (!executionRoundId) {
         setIsLoading(true);
       }
-      const projects = await projectApi.getProjects();
-      console.log("项目列表:", projects);
-      if (projects.length > 0) {
-        const firstProject = projects[0];
-        setProject(firstProject);
-        console.log("已将第一个项目保存到全局状态:", firstProject.name);
+
+      // 如果有 projectId（从 URL 参数或 state），获取该特定项目
+      if (projectId) {
+        console.log("获取项目详情:", projectId);
+        const projectDetail = await projectApi.getProject(projectId);
+        setProject(projectDetail);
+        console.log("已将项目保存到全局状态:", projectDetail.name);
+      } else {
+        // 没有 projectId 时，fallback 到获取项目列表
+        const projects = await projectApi.getProjects();
+        console.log("项目列表:", projects);
+        if (projects.length > 0) {
+          const firstProject = projects[0];
+          setProject(firstProject);
+          console.log("已将第一个项目保存到全局状态:", firstProject.name);
+        }
       }
     } catch (error) {
-      console.error("获取项目列表失败:", error);
+      console.error("获取项目失败:", error);
     } finally {
       // 只在没有 executionRoundId 时关闭 loading
       // 有 executionRoundId 时由 SSE 状态控制
@@ -212,8 +270,8 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   };
 
   useEffect(() => {
-    getAllProject();
-  }, [executionRoundId]);
+    loadProject();
+  }, [projectId, executionRoundId]);
 
   // 更新精灵球初始位置
   useEffect(() => {

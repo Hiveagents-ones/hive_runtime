@@ -270,6 +270,20 @@ export async function listExecutionRounds(params?: {
 }
 
 /**
+ * Get the latest execution round for a project
+ *
+ * Returns the most recent execution round (by creation time),
+ * or null if no executions exist for this project.
+ */
+export async function getLatestExecutionRound(projectId: number): Promise<ExecutionRound | null> {
+  const response = await apiClient.get<ExecutionRound[]>('/execution/rounds/', {
+    params: { project: projectId },
+  });
+  // Backend returns rounds ordered by -created_at, so first one is latest
+  return response.data.length > 0 ? response.data[0] : null;
+}
+
+/**
  * Get active executions
  */
 export async function getActiveExecutions(projectId?: number): Promise<ExecutionRound[]> {
@@ -724,6 +738,7 @@ export default {
   getExecutionStatus,
   cancelExecution,
   listExecutionRounds,
+  getLatestExecutionRound,
   getActiveExecutions,
   getAgentDecisions,
   getExecutionArtifacts,
