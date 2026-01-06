@@ -46,7 +46,67 @@
 }
 /* 卡片列表 */
 .card-list {
-  margin-top: 20px;
+  /* margin-top: 20px; */
+  position: relative;
+  width: 95%;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-height: 500px;
+  z-index: 10;
+}
+
+.card-item {
+  position: relative;
+  border-radius: 20px;
+  background-color: var(--v-community-project-bg-color);
+  cursor: pointer;
+  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  overflow: hidden;
+  flex: 1 0 calc(25% - 12px);
+  min-width: 280px;
+  max-width: calc(25% - 12px);
+  opacity: 1;
+  height: 380px;
+  z-index: 1;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07), 0 10px 20px rgba(0, 0, 0, 0.06),
+    0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* 鼠标悬停效果 */
+.card-item:hover:not(.hovered) {
+  height: 420px;
+  transform: translateY(-8px) scale(1.02);
+  backdrop-filter: blur(5px);
+  box-shadow: var(--v-community-project-hover-bg-color);
+
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  z-index: 2;
+}
+
+.card-item.hovered {
+  position: fixed !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto !important;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transform: translateZ(0);
+  overflow: hidden;
+  z-index: 9999 !important;
+  opacity: 0;
+  transform: translateX(-20px) translateY(10px) scale(0.98);
+  will-change: transform, opacity, top, left;
+}
+
+.card-item.hovered.active {
+  opacity: 1;
+  transform: translateX(0) translateY(0) scale(1);
+}
+
+.card-item.hovered:not(.active) {
+  opacity: 0;
+  transform: translateX(-20px) translateY(10px) scale(0.98) !important;
 }
 .title-section div:nth-child(1) {
   opacity: 0;
