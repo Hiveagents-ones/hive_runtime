@@ -5,7 +5,7 @@ export const projectList: projectItemProps[] = [
     id: 1,
     name: "Project 1",
     description:
-      "User behavior analysis, Performance metricsmonitoring, Al Workflow, User behavior analysis.User behavior analysis, Performance metricsmonitoring, Al Workflow, User behavior analysis.",
+      "User behavior analysis, Performance metricsmonitoring, Al Workflow, User behavior analysis.",
     imgSrc:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
     liked: true,
