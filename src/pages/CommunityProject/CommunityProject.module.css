@@ -427,7 +427,7 @@
   display: flex;
   align-items: flex-start;
   padding: 15px;
-  background-color: #fff;
+  background-color: rgba(255, 255, 255, 0.7);
   border-radius: 15px;
   margin-bottom: 15px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.05),
@@ -622,7 +622,6 @@
   position: relative;
   width: 100%;
   margin-bottom: 20px;
-  background: #fff;
   border-radius: 15px;
   overflow: hidden;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
@@ -650,7 +649,7 @@
 
 .agentDetail {
   padding: 20px;
-  background-color: #fff;
+  background: rgba(255, 255, 255, 0.7);
 }
 
 .agentName {
