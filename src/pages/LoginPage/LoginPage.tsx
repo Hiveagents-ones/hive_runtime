@@ -3,8 +3,8 @@ import {
   Input,
   Typography,
   message as messageAnt,
-  // Space,
   Modal,
+  Spin,
 } from "antd";
 import { QRCodeSVG } from "qrcode.react";
 import { useState, useEffect, useRef } from "react";
@@ -18,6 +18,9 @@ import {
   QqOutlined,
   GiftOutlined,
   GithubOutlined,
+  GoogleOutlined,
+  AppleOutlined,
+  ReloadOutlined,
 } from "@ant-design/icons";
 import loginIcon1 from "../../assets/login-icon1.png";
 import {
@@ -46,16 +49,23 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
   const location = useLocation();
   const [, setIsDark] = useState(false);
   const [phone, setPhone] = useState("");
-  const [link] = useState<string>("https://www.example.com");
   const [loginIcon, setLoginIcon] = useState(false);
   const [code, setCode] = useState("");
-  const [activeKey, setActiveKey] = useState<string>("qq");
+  const [, setActiveKey] = useState<string>("qq");
+  const [more, setMore] = useState(false);
   const [codeError, setCodeError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(true);
   const phoneReg = /^1[3-9]\d{9}$/;
   // 1. 状态管理：悬浮索引、选中索引（默认选中第二个图标，对应QQ）
   const [hoverIndex, setHoverIndex] = useState<number>(2);
   const [activeIndex, setActiveIndex] = useState<number>(2);
+
+  // 二维码状态：内容、是否超时、倒计时
+  const [qrContent, setQrContent] = useState<string>("https://www.example.com");
+  const [isExpired, setIsExpired] = useState<boolean>(false);
+  const [, setCountdown] = useState<number>(60); // 2分钟=120秒
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
   // 2. Ref引用：存储图标DOM节点、三角形DOM节点
   const iconRefs = useRef<(HTMLDivElement | null)[]>([]);
   const triangleRef = useRef<HTMLDivElement>(null);
@@ -91,20 +101,22 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
       key: "wechatOutlined",
       icon: <WechatOutlined className="third-icon-page" />,
       name: "微信",
-      onClick: () => handleOAuthLogin("wechat"),
+      onClick: () => handleWeiQq(),
     },
     {
       id: 1,
       key: "qqOutlined",
       icon: <QqOutlined className="third-icon-page" />,
-      onClick: () => handleOAuthLogin("qq"),
+      onClick: () => handleWeiQq(),
       name: "QQ",
     },
     {
       id: 2,
       key: "img",
       icon: <img src={loginIcon1} />,
-      onClick: () => handleOAuthLogin("qq"),
+      onClick: () => {
+        setLoginIcon(false), setMore(false);
+      },
       name: "GitHub",
     },
     {
@@ -120,7 +132,9 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
       key: "ellipsisOutlined",
       icon: <EllipsisOutlined className="third-icon-page" />,
       name: "更多",
-      onClick: () => setLoginIcon(true),
+      onClick: () => {
+        setMore(true), setLoginIcon(false);
+      },
     },
   ];
   // const theme = isDark ? "dark" : "light";
@@ -143,6 +157,39 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
 
     return () => observer.disconnect();
   }, []);
+  // 生成新二维码并重置计时
+  const generateQrCode = () => {
+    // 清除旧定时器
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (intervalRef.current) clearInterval(intervalRef.current);
+
+    // 模拟接口获取二维码内容（替换为真实接口请求）
+    const newContent = `login_qr_${Date.now()}`;
+    setQrContent(newContent);
+    setIsExpired(false);
+    setCountdown(60);
+
+    // 2分钟后标记超时
+    timerRef.current = setTimeout(() => {
+      setIsExpired(true);
+    }, 60 * 1000);
+
+    // 启动倒计时
+    intervalRef.current = setInterval(() => {
+      setCountdown((prev) => (prev <= 0 ? 0 : prev - 1));
+    }, 1000);
+  };
+
+  const handleWeiQq = () => {
+    setLoginIcon(true);
+    generateQrCode();
+    setMore(false);
+    // 卸载时清除定时器
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  };
   // 登录/激活逻辑
   const handleLogin = async () => {
     if (!phone || !code) {
@@ -236,7 +283,7 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
           <div className="card-div">
             <img src={loginModalIcon} alt="Logo" className="card-img" />
           </div>
-          {!loginIcon ? (
+          {!loginIcon && !more ? (
             <div>
               {" "}
               <div className="title">登录</div>
@@ -274,7 +321,6 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
                 />
               </div>
               {/* 验证码错误提示（条件显示） */}
-              {/* <Text className="error-text">验证码有误，请重试。</Text> */}
               {codeError && (
                 <Text className="error-text">验证码有误，请重试。</Text>
               )}
@@ -287,6 +333,24 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
                 登录
               </Button>
             </div>
+          ) : more ? (
+            <div style={{ margin: "100px auto" }}>
+              <Button
+                className="login-button"
+                type="primary"
+                icon={<GoogleOutlined className="login-card-button" />}
+              >
+                继续使用 Google登录
+              </Button>
+              <br />
+              <Button
+                className="login-button"
+                type="primary"
+                icon={<AppleOutlined className="login-card-button" />}
+              >
+                继续使用 Apple登录
+              </Button>
+            </div>
           ) : (
             <div
               style={{
@@ -297,8 +361,61 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
               }}
             >
               <div className="model-title">扫码登录</div>
-              <QRCodeSVG
-                value={link}
+              {!isExpired ? (
+                <>
+                  <QRCodeSVG
+                    value={qrContent}
+                    size={200}
+                    bgColor="#fff"
+                    fgColor="#000"
+                    level="M"
+                  />
+                  <Input
+                    prefix={<GiftOutlined className="login-card-input" />}
+                    placeholder="请输入邀请码"
+                    value={phone}
+                    style={{ marginTop: "30px" }}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="login-input"
+                  />
+                </>
+              ) : (
+                <div style={{ position: "relative" }}>
+                  {" "}
+                  <QRCodeSVG
+                    value={qrContent}
+                    size={200}
+                    bgColor="#fff"
+                    fgColor="#000"
+                    level="M"
+                    style={{ marginLeft: "120px" }}
+                  />
+                  <Input
+                    prefix={<GiftOutlined className="login-card-input" />}
+                    placeholder="请输入邀请码"
+                    value={phone}
+                    style={{ marginTop: "30px" }}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="login-input"
+                  />
+                  <div className="qr-expired-wrapper" onClick={generateQrCode}>
+                    {/* 刷新图标+文字 */}
+                    <Spin
+                      indicator={
+                        <ReloadOutlined
+                          className="reload-icon"
+                          style={{ fontSize: "50px" }}
+                          spin={false}
+                        />
+                      }
+                      className="reload-spin"
+                    />
+                    <span className="reload-text">刷新二维码</span>
+                  </div>
+                </div>
+              )}
+              {/* <QRCodeSVG
+                value={qrContent}
                 size={200}
                 bgColor="#fff"
                 fgColor="#000"
@@ -311,7 +428,7 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
                 style={{ marginTop: "30px" }}
                 onChange={(e) => setPhone(e.target.value)}
                 className="login-input"
-              />
+              /> */}
             </div>
           )}
         </div>
@@ -329,7 +446,6 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
               onMouseLeave={() => setHoverIndex(-1)} // 鼠标离开：重置悬浮索引
               onClick={() => handleOnTypes(item, index)} // 点击：更新选中索引
             >
-              {/* <div className="triangle"></div> */}
               {/* 图标（实际项目可替换为img/svg） */}
               <div className="icon">{item.icon}</div>
             </div>
@@ -345,8 +461,6 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
           <span style={{ textDecoration: "underline", cursor: "pointer" }}>
             隐私政策
           </span>
-          {/* <a href="#" className="link"></a>
-          <a href="#" className="link"></a> */}
         </Text>
       </Modal>
     </div>
