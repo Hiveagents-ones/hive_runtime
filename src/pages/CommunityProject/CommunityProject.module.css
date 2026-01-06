@@ -43,6 +43,7 @@
   height: 48px;
   flex-shrink: 0;
   margin: 100px 0;
+  margin-bottom: 50px;
   position: relative;
   z-index: 100;
 }
@@ -68,15 +69,15 @@
 /* 项目列表容器 */
 .projectList {
   position: relative;
-  width: 95%;
+  width: 97%;
   margin: 0 auto !important;
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  min-height: 500px;
+  max-height: 100%;
   z-index: 10;
-  height: 100%;
   padding-bottom: 300px;
+  padding: 50px 40px 300px 40px;
   overflow-y: auto;
 }
 
