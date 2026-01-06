@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import {
   Layout,
   Button,
@@ -12,6 +12,9 @@ import {
 } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
 import { MenuModule } from "../../components/MenuModule";
+import ProjectItem from "@/components/ProjectItem/ProjectItem";
+import type { projectItemProps } from "@/type/community";
+import { projectList } from "@/data/MockCommunity";
 import loveHoverIcon from "../../../src/assets/love-hover-icon.png";
 import loveIcon from "../../../src/assets/love-icon.png";
 import Vector1 from "../../../src/assets/Vector1.png";
@@ -27,30 +30,49 @@ const { Header, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
 
 // 卡片数据
-const cardList = Array(4).fill({
-  title: "Basecamp 风格项目管理",
-  desc: "描述: 此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。描述: 此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。",
-  image:
-    "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
-  avatarList: [
-    "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_2.png",
-    "https://api.dicebear.com/7.x/miniavs/svg?seed=1",
-  ],
-});
+// const cardList = Array(4).fill({
+//   id: "1",
+//   name: "Basecamp 风格项目管理",
+//   description:
+//     "描述: 此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。描述: 此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。",
+//   imgSrc:
+//     "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
+//   avatarList: [
+//     "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_2.png",
+//     "https://api.dicebear.com/7.x/miniavs/svg?seed=1",
+//   ],
+// });
 
 export interface CommunityPageProps {}
 export function CommunityPage({}: CommunityPageProps) {
-  const [isloveIcon, setIsloveIcon] = useState(-1); // 控制图片上的心
+  // const [isloveIcon, setIsloveIcon] = useState(-1); // 控制图片上的心
   const [searchText, setSearchText] = useState("");
-  const handleCardClick = (index: any) => {
-    setIsloveIcon((prev) => (prev === index ? -1 : index));
-  };
+  const [projectListParams, setProjectList] =
+    useState<projectItemProps[]>(projectList);
+  // const handleCardClick = (index: any) => {
+  //   setIsloveIcon((prev) => (prev === index ? -1 : index));
+  // };
   const handMenu: MenuProps["onClick"] = (e) => {
     console.log("click ", e);
   };
   const onSearch = (value: string) => {
     console.log("搜索内容:", value);
   };
+
+  const handleProjectClick = () => {
+    console.log("click project");
+  };
+
+  const changeProjectLiked = useCallback((id: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    setProjectList((prevList) => {
+      const newList = prevList.map((item) =>
+        item.id === id ? { ...item, liked: !item.liked } : item
+      );
+      return newList;
+    });
+  }, []);
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -123,10 +145,27 @@ export function CommunityPage({}: CommunityPageProps) {
           </div>
           <div className="comm-line-text">Ones团队精选案例</div>
           {/* 卡片列表 */}
-          <Row gutter={[24, 24]} className="card-list">
+          <div className="card-list">
+            {projectListParams.map((item, index) => (
+              <div className="card-item" key={index}>
+                <ProjectItem
+                  id={item.id}
+                  imgSrc={item.imgSrc}
+                  name={item.name}
+                  description={item.description}
+                  tagList={item.tagList}
+                  avatarList={item.avatarList}
+                  liked={item.liked}
+                  isHovered={true}
+                  onClick={handleProjectClick}
+                  onLikeClick={changeProjectLiked}
+                />
+              </div>
+            ))}
+          </div>
+          {/* <Row gutter={[24, 24]} className="card-list">
             {cardList.map((item, index) => (
               <Col key={index} xs={24} sm={12} md={6}>
-                {/* <Card style={{backgroundColor:'var( --color-bg-card-hover)'}} */}
                 <Card
                   style={{ backgroundColor: "var(--color-login-input)" }}
                   cover={
@@ -192,7 +231,7 @@ export function CommunityPage({}: CommunityPageProps) {
                 </Card>
               </Col>
             ))}
-          </Row>
+          </Row> */}
         </Content>
       </Layout>
     </Layout>
