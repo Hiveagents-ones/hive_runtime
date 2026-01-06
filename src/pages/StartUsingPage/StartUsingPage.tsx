@@ -1,9 +1,8 @@
-import { Button, Input, Typography, message as messageAnt } from "antd";
+import { Button, Input, Typography, message as messageAnt, Spin } from "antd";
 import { useState, useEffect, useRef } from "react";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
 import loginIcon1 from "../../assets/login-icon1.png";
-// import Arrow from "../../assets/Arrow.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import { AnimatedThemeToggler } from "../../components";
@@ -15,6 +14,9 @@ import {
   EllipsisOutlined,
   GiftOutlined,
   GithubOutlined,
+  ReloadOutlined,
+  AppleOutlined,
+  GoogleOutlined,
 } from "@ant-design/icons";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -36,11 +38,20 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const location = useLocation();
   const [isDark, setIsDark] = useState(false);
   const [loginIcon, setLoginIcon] = useState(false);
+  const [more, setMore] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [link] = useState<string>("https://www.example.com");
+
+  // 二维码状态：内容、是否超时、倒计时
+  const [qrContent, setQrContent] = useState<string>("https://www.example.com");
+  const [isExpired, setIsExpired] = useState<boolean>(false);
+  const [, setCountdown] = useState<number>(60); // 2分钟=120秒
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
   const phoneReg = /^1[3-9]\d{9}$/;
   const [, setActiveKey] = useState<string>("qq");
   const defaultLogo = isDark ? logoNight : logoDay;
@@ -51,6 +62,28 @@ export function StartUsingPage({}: StartUsingPageProps) {
   // 2. Ref引用：存储图标DOM节点、三角形DOM节点
   const iconRefs = useRef<(HTMLDivElement | null)[]>([]);
   const triangleRef = useRef<HTMLDivElement>(null);
+  // 生成新二维码并重置计时
+  const generateQrCode = () => {
+    // 清除旧定时器
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (intervalRef.current) clearInterval(intervalRef.current);
+
+    // 模拟接口获取二维码内容（替换为真实接口请求）
+    const newContent = `login_qr_${Date.now()}`;
+    setQrContent(newContent);
+    setIsExpired(false);
+    setCountdown(60);
+
+    // 2分钟后标记超时
+    timerRef.current = setTimeout(() => {
+      setIsExpired(true);
+    }, 60 * 1000);
+
+    // 启动倒计时
+    intervalRef.current = setInterval(() => {
+      setCountdown((prev) => (prev <= 0 ? 0 : prev - 1));
+    }, 1000);
+  };
 
   // OAuth 登录处理
   const handleOAuthLogin = async (provider: OAuthProvider) => {
@@ -68,20 +101,22 @@ export function StartUsingPage({}: StartUsingPageProps) {
       key: "wechatOutlined",
       icon: <WechatOutlined className="third-icon-page" />,
       name: "微信",
-      onClick: () => handleOAuthLogin("wechat"),
+      onClick: () => handleWeiQq(),
     },
     {
       id: 1,
       key: "qqOutlined",
       icon: <QqOutlined className="third-icon-page" />,
-      onClick: () => handleOAuthLogin("qq"),
+      onClick: () => handleWeiQq(),
       name: "QQ",
     },
     {
       id: 2,
       key: "img",
       icon: <img src={loginIcon1} />,
-      onClick: () => handleOAuthLogin("qq"),
+      onClick: () => {
+        setLoginIcon(false), setMore(false);
+      },
       name: "GitHub",
     },
     {
@@ -97,10 +132,11 @@ export function StartUsingPage({}: StartUsingPageProps) {
       key: "ellipsisOutlined",
       icon: <EllipsisOutlined className="third-icon-page" />,
       name: "更多",
-      onClick: () => setLoginIcon(true),
+      onClick: () => {
+        setMore(true), setLoginIcon(false);
+      },
     },
   ];
-  // const theme = isDark ? "dark" : "light";
   const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
@@ -124,18 +160,32 @@ export function StartUsingPage({}: StartUsingPageProps) {
     const updateTheme = () => {
       setIsDark(document.documentElement.classList.contains("theme-dark"));
     };
-
     updateTheme();
     const observer = new MutationObserver(updateTheme);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class"],
     });
-
     return () => observer.disconnect();
   }, []);
-  // 登录/激活逻辑
-
+  // 组件挂载时生成初始二维码
+  // useEffect(() => {
+  //   generateQrCode();
+  //   // 卸载时清除定时器
+  //   return () => {
+  //     if (timerRef.current) clearTimeout(timerRef.current);
+  //     if (intervalRef.current) clearInterval(intervalRef.current);
+  //   };
+  // }, []);
+  const handleWeiQq = () =>{
+    setLoginIcon(true)
+     generateQrCode();
+    // 卸载时清除定时器
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }
   const handleOnTypes = (item: any, index: number) => {
     setActiveIndex(index);
     setActiveKey(item.key);
@@ -156,11 +206,12 @@ export function StartUsingPage({}: StartUsingPageProps) {
       setCode("");
       return;
     }
-
+    setLoading(true);
     try {
       await phoneLogin(phone, code);
       setCodeError(false);
       messageApi.success("登录成功！");
+      setLoading(false);
       navigate("/", {
         state: { messages, requirements },
       });
@@ -168,6 +219,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       setCodeError(true);
       const err = error as { response?: { data?: { error?: string } } };
       messageApi.error(err.response?.data?.error || "登录失败");
+      setLoading(false);
     }
   };
 
@@ -218,7 +270,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       </div>
       {/* 右侧区域 */}
       <div className="right-section">
-        {isModalOpen && !loginIcon ? (
+        {isModalOpen && !loginIcon && !more ? (
           <div className="content-wrapper">
             <div className="login-title">欢迎回来</div>
             <Input
@@ -263,8 +315,13 @@ export function StartUsingPage({}: StartUsingPageProps) {
             </div>
 
             {/* 登录按钮 */}
-            <Button type="primary" className="login-btn" onClick={handleLogin}>
-              登录
+            <Button
+              type="primary"
+              className="login-btn"
+              onClick={handleLogin}
+              loading={loading}
+            >
+              {loading ? "登录中" : "登录"}
             </Button>
           </div>
         ) : loginIcon ? (
@@ -277,21 +334,70 @@ export function StartUsingPage({}: StartUsingPageProps) {
             }}
           >
             <div className="login-title">扫码登录</div>
-            <QRCodeSVG
-              value={link}
-              size={200}
-              bgColor="#fff"
-              fgColor="#000"
-              level="M"
-            />
-            <Input
-              prefix={<GiftOutlined className="login-card-input" />}
-              placeholder="请输入邀请码"
-              value={phone}
-              style={{ marginTop: "30px" }}
-              onChange={(e) => setPhone(e.target.value)}
-              className="login-input"
-            />
+
+            {!isExpired ? (
+              <>
+                <QRCodeSVG
+                  value={qrContent}
+                  size={200}
+                  bgColor="#fff"
+                  fgColor="#000"
+                  level="M"
+                />
+                <Input
+                  prefix={<GiftOutlined className="login-card-input" />}
+                  placeholder="请输入邀请码"
+                  value={phone}
+                  style={{ marginTop: "30px" }}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="login-input"
+                />
+              </>
+            ) : (
+              <div style={{ position: "relative" }}>
+                {" "}
+                <QRCodeSVG
+                  value={qrContent}
+                  size={200}
+                  bgColor="#fff"
+                  fgColor="#000"
+                  level="M"
+                  style={{ marginLeft: "120px" }}
+                />
+                <Input
+                  prefix={<GiftOutlined className="login-card-input" />}
+                  placeholder="请输入邀请码"
+                  value={phone}
+                  style={{ marginTop: "30px" }}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="login-input"
+                />
+                <div className="qr-expired-wrapper" onClick={generateQrCode}>
+                  {/* 刷新图标+文字 */}
+                  <Spin
+                    indicator={
+                      <ReloadOutlined
+                        className="reload-icon"
+                        style={{ fontSize: "50px" }}
+                        spin={false}
+                      />
+                    }
+                    className="reload-spin"
+                  />
+                  <span className="reload-text">刷新二维码</span>
+                </div>
+              </div>
+              // <span className="reload-text">刷新二维码</span>
+            )}
+          </div>
+        ) : more ? (
+          <div style={{textAlign:'center',marginBottom:"150px"}}>
+             <Button  className="login-button" type="primary" icon={<GoogleOutlined className="login-card-button"/>} >
+            继续使用 Google登录
+          </Button><br/>
+           <Button  className="login-button" type="primary" icon={<AppleOutlined className="login-card-button"/>} >
+            继续使用 Apple登录
+          </Button>
           </div>
         ) : (
           <div className="content-wrapper">
@@ -317,8 +423,6 @@ export function StartUsingPage({}: StartUsingPageProps) {
           <div>
             <div className="split-line-text">
               <div className="triangle" ref={triangleRef}></div>
-
-              {/* <div className="triangle" ref={triangleRef}> </div> */}
             </div>
 
             {/* 第三方登录 */}
