@@ -1,0 +1,36 @@
+/* 包装容器 */
+.wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Logo容器 */
+.affixLogoContainer {
+  z-index: 2;
+}
+
+/* 卡片内的Logo特殊样式 */
+.cardAffixLogo {
+  width: 100%;
+  height: 100%;
+}
+
+.cardAffixLogo .affixLogoContainer {
+  position: absolute !important; /* 在卡片内使用绝对定位 */
+  z-index: 1;
+  opacity: 0.8;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .affixLogoContainer {
+    transform: scale(0.9);
+  }
+}
+
+@media (max-width: 480px) {
+  .affixLogoContainer {
+    transform: scale(0.8);
+  }
+}
