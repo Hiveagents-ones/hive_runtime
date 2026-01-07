@@ -5,6 +5,7 @@ import {
   message as messageAnt,
   Modal,
   Spin,
+  Form,
 } from "antd";
 import { QRCodeSVG } from "qrcode.react";
 import { useState, useEffect, useRef } from "react";
@@ -32,7 +33,10 @@ import {
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import "./LoginPage.css"; // 样式文件
 const { Text } = Typography;
-
+const layout = {
+  labelCol: { span: 8 },
+  wrapperCol: { span: 16 },
+};
 /**
  * LoginPage - 登录弹窗组件
  * 可作为独立页面使用，也可作为弹窗嵌入其他页面
@@ -50,10 +54,9 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
   const [, setIsDark] = useState(false);
   const [phone, setPhone] = useState("");
   const [loginIcon, setLoginIcon] = useState(false);
-  const [code, setCode] = useState("");
   const [, setActiveKey] = useState<string>("qq");
   const [more, setMore] = useState(false);
-  const [codeError, setCodeError] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(true);
   const phoneReg = /^1[3-9]\d{9}$/;
   // 1. 状态管理：悬浮索引、选中索引（默认选中第二个图标，对应QQ）
@@ -63,7 +66,7 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
   // 二维码状态：内容、是否超时、倒计时
   const [qrContent, setQrContent] = useState<string>("https://www.example.com");
   const [isExpired, setIsExpired] = useState<boolean>(false);
-  const [, setCountdown] = useState<number>(60); // 2分钟=120秒
+  const [, setCountdown] = useState<number>(60); // 1分钟
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   // 2. Ref引用：存储图标DOM节点、三角形DOM节点
@@ -137,7 +140,6 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
       },
     },
   ];
-  // const theme = isDark ? "dark" : "light";
   const { messages = [], requirements = [] } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
@@ -169,7 +171,7 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
     setIsExpired(false);
     setCountdown(60);
 
-    // 2分钟后标记超时
+    // 1分钟后标记超时
     timerRef.current = setTimeout(() => {
       setIsExpired(true);
     }, 60 * 1000);
@@ -190,22 +192,21 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
   };
-  // 登录/激活逻辑
-  const handleLogin = async () => {
-    if (!phone || !code) {
-      messageApi.warning("请填写手机号和验证码");
-      return;
-    }
-    if (!phoneReg.test(phone)) {
-      messageApi.warning("请输入正确的手机号码");
-      setPhone("");
-      setCode("");
-      return;
-    }
+
+  const onFinish = async (values: any) => {
+    let phone = values.phone;
+    let verificationCode = values.verificationCode;
+    let invitationCode = values.invitationCode;
 
     try {
-      await phoneLogin(phone, code);
-      setCodeError(false);
+      setLoading(true);
+      await phoneLogin(phone, verificationCode, invitationCode);
+      messageApi.success("登录成功！");
+      setLoading(false);
+      navigate("/", {
+        state: { messages, requirements },
+      });
+
       messageApi.success("登录成功！");
       setIsModalOpen(false);
       onClose?.();
@@ -217,10 +218,10 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
         });
       }
     } catch (error: unknown) {
-      setCodeError(true);
       const err = error as { response?: { data?: { error?: string } } };
       messageApi.error(err.response?.data?.error || "登录失败");
     }
+    setLoading(false);
   };
 
   // 获取验证码
@@ -287,51 +288,81 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
             <div>
               {" "}
               <div className="title">登录</div>
-              <Input
-                prefix={<UserOutlined className="login-card-input" />}
-                placeholder="请输入手机号"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="login-input"
-              />
-              {/* 验证码输入框 + 获login取按钮 */}
-              <div className="code-wrapper">
-                <Input
-                  className="code-wrapper-input"
-                  prefix={<LockOutlined className="login-card-input" />}
-                  placeholder="请输入验证码"
-                  value={code}
-                  onChange={(e) => {
-                    setCode(e.target.value);
-                    setCodeError(false); // 输入时清除错误
-                  }}
-                />{" "}
-                <Button onClick={handleGetCode} className="code-btn">
-                  获取验证码
-                </Button>
-              </div>
-              {/* 邀请码 */}
-              <div>
-                <Input
-                  prefix={<GiftOutlined className="login-card-input" />}
-                  placeholder="请输入邀请码"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="login-input"
-                />
-              </div>
-              {/* 验证码错误提示（条件显示） */}
-              {codeError && (
-                <Text className="error-text">验证码有误，请重试。</Text>
-              )}
-              {/* 登录按钮 */}
-              <Button
-                type="primary"
-                className="login-btn"
-                onClick={handleLogin}
+              <Form
+                {...layout}
+                name="nest-messages"
+                onFinish={onFinish}
+                style={{ maxWidth: 600, marginLeft: "180px" }}
               >
-                登录
-              </Button>
+                <Form.Item
+                  name={["phone"]}
+                  label=""
+                  // rules={[
+                  //   {
+                  //     required: true,
+                  //     message: "请输入手机号",
+                  //   },
+                  // ]}
+                >
+                  <Input
+                    prefix={<UserOutlined className="login-card-input" />}
+                    placeholder="请输入手机号"
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="login-input"
+                  />
+                </Form.Item>
+                <Form.Item
+                  name={["verificationCode"]}
+                  label=""
+                  rules={[
+                    {
+                      required: true,
+                      message: "验证码有误，请重试。",
+                    },
+                  ]}
+                  className="code-input-item"
+                >
+                  {/* 验证码输入框 + 获login取按钮 */}
+                  <div className="login-wrapper">
+                    <Input
+                      className="login-wrapper-input"
+                      prefix={<LockOutlined className="login-card-input" />}
+                      placeholder="请输入验证码"
+                    />{" "}
+                    <Button onClick={handleGetCode} className="code-btn">
+                      获取验证码
+                    </Button>
+                  </div>
+                </Form.Item>
+
+                <Form.Item
+                  name={["invitationCode"]}
+                  label=""
+                  // rules={[
+                  //   {
+                  //     required: true,
+                  //     message: "请输入邀请码",
+                  //   },
+                  // ]}
+                >
+                  <Input
+                    prefix={<GiftOutlined className="login-card-input" />}
+                    placeholder="请输入邀请码"
+                    className="login-input"
+                  />
+                </Form.Item>
+
+                <Form.Item label={null}>
+                  <Button
+                    type="primary"
+                    htmlType="submit"
+                    className="model-btn"
+                    loading={loading}
+                  >
+                    {loading ? "登录中" : "登录"}
+                  </Button>
+                </Form.Item>
+              </Form>
             </div>
           ) : more ? (
             <div style={{ margin: "100px auto" }}>
@@ -414,21 +445,6 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
                   </div>
                 </div>
               )}
-              {/* <QRCodeSVG
-                value={qrContent}
-                size={200}
-                bgColor="#fff"
-                fgColor="#000"
-                level="M"
-              />
-              <Input
-                prefix={<GiftOutlined className="login-card-input" />}
-                placeholder="请输入邀请码"
-                value={phone}
-                style={{ marginTop: "30px" }}
-                onChange={(e) => setPhone(e.target.value)}
-                className="login-input"
-              /> */}
             </div>
           )}
         </div>
