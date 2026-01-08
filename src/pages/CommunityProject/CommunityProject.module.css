@@ -7,7 +7,7 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 /* 噪点效果 */
@@ -30,7 +30,7 @@
   flex: 1;
   height: 100%;
   position: relative;
-  overflow-x: hidden;
+  overflow: hidden;
   z-index: 2;
 }
 
@@ -43,6 +43,7 @@
   height: 48px;
   flex-shrink: 0;
   margin: 100px 0;
+  margin-bottom: 50px;
   position: relative;
   z-index: 100;
 }
@@ -68,13 +69,16 @@
 /* 项目列表容器 */
 .projectList {
   position: relative;
-  width: 95%;
+  width: 97%;
   margin: 0 auto !important;
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  min-height: 500px;
+  max-height: 100%;
   z-index: 10;
+  padding-bottom: 300px;
+  padding: 50px 40px 300px 40px;
+  overflow-y: auto;
 }
 
 /* 项目项基础样式 */
