@@ -86,6 +86,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
 
   // OAuth 登录处理
   const handleOAuthLogin = async (provider: OAuthProvider) => {
+    
     try {
       await initiateOAuthLogin(provider);
     } catch (error) {
@@ -100,13 +101,13 @@ export function StartUsingPage({}: StartUsingPageProps) {
       key: "wechatOutlined",
       icon: <WechatOutlined className="third-icon-page" />,
       name: "微信",
-      onClick: () => handleWeiQq(),
+      onClick: () => handleWeiQq("weixin"),
     },
     {
       id: 1,
       key: "qqOutlined",
       icon: <QqOutlined className="third-icon-page" />,
-      onClick: () => handleWeiQq(),
+      onClick: () => handleWeiQq("qq"),
       name: "QQ",
     },
     {
@@ -167,7 +168,8 @@ export function StartUsingPage({}: StartUsingPageProps) {
     });
     return () => observer.disconnect();
   }, []);
-  const handleWeiQq = () => {
+  const handleWeiQq = (type: any) => {
+    handleOAuthLogin(type);
     setLoginIcon(true);
     generateQrCode();
     // 卸载时清除定时器

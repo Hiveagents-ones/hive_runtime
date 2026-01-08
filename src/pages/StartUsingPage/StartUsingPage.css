@@ -499,6 +499,7 @@
   box-shadow: none !important;
   /* 去除hover时的边框 */
   border-color: transparent !important;
+  background-color: red;
 }
 
 /* 若需要隐藏 Form.Item 验证错误时的红色边框，添加以下样式 */
@@ -508,8 +509,9 @@
   ):hover,
 .code-input-item .ant-input-affix-wrapper:focus,
 .code-input-item .ant-input-affix-wrapper-focused {
-  border-color: transparent !important;
-  box-shadow: none !important;
+  background-color: none;
+  /* border-color: transparent !important;
+  box-shadow: none !important; */
 }
 
 /* 保留错误提示文字的样式（如需调整可自定义） */

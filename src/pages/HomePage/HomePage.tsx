@@ -8,7 +8,15 @@ import {
   RequirementsLayout,
 } from "../../components";
 import { BorderBeam } from "@/components/ui/border-beam";
-import { Button, Upload, Image, Card, Typography, Popover, message as antMessage } from "antd";
+import {
+  Button,
+  Upload,
+  Image,
+  Card,
+  Typography,
+  Popover,
+  message as antMessage,
+} from "antd";
 import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
@@ -135,7 +143,9 @@ export function HomePage({ className }: HomePageProps) {
   // 发送消息中状态
   const [isSending, setIsSending] = useState(false);
   // 正在流式传输的需求索引
-  const [streamingRequirementIndex, setStreamingRequirementIndex] = useState<number | null>(null);
+  const [streamingRequirementIndex, setStreamingRequirementIndex] = useState<
+    number | null
+  >(null);
   // 存储正在流式传输的需求的原始 JSON 内容
   const streamingRequirementJsonRef = useRef<Map<number, string>>(new Map());
   const mainContentRef = useRef<HTMLElement>(null);
@@ -165,7 +175,7 @@ export function HomePage({ className }: HomePageProps) {
             src="https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png"
             // className="avatar__image"
           />{" "}
-          <span 
+          <span
             style={{
               height: "45px",
               width: "90px",
@@ -260,7 +270,7 @@ export function HomePage({ className }: HomePageProps) {
 
     const updateHeight = () => {
       const height = inputContainer.offsetHeight + 24; // 加上底部间距
-      mainContent.style.setProperty('--input-container-height', `${height}px`);
+      mainContent.style.setProperty("--input-container-height", `${height}px`);
     };
 
     // 初始化
@@ -329,7 +339,10 @@ export function HomePage({ className }: HomePageProps) {
     let cleaned = content;
     // 移除内部标记标题
     cleaned = cleaned.replace(/#{1,3}\s*第[一二]部分[：:]\s*对话内容\s*/g, "");
-    cleaned = cleaned.replace(/#{1,3}\s*第[一二]部分[：:]\s*需求\s*JSON[\s\S]*/gi, "");
+    cleaned = cleaned.replace(
+      /#{1,3}\s*第[一二]部分[：:]\s*需求\s*JSON[\s\S]*/gi,
+      ""
+    );
     cleaned = cleaned.replace(/#{1,3}\s*对话内容\s*\n?/g, "");
     cleaned = cleaned.replace(/#{1,3}\s*需求\s*JSON[\s\S]*/gi, "");
     // 移除 JSON 代码块（包括不完整的）
@@ -390,12 +403,19 @@ export function HomePage({ className }: HomePageProps) {
       }
 
       // 辅助函数：从原始 JSON 字符串中解析需求数据
-      const parseRequirementFromJson = (rawJson: string): { content: string; type: string; deliveryStandards: string[] } => {
+      const parseRequirementFromJson = (
+        rawJson: string
+      ): { content: string; type: string; deliveryStandards: string[] } => {
         // 尝试提取 content 字段
         let content = "";
-        const contentMatch = rawJson.match(/"content"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+        const contentMatch = rawJson.match(
+          /"content"\s*:\s*"((?:[^"\\]|\\.)*)"/
+        );
         if (contentMatch) {
-          content = contentMatch[1].replace(/\\"/g, '"').replace(/\\n/g, '\n').replace(/\\\\/g, '\\');
+          content = contentMatch[1]
+            .replace(/\\"/g, '"')
+            .replace(/\\n/g, "\n")
+            .replace(/\\\\/g, "\\");
         }
 
         // 尝试提取 type 字段
@@ -407,13 +427,20 @@ export function HomePage({ className }: HomePageProps) {
 
         // 尝试提取 delivery_standards 数组
         const deliveryStandards: string[] = [];
-        const dsMatch = rawJson.match(/"delivery_standards"\s*:\s*\[([\s\S]*?)(?:\]|$)/);
+        const dsMatch = rawJson.match(
+          /"delivery_standards"\s*:\s*\[([\s\S]*?)(?:\]|$)/
+        );
         if (dsMatch) {
           const dsContent = dsMatch[1];
           // 匹配所有完整的字符串
           const stringMatches = dsContent.matchAll(/"((?:[^"\\]|\\.)*)"/g);
           for (const match of stringMatches) {
-            deliveryStandards.push(match[1].replace(/\\"/g, '"').replace(/\\n/g, '\n').replace(/\\\\/g, '\\'));
+            deliveryStandards.push(
+              match[1]
+                .replace(/\\"/g, '"')
+                .replace(/\\n/g, "\n")
+                .replace(/\\\\/g, "\\")
+            );
           }
         }
 
@@ -426,7 +453,9 @@ export function HomePage({ className }: HomePageProps) {
           // 累积原始 token
           streamingContentRef.current += token;
           // 实时清理并显示（过滤掉 JSON 和内部标记）
-          const cleanedContent = cleanStreamingContent(streamingContentRef.current);
+          const cleanedContent = cleanStreamingContent(
+            streamingContentRef.current
+          );
           // 更新流式消息内容 - 创建新对象以触发 React 重新渲染
           setMessages((prev) => {
             return prev.map((msg) =>
@@ -452,7 +481,8 @@ export function HomePage({ className }: HomePageProps) {
         },
         onRequirementToken: (data) => {
           // 流式 token - 追加到原始 JSON 并更新解析后的内容
-          const currentJson = streamingRequirementJsonRef.current.get(data.index) || "";
+          const currentJson =
+            streamingRequirementJsonRef.current.get(data.index) || "";
           const newJson = currentJson + data.content;
           streamingRequirementJsonRef.current.set(data.index, newJson);
 
@@ -602,7 +632,13 @@ export function HomePage({ className }: HomePageProps) {
       setLoading(false);
       setIsSending(false);
     }
-  }, [inputValue, isSending, messages.length, conversationId, showRequirements]);
+  }, [
+    inputValue,
+    isSending,
+    messages.length,
+    conversationId,
+    showRequirements,
+  ]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -703,7 +739,11 @@ export function HomePage({ className }: HomePageProps) {
             requirementsVisible ? "requirements-container--visible" : ""
           }`}
         >
-          <RequirementsLayout messages={messages} requirements={requirements} streamingRequirementIndex={streamingRequirementIndex} />
+          <RequirementsLayout
+            messages={messages}
+            requirements={requirements}
+            streamingRequirementIndex={streamingRequirementIndex}
+          />
         </div>
       )}
 
@@ -714,9 +754,16 @@ export function HomePage({ className }: HomePageProps) {
             requirementsVisible ? "confirm-button-container--visible" : ""
           }`}
         >
-          <InteractiveHoverButton onClick={handleConfirmRequirements}>
-            需求确认
-          </InteractiveHoverButton>
+          <InteractiveHoverButton
+              onClick={handleConfirmRequirements}
+              disabled={isSending}
+            >
+              {isSending ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                "需求确认"
+              )}
+            </InteractiveHoverButton>
         </div>
       )}
 
