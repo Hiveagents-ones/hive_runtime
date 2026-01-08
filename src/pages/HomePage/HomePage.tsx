@@ -466,18 +466,20 @@ export function HomePage({ className }: HomePageProps) {
           });
         },
         onRequirementStart: (data) => {
+          console.log("data", data);
+
           // 新需求开始 - 创建一个空的流式需求
-          const newReq: Requirement = {
-            id: `streaming-${Date.now()}-${data.index}`,
-            content: "",
-            type: "需求",
-            deliveryStandards: [],
-            isStreaming: true,
-            rawJson: "",
-          };
-          streamingRequirementJsonRef.current.set(data.index, "");
-          setStreamingRequirementIndex(data.index);
-          setRequirements((prev) => [...prev, newReq]);
+          // const newReq: Requirement = {
+          //   id: `streaming-${Date.now()}-${data.index}`,
+          //   content: "",
+          //   type: "需求",
+          //   deliveryStandards: [],
+          //   isStreaming: true,
+          //   rawJson: "",
+          // };
+          // streamingRequirementJsonRef.current.set(data.index, "");
+          // setStreamingRequirementIndex(data.index);
+          // setRequirements((prev) => [...prev, newReq]);
         },
         onRequirementToken: (data) => {
           // 流式 token - 追加到原始 JSON 并更新解析后的内容
@@ -755,15 +757,15 @@ export function HomePage({ className }: HomePageProps) {
           }`}
         >
           <InteractiveHoverButton
-              onClick={handleConfirmRequirements}
-              disabled={isSending}
-            >
-              {isSending ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : (
-                "需求确认"
-              )}
-            </InteractiveHoverButton>
+            onClick={handleConfirmRequirements}
+            disabled={isSending}
+          >
+            {isSending ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              "需求确认"
+            )}
+          </InteractiveHoverButton>
         </div>
       )}
 
