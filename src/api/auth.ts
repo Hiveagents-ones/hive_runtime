@@ -17,7 +17,7 @@
  * }
  * ```
  */
-import apiClient from './client';
+import apiClient from "./client";
 
 // ============ Types ============
 
@@ -45,7 +45,7 @@ export interface SocialAccount {
   created_at: string;
 }
 
-export type OAuthProvider = 'wechat' | 'qq' | 'github';
+export type OAuthProvider = "wechat" | "qq" | "github";
 
 // ============ Constants ============
 
@@ -57,16 +57,16 @@ export const OAUTH_PROVIDERS: Record<
     color: string;
   }
 > = {
-  wechat: { name: '微信', icon: 'WechatOutlined', color: '#07C160' },
-  qq: { name: 'QQ', icon: 'QqOutlined', color: '#12B7F5' },
-  github: { name: 'GitHub', icon: 'GithubOutlined', color: '#333' },
+  wechat: { name: "微信", icon: "WechatOutlined", color: "#07C160" },
+  qq: { name: "QQ", icon: "QqOutlined", color: "#12B7F5" },
+  github: { name: "GitHub", icon: "GithubOutlined", color: "#333" },
 };
 
 // ============ Storage Keys ============
 
-const TOKEN_KEY = 'auth_token';
-const REFRESH_TOKEN_KEY = 'refresh_token';
-const OAUTH_STATE_KEY = 'oauth_state';
+const TOKEN_KEY = "auth_token";
+const REFRESH_TOKEN_KEY = "refresh_token";
+const OAUTH_STATE_KEY = "oauth_state";
 
 // ============ API Functions ============
 
@@ -111,7 +111,9 @@ export async function handleOAuthCallback(
  * @returns List of social accounts
  */
 export async function getSocialAccounts(): Promise<SocialAccount[]> {
-  const response = await apiClient.get<SocialAccount[]>('/auth/oauth/accounts/');
+  const response = await apiClient.get<SocialAccount[]>(
+    "/auth/oauth/accounts/"
+  );
   return response.data;
 }
 
@@ -120,7 +122,9 @@ export async function getSocialAccounts(): Promise<SocialAccount[]> {
  *
  * @param provider - The OAuth provider to unbind
  */
-export async function unbindSocialAccount(provider: OAuthProvider): Promise<void> {
+export async function unbindSocialAccount(
+  provider: OAuthProvider
+): Promise<void> {
   await apiClient.delete(`/auth/oauth/unbind/${provider}/`);
 }
 
@@ -204,7 +208,9 @@ export function validateOAuthState(state: string): boolean {
  *
  * @param provider - The OAuth provider to use
  */
-export async function initiateOAuthLogin(provider: OAuthProvider): Promise<void> {
+export async function initiateOAuthLogin(
+  provider: OAuthProvider
+): Promise<void> {
   const { auth_url, state } = await getOAuthAuthorizeUrl(provider);
   storeOAuthState(state);
   window.location.href = auth_url;
@@ -227,7 +233,7 @@ export async function completeOAuthLogin(
 ): Promise<OAuthCallbackResponse> {
   // Validate state
   if (!validateOAuthState(state)) {
-    throw new Error('Invalid OAuth state - possible CSRF attack');
+    throw new Error("Invalid OAuth state - possible CSRF attack");
   }
 
   // Exchange code for tokens
@@ -265,8 +271,12 @@ export interface SendCodeResponse {
  * @param phone - Phone number
  * @returns Success message
  */
-export async function sendVerificationCode(phone: string): Promise<SendCodeResponse> {
-  const response = await apiClient.post('/auth/oauth/phone/send-code/', { phone });
+export async function sendVerificationCode(
+  phone: string
+): Promise<SendCodeResponse> {
+  const response = await apiClient.post("/auth/oauth/phone/send-code/", {
+    phone,
+  });
   return response.data;
 }
 
@@ -277,8 +287,17 @@ export async function sendVerificationCode(phone: string): Promise<SendCodeRespo
  * @param code - Verification code
  * @returns Login response with tokens and user info
  */
-export async function phoneLogin(phone: string, code: string): Promise<PhoneLoginResponse> {
-  const response = await apiClient.post('/auth/oauth/phone/login/', { phone, code });
+
+export async function phoneLogin(
+  phone: string,
+  verificationCode: string,
+  invitationCode: string
+): Promise<PhoneLoginResponse> {
+  const response = await apiClient.post("/auth/oauth/phone/login/", {
+    phone,
+    verificationCode,
+    invitationCode,
+  });
   const data = response.data as PhoneLoginResponse;
 
   // Store tokens

@@ -1,4 +1,4 @@
-import { Button, Input, Typography, message as messageAnt, Spin } from "antd";
+import { Button, Input, message as messageAnt, Spin, Form } from "antd";
 import { useState, useEffect, useRef } from "react";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
@@ -26,8 +26,10 @@ import {
   type OAuthProvider,
 } from "../../api/auth";
 import "./StartUsingPage.css"; // 样式文件
-const { Text } = Typography;
-
+const layout = {
+  labelCol: { span: 8 },
+  wrapperCol: { span: 16 },
+};
 /**
  * StartUsingPage - 首页
  */
@@ -41,14 +43,11 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
-  const [codeError, setCodeError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-
   // 二维码状态：内容、是否超时、倒计时
   const [qrContent, setQrContent] = useState<string>("https://www.example.com");
   const [isExpired, setIsExpired] = useState<boolean>(false);
-  const [, setCountdown] = useState<number>(60); // 2分钟=120秒
+  const [, setCountdown] = useState<number>(60); // 1分钟
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -74,7 +73,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
     setIsExpired(false);
     setCountdown(60);
 
-    // 2分钟后标记超时
+    // 1分钟后标记超时
     timerRef.current = setTimeout(() => {
       setIsExpired(true);
     }, 60 * 1000);
@@ -168,59 +167,38 @@ export function StartUsingPage({}: StartUsingPageProps) {
     });
     return () => observer.disconnect();
   }, []);
-  // 组件挂载时生成初始二维码
-  // useEffect(() => {
-  //   generateQrCode();
-  //   // 卸载时清除定时器
-  //   return () => {
-  //     if (timerRef.current) clearTimeout(timerRef.current);
-  //     if (intervalRef.current) clearInterval(intervalRef.current);
-  //   };
-  // }, []);
-  const handleWeiQq = () =>{
-    setLoginIcon(true)
-     generateQrCode();
+  const handleWeiQq = () => {
+    setLoginIcon(true);
+    generateQrCode();
     // 卸载时清除定时器
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }
+  };
   const handleOnTypes = (item: any, index: number) => {
     setActiveIndex(index);
     setActiveKey(item.key);
     item.onClick();
   };
-  const handleLogin = async () => {
-    if (!phone) {
-      messageApi.warning("请填写手机号");
-      return;
-    }
-    if (!code) {
-      messageApi.warning("请填写验证码");
-      return;
-    }
-    if (!phoneReg.test(phone)) {
-      messageApi.warning("请输入正确的手机号码");
-      setPhone("");
-      setCode("");
-      return;
-    }
-    setLoading(true);
+  const onFinish = async (values: any) => {
+    let phone = values.phone;
+    let verificationCode = values.verificationCode;
+    let invitationCode = values.invitationCode;
+
     try {
-      await phoneLogin(phone, code);
-      setCodeError(false);
+      setLoading(true);
+      await phoneLogin(phone, verificationCode, invitationCode);
       messageApi.success("登录成功！");
       setLoading(false);
       navigate("/", {
         state: { messages, requirements },
       });
     } catch (error: unknown) {
-      setCodeError(true);
       const err = error as { response?: { data?: { error?: string } } };
       messageApi.error(err.response?.data?.error || "登录失败");
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   // 获取验证码
@@ -245,17 +223,13 @@ export function StartUsingPage({}: StartUsingPageProps) {
       messageApi.error(err.response?.data?.error || "发送验证码失败");
     }
   };
-
   const showModal = () => {
     setIsModalOpen(true);
   };
-
   return (
     <div className="page-container">
       {contextHolder}
-
       {/* 左侧区域 */}
-
       <div className="left-section">
         <div className="logo">ONES</div>
         <div className="debug-text">
@@ -273,56 +247,82 @@ export function StartUsingPage({}: StartUsingPageProps) {
         {isModalOpen && !loginIcon && !more ? (
           <div className="content-wrapper">
             <div className="login-title">欢迎回来</div>
-            <Input
-              prefix={<UserOutlined className="login-card-input" />}
-              placeholder="请输入手机号"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="login-input"
-            />
 
-            {/* 验证码输入框 + 获login取按钮 */}
-            <div className="login-wrapper">
-              <Input
-                className="login-wrapper-input"
-                prefix={<LockOutlined className="login-card-input" />}
-                placeholder="请输入验证码"
-                value={code}
-                onChange={(e) => {
-                  setCode(e.target.value);
-                  setCodeError(false); // 输入时清除错误
-                }}
-              />{" "}
-              <Button onClick={handleGetCode} className="code-btn">
-                获取验证码
-              </Button>
-            </div>
-
-            {/* 验证码错误提示（条件显示） */}
-            {codeError && (
-              <Text className="error-text">验证码有误，请重试。</Text>
-            )}
-            {/* 验证码输入框 + 获login取按钮 */}
-            {/* 邀请码 */}
-            <div>
-              <Input
-                prefix={<GiftOutlined className="login-card-input" />}
-                placeholder="请输入邀请码"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="login-input"
-              />
-            </div>
-
-            {/* 登录按钮 */}
-            <Button
-              type="primary"
-              className="login-btn"
-              onClick={handleLogin}
-              loading={loading}
+            <Form
+              {...layout}
+              name="nest-messages"
+              onFinish={onFinish}
+              style={{ maxWidth: 600 }}
             >
-              {loading ? "登录中" : "登录"}
-            </Button>
+              <Form.Item
+                name={["phone"]}
+                label=""
+                // rules={[
+                //   {
+                //     required: true,
+                //     message: "请输入手机号",
+                //   },
+                // ]}
+              >
+                <Input
+                  prefix={<UserOutlined className="login-card-input" />}
+                  placeholder="请输入手机号"
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="login-input"
+                />
+              </Form.Item>
+              <Form.Item
+                name={["verificationCode"]}
+                label=""
+                rules={[
+                  {
+                    required: true,
+                    message: "验证码有误，请重试。",
+                  },
+                ]}
+                className="code-input-item"
+              >
+                {/* 验证码输入框 + 获login取按钮 */}
+                <div className="login-wrapper">
+                  <Input
+                    className="login-wrapper-input"
+                    prefix={<LockOutlined className="login-card-input" />}
+                    placeholder="请输入验证码"
+                  />{" "}
+                  <Button onClick={handleGetCode} className="code-btn">
+                    获取验证码
+                  </Button>
+                </div>
+              </Form.Item>
+
+              <Form.Item
+                name={["invitationCode"]}
+                label=""
+                // rules={[
+                //   {
+                //     required: true,
+                //     message: "请输入邀请码",
+                //   },
+                // ]}
+              >
+                <Input
+                  prefix={<GiftOutlined className="login-card-input" />}
+                  placeholder="请输入邀请码"
+                  className="login-input"
+                />
+              </Form.Item>
+
+              <Form.Item label={null}>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  className="login-btn"
+                  loading={loading}
+                >
+                  {loading ? "登录中" : "登录"}
+                </Button>
+              </Form.Item>
+            </Form>
           </div>
         ) : loginIcon ? (
           <div
@@ -387,17 +387,25 @@ export function StartUsingPage({}: StartUsingPageProps) {
                   <span className="reload-text">刷新二维码</span>
                 </div>
               </div>
-              // <span className="reload-text">刷新二维码</span>
             )}
           </div>
         ) : more ? (
-          <div style={{textAlign:'center',marginBottom:"150px"}}>
-             <Button  className="login-button" type="primary" icon={<GoogleOutlined className="login-card-button"/>} >
-            继续使用 Google登录
-          </Button><br/>
-           <Button  className="login-button" type="primary" icon={<AppleOutlined className="login-card-button"/>} >
-            继续使用 Apple登录
-          </Button>
+          <div style={{ textAlign: "center", marginBottom: "150px" }}>
+            <Button
+              className="login-button"
+              type="primary"
+              icon={<GoogleOutlined className="login-card-button" />}
+            >
+              继续使用 Google登录
+            </Button>
+            <br />
+            <Button
+              className="login-button"
+              type="primary"
+              icon={<AppleOutlined className="login-card-button" />}
+            >
+              继续使用 Apple登录
+            </Button>
           </div>
         ) : (
           <div className="content-wrapper">
