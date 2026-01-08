@@ -58,9 +58,6 @@ const ProjectItem: React.FC<ProjectItemProps> = ({
 
   return (
     <AffixLogo
-      position="bottom-right"
-      offsetX={5}
-      offsetY={5}
       positionType="absolute" // 在卡片内使用绝对定位
       style={{ position: "relative", height: "100%" }}
     >
