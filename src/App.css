@@ -61,10 +61,7 @@
 /* ========================================
  * App Dock
  * ======================================== */
-.app-dock {
-  z-index: 1001; /* 高于 antd Drawer 的 z-index (1000) */
-  animation: dockFadeIn 0.3s ease;
-}
+
 
 @keyframes dockFadeIn {
   from {
@@ -75,9 +72,7 @@
   }
 }
 
-.dock-avatar {
-  cursor: pointer;
-}
+
 .app-search {
   width: 261px;
   border-radius: 50px;

@@ -157,6 +157,7 @@
 .login-input:not(:focus):not(:hover) {
   background-color: var(--color-nav-item-bg-hover);
   color: var(--color-text-link);
+   border: 1px solid var(--color-nav-indicator);
 }
 .login-wrapper-input:hover,
 .login-wrapper-input:active,
@@ -229,15 +230,15 @@
   border-radius: 40px;
   margin: 14px;
   border: none;
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4),
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4),
     0 0 0 2px rgba(255, 255, 255, 0.15),
     inset 0 2px 15px rgba(255, 255, 255, 0.3);
   transform: scale(1.05);
 }
 .code-btn:hover,
 .code-btn:active {
-  background-color: var(--color-brand-primary-lightest) !important;
-  color: var(--color-text-link) !important;
+   background-color: var(--color-nav-item-bg-hover);
+  color: var(--color-text-link);
 }
 .login-btn {
   position: relative;
@@ -499,6 +500,7 @@
   box-shadow: none !important;
   /* 去除hover时的边框 */
   border-color: transparent !important;
+  background-color: red;
 }
 
 /* 若需要隐藏 Form.Item 验证错误时的红色边框，添加以下样式 */
@@ -508,8 +510,9 @@
   ):hover,
 .code-input-item .ant-input-affix-wrapper:focus,
 .code-input-item .ant-input-affix-wrapper-focused {
-  border-color: transparent !important;
-  box-shadow: none !important;
+  background-color: none;
+  /* border-color: transparent !important;
+  box-shadow: none !important; */
 }
 
 /* 保留错误提示文字的样式（如需调整可自定义） */

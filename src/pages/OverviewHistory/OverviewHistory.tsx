@@ -3,6 +3,7 @@ import * as echarts from "echarts";
 import { Tabs, Progress, Row, Spin, Card, Typography } from "antd";
 import "antd/dist/reset.css";
 import "./OverviewHistory.css";
+import { HeaderSearch } from "../../components";
 import {
   TeamOutlined,
   HourglassOutlined,
@@ -236,6 +237,7 @@ export function OverviewHistory() {
   };
   return (
     <div className="overview">
+      <HeaderSearch/>
       {/* 数据概览区域 */}
       <h3 className="overview-h3">我的数据</h3>
 
