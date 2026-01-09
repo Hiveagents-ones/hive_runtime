@@ -224,6 +224,7 @@
 .confimBtn:disabled {
   background-color: var(--v-ball-chat-send-btn-bg-color) !important;
   opacity: 0.4;
+  color: #c3c3c3;
 }
 
 /* ========== 输入区域 ========== */

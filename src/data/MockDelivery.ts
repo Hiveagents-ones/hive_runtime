@@ -1,6 +1,6 @@
-import type { fileListProps } from "@/type/delivery";
+import type { fileGroupProps } from "@/type/delivery";
 
-export const filesList: fileListProps[] = [
+export const filesList: fileGroupProps[] = [
   {
     id: 1,
     type: "pdf",
