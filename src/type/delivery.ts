@@ -1,11 +1,8 @@
-interface filesItemProps {
+// 文件类型分组显示
+export interface fileGroupProps {
   id: number;
-  name: string;
-}
-export interface fileListProps {
-  id: number;
-  type: string;
+  type: "pdf" | "excel" | "other";
   name: string;
   expanded: boolean;
-  files: filesItemProps[];
+  files: { id: number; name: string }[];
 }

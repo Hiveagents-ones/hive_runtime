@@ -1,11 +1,21 @@
 // Work.tsx
 import { useEffect, useState } from "react";
-import { Input, Button, Tree, Checkbox, Image, Empty } from "antd";
+import {
+  Input,
+  Button,
+  Tree,
+  Checkbox,
+  Image,
+  Empty,
+  message,
+  Spin,
+} from "antd";
 import {
   SearchOutlined,
   DownloadOutlined,
   EyeOutlined,
   DoubleLeftOutlined,
+  LoadingOutlined,
 } from "@ant-design/icons";
 import type { GetProps, TreeDataNode } from "antd";
 import { DndContext } from "@dnd-kit/core";
@@ -123,7 +133,12 @@ function convertToDocItems(files: ApiFile[]): DocItemProps[] {
   }));
 }
 
-const Work: React.FC<WorkProps> = ({ onClosePage, projectId, sseArtifacts = [], executionRoundId: _executionRoundId }) => {
+const Work: React.FC<WorkProps> = ({
+  onClosePage,
+  projectId,
+  sseArtifacts = [],
+  executionRoundId: _executionRoundId,
+}) => {
   const [searchText, setSearchText] = useState("");
   const [docAllDownload, setDocAllDownload] = useState<boolean>(false);
   const [docItems, setDocItems] = useState<DocItemProps[]>([]);
@@ -131,15 +146,18 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId, sseArtifacts = [], 
   const [loading, setLoading] = useState<boolean>(true);
   const [fileCount, setFileCount] = useState(0);
   // SSE 实时创建的文件列表（用于未来扩展）
-  const [_sseFiles, setSseFiles] = useState<{ name: string; path: string; agentName: string }[]>([]);
-
+  const [_sseFiles, setSseFiles] = useState<
+    { name: string; path: string; agentName: string }[]
+  >([]);
+  const [messageApi, contextHolder] = message.useMessage();
+  const [searchLoading, setSearchLoading] = useState(false);
   // 监听 SSE artifacts 更新，实时追加到文件列表
   useEffect(() => {
     if (sseArtifacts.length > 0) {
       const newFiles = sseArtifacts.map((artifact) => ({
         name: artifact.fileName,
         path: artifact.filePath || artifact.fileName,
-        agentName: artifact.generatedBy || 'Agent',
+        agentName: artifact.generatedBy || "Agent",
       }));
       setSseFiles(newFiles);
 
@@ -154,13 +172,13 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId, sseArtifacts = [], 
         // 添加一个"实时生成"文件夹
         const sseFolder: TreeDataNode = {
           title: `🔄 实时生成 (${newFiles.length})`,
-          key: 'sse-folder',
+          key: "sse-folder",
           children: sseTreeNodes,
         };
 
         setTreeData((prev) => {
           // 移除旧的 SSE 文件夹，添加新的
-          const filtered = prev.filter((node) => node.key !== 'sse-folder');
+          const filtered = prev.filter((node) => node.key !== "sse-folder");
           return [sseFolder, ...filtered];
         });
         setFileCount((prev) => prev + newFiles.length);
@@ -213,12 +231,20 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId, sseArtifacts = [], 
     if (!projectId) {
       return;
     }
+    setSearchLoading(true);
     try {
       const file = await fileApi.searchPreviewFiles(name, projectId);
       // console.log("files:", file);
-      setDocItems(convertToDocItems(file));
+      if (file.length > 0) {
+        setDocItems(convertToDocItems(file));
+        setSearchLoading(false);
+      } else {
+        messageApi.warning("未找到该文件");
+        setSearchLoading(false);
+      }
     } catch (err) {
       console.error("Failed to fetch file data:", err);
+      setSearchLoading(false);
     }
   };
 
@@ -283,6 +309,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId, sseArtifacts = [], 
 
   return (
     <DndContext>
+      {contextHolder}
       <div className={styles.workContainer}>
         {loading ? (
           <Loading />
@@ -301,7 +328,19 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId, sseArtifacts = [], 
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   onPressEnter={() => onSearch(searchText)}
-                  suffix={<SearchOutlined style={{ color: "#999" }} />}
+                  disabled={searchLoading}
+                  suffix={
+                    searchLoading ? (
+                      <Spin
+                        size="small"
+                        indicator={
+                          <LoadingOutlined style={{ color: "#999" }} spin />
+                        }
+                      />
+                    ) : (
+                      <SearchOutlined style={{ color: "#999" }} />
+                    )
+                  }
                   className={styles.customInput}
                 />
               </div>
@@ -322,16 +361,24 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId, sseArtifacts = [], 
                     </div>
                   </div>
                   <div className={styles.filesListContainer}>
-                    <div className={styles.filesList}>
-                      <DirectoryTree
-                        multiple
-                        defaultExpandAll
-                        selectable={false}
-                        onExpand={onExpand}
-                        treeData={customTreeData}
-                        className={styles.customTree}
-                      />
-                    </div>
+                    {customTreeData.length === 0 ? (
+                      <div className={styles.filesList}>
+                        <div className={styles.filesListEmpty}>
+                          <Empty description="暂无数据" />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className={styles.filesList}>
+                        <DirectoryTree
+                          multiple
+                          defaultExpandAll
+                          selectable={false}
+                          onExpand={onExpand}
+                          treeData={customTreeData}
+                          className={styles.customTree}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -342,8 +389,9 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId, sseArtifacts = [], 
                       <Checkbox
                         onChange={onSelectAllDoc}
                         checked={docAllDownload}
+                        disabled={docItems.length === 0}
                         className={styles.docHeadCheckbox}
-                      ></Checkbox>
+                      />
                       <div className={styles.name}>可预览的文件</div>
                       <div className={styles.docCount}>
                         {docItems.length} files
@@ -362,7 +410,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId, sseArtifacts = [], 
                                 onChange={onSelectDocItem(item.id)}
                                 checked={item.checked}
                                 className={styles.dcItemCheckbox}
-                              ></Checkbox>
+                              />
                             </div>
 
                             <div className={styles.docInfo}>
@@ -402,7 +450,7 @@ const Work: React.FC<WorkProps> = ({ onClosePage, projectId, sseArtifacts = [], 
                       </div>
                     ) : (
                       <div className={styles.docListEmpty}>
-                        <Empty />
+                        <Empty description="暂无数据" />
                       </div>
                     )}
                   </div>

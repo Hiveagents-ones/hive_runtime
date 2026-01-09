@@ -1,4 +1,9 @@
-import type { ArtifactEvent, AgentEvent, ExecutionProgressEvent, ExecutionStatus } from "@/api/execution";
+import type {
+  ArtifactEvent,
+  AgentEvent,
+  ExecutionProgressEvent,
+  ExecutionStatus,
+} from "@/api/execution";
 
 export interface WorkProps {
   onClosePage: () => void;
@@ -38,6 +43,22 @@ export interface WorkPreviewProps {
   sseExecutionData?: ExecutionStatus | null;
   /** 执行轮次 ID */
   executionRoundId?: string;
+}
+
+export interface PreviewContainerProps {
+  sseProgress?: {
+    phase?: string;
+    currentAgent?: string;
+    currentTask?: string;
+    progressPercent?: number;
+  } | null;
+  sseAgentEvents?: {
+    agentName: string;
+    eventType?: string;
+    message?: string;
+    timestamp?: string;
+  }[];
+  agentName?: string;
 }
 
 export interface TabItemProps {

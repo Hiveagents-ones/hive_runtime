@@ -1,5 +1,5 @@
 .dock {
-  display: flex;
+  display: inline-flex;
   gap: 4px;
   padding: 8px 12px;
   border-radius: 16px;
@@ -9,6 +9,12 @@
   border: 1px solid rgba(0, 0, 0, 0.1);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
   z-index: 1000;
+  touch-action: none;
+  user-select: none;
+  box-sizing: border-box;
+  /* 确保组件不会超出边界 */
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 40px);
 }
 
 /* 深色模式下的样式 */
@@ -34,8 +40,11 @@
 
 /* 折叠状态 - 保持与展开状态相同的高度 */
 .dock--collapsed {
+  display: inline-flex;
+  align-items: center;
+  height: 56px; /* 固定高度 */
   padding: 8px 12px;
-  gap: 4px;
+  gap: 8px;
 }
 
 /* 可拖拽状态 */
@@ -47,7 +56,13 @@
 
 .dock--dragging {
   cursor: grabbing;
+  pointer-events: auto;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+}
+
+.dock--draggable,
+.dock--dragging {
+  margin: 0;
 }
 
 .theme-dark .dock--dragging,

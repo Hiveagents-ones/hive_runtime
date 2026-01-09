@@ -15,6 +15,7 @@ import ProjectItem from "@/components/ProjectItem/ProjectItem";
 
 const CommunityProject = () => {
   const isDarkMode = useDarkMode();
+
   const [searchText, setSearchText] = useState("");
   const [projectListParams, setProjectList] =
     useState<projectItemProps[]>(projectList);

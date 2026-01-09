@@ -384,6 +384,14 @@
   background: transparent !important;
 }
 
+.filesListEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--v-text-file-tree-color);
+}
+
 /* =========== 文档项样式 =========== */
 .docItem {
   display: flex;
@@ -967,7 +975,7 @@
   background-position: center;
   background-repeat: no-repeat;
   z-index: 1;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  /* border: 1px solid rgba(0, 0, 0, 0.1); */
 }
 
 /* 小圆点样式 */
@@ -1188,6 +1196,10 @@
   margin-right: 12px;
 }
 
+.collaborationDetail {
+  flex: 1;
+}
+
 .collabJob,
 .collabName {
   font-size: 12px;
@@ -1200,7 +1212,7 @@
 }
 
 .chatMessage {
-  width: 90%;
+  /* width: 90%; */
   font-size: 14px;
   color: var(--v-text-title-sub-main-color);
   margin-top: 10px;

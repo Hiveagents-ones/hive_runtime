@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 // import { useNavigate, useLocation } from "react-router-dom";
-import { Statistic, Tree } from "antd";
+import { Statistic, Tree, Empty } from "antd";
 import {
   DownOutlined,
   UpOutlined,
@@ -13,6 +13,7 @@ import type { StatisticProps, TreeDataNode, GetProps } from "antd";
 import styles from "./Delivery.module.css";
 import { projectApi, fileApi } from "@/api";
 import type { ProjectStats, Folder, File as ApiFile } from "@/api";
+import type { fileGroupProps } from "@/type/delivery";
 import { useAppContext } from "@/contexts/AppContext";
 import Loading from "@/components/Loading/Loading";
 import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
@@ -24,15 +25,6 @@ const formatter: StatisticProps["formatter"] = (value) => (
 type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
 const { DirectoryTree } = Tree;
-
-// 文件类型分组显示
-interface FileGroup {
-  id: number;
-  type: "pdf" | "excel" | "other";
-  name: string;
-  expanded: boolean;
-  files: { id: number; name: string }[];
-}
 
 // 将 API 文件树转换为 antd TreeDataNode 格式
 function convertToTreeData(
@@ -90,8 +82,8 @@ function getFileTypeGroup(fileName: string): "pdf" | "excel" | "other" {
 }
 
 // 将文件列表按类型分组
-function groupFilesByType(files: ApiFile[]): FileGroup[] {
-  const groups: Record<string, FileGroup> = {
+function groupFilesByType(files: ApiFile[]): fileGroupProps[] {
+  const groups: Record<string, fileGroupProps> = {
     pdf: { id: 1, type: "pdf", name: "Pdf Type", expanded: true, files: [] },
     excel: {
       id: 2,
@@ -121,7 +113,7 @@ const Delivery = () => {
   // API 数据状态
   const [stats, setStats] = useState<ProjectStats | null>(null);
   const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
-  const [fileItems, setFileItems] = useState<FileGroup[]>([]);
+  const [fileItems, setFileItems] = useState<fileGroupProps[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
 
@@ -146,7 +138,7 @@ const Delivery = () => {
         return;
       }
 
-      console.log("获取项目数据，项目ID:", currentProjectId);
+      // console.log("获取项目数据，项目ID:", currentProjectId);
 
       try {
         setLoading(true);
@@ -167,7 +159,7 @@ const Delivery = () => {
         const groupedFiles = groupFilesByType(filesData);
         setFileItems(groupedFiles);
 
-        console.log("项目数据获取完成");
+        // console.log("项目数据获取完成");
       } catch (err) {
         console.error("获取项目数据失败:", err);
       } finally {
@@ -320,81 +312,101 @@ const Delivery = () => {
               <div className={styles.treeBody}>
                 <div className={styles.deliveryBodyHeader}>
                   <div className={styles.bodyHeaderItem}>
-                    <div className={styles.headerItemTitle}>File Tree</div>
+                    <div className={styles.headerItemTitle}>文件目录</div>
                     <DownLoadButton />
                   </div>
                 </div>
                 <div
                   className={`${styles.deliveryDetail} ${styles.fileTreeBody}`}
                 >
-                  <DirectoryTree
-                    multiple
-                    defaultExpandAll
-                    onSelect={onSelect}
-                    onExpand={onExpand}
-                    treeData={treeData}
-                    className={styles.customTree}
-                  />
+                  {treeData.length === 0 ? (
+                    <div className={styles.emptyState}>
+                      <Empty description="暂无数据" />
+                    </div>
+                  ) : (
+                    <DirectoryTree
+                      multiple
+                      defaultExpandAll
+                      onSelect={onSelect}
+                      onExpand={onExpand}
+                      treeData={treeData}
+                      className={styles.customTree}
+                    />
+                  )}
                 </div>
               </div>
               <div className={styles.fileBody}>
                 <div className={styles.deliveryBodyHeader}>
                   <div className={styles.bodyHeaderItem}>
-                    <div className={styles.headerItemTitle}>delivery File</div>
+                    <div className={styles.headerItemTitle}>交付文件</div>
                     <DownLoadButton />
                   </div>
                 </div>
                 <div className={styles.deliveryDetail}>
-                  {fileItems.map((item) => {
-                    return (
-                      <div className={styles.fileItem} key={item.id}>
-                        <div className={styles.fileItemHeader}>
-                          <div className={styles.fileTypeName}>{item.name}</div>
-                          <div
-                            className={styles.fileTypeIcon}
-                            onClick={() => toggleExpand(item.id)}
-                          >
-                            {item.expanded ? <UpOutlined /> : <DownOutlined />}
-                          </div>
-                        </div>
-                        {item.expanded && (
-                          <div
-                            className={`${styles.deliveryFileList} ${
-                              item.expanded ? styles.expanded : ""
-                            }`}
-                          >
-                            <div className={styles.deliveryFileListInner}>
-                              {item.files.map((file, index) => (
-                                <div
-                                  key={file.id}
-                                  className={styles.deliveryFileItem}
-                                  style={
-                                    {
-                                      "--item-index": index,
-                                    } as React.CSSProperties
-                                  }
-                                >
-                                  {item.type === "pdf" && (
-                                    <FilePdfFilled
-                                      className={`${styles.fileIcon} ${styles.pdfIcon}`}
-                                    />
-                                  )}
-                                  {item.type === "excel" && (
-                                    <FileExcelFilled
-                                      className={`${styles.fileIcon} ${styles.csvIcon}`}
-                                    />
-                                  )}
-                                  <div className={styles.deliveryFileName}>
-                                    {file.name}
-                                  </div>
-                                </div>
-                              ))}
+                  {fileItems.length === 0 ? (
+                    <div className={styles.emptyState}>
+                      <Empty description="暂无数据" />
+                    </div>
+                  ) : (
+                    <>
+                      {fileItems.map((item) => {
+                        return (
+                          <div className={styles.fileItem} key={item.id}>
+                            <div className={styles.fileItemHeader}>
+                              <div className={styles.fileTypeName}>
+                                {item.name}
+                              </div>
+                              <div
+                                className={styles.fileTypeIcon}
+                                onClick={() => toggleExpand(item.id)}
+                              >
+                                {item.expanded ? (
+                                  <UpOutlined />
+                                ) : (
+                                  <DownOutlined />
+                                )}
+                              </div>
                             </div>
+                            {item.expanded && (
+                              <div
+                                className={`${styles.deliveryFileList} ${
+                                  item.expanded ? styles.expanded : ""
+                                }`}
+                              >
+                                <div className={styles.deliveryFileListInner}>
+                                  {item.files.map((file, index) => (
+                                    <div
+                                      key={file.id}
+                                      className={styles.deliveryFileItem}
+                                      style={
+                                        {
+                                          "--item-index": index,
+                                        } as React.CSSProperties
+                                      }
+                                    >
+                                      {item.type === "pdf" && (
+                                        <FilePdfFilled
+                                          className={`${styles.fileIcon} ${styles.pdfIcon}`}
+                                        />
+                                      )}
+                                      {item.type === "excel" && (
+                                        <FileExcelFilled
+                                          className={`${styles.fileIcon} ${styles.csvIcon}`}
+                                        />
+                                      )}
+                                      <div className={styles.deliveryFileName}>
+                                        {file.name}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                        );
+                      })}
+                    </>
+                  )}
                 </div>
               </div>
               <div className={styles.previewBody}>

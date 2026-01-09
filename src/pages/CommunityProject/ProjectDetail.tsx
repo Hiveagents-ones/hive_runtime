@@ -2,6 +2,7 @@ import { Avatar, Button } from "antd";
 import { DoubleRightOutlined, DoubleLeftOutlined } from "@ant-design/icons";
 import styles from "./CommunityProject.module.css";
 import type { projectDetailProps } from "@/type/community";
+import AffixLogo from "@/components/AffixLogo/AffixLogo";
 
 const ProjectDetail = ({
   showAgentDetail,
@@ -89,37 +90,48 @@ const ProjectDetail = ({
           <div className={styles.infoItem}>
             <div className={styles.infoItemTitle}>评论:</div>
             <div className={styles.commentList}>
-              <div className={styles.commentItem}>
-                <img
-                  src="https://api.dicebear.com/7.x/miniavs/svg?seed=1"
-                  className={styles.commentAvatar}
-                  alt="avatar"
-                />
-                <div className={styles.commentContent}>
-                  <div className={styles.commentHeader}>
-                    <div className={styles.commentName}>David Gor</div>
-                    <div className={styles.commentTime}>just now</div>
-                  </div>
-                  <div className={styles.commentInfo}>Well done.</div>
-                </div>
-              </div>
-              <div className={styles.commentItem}>
-                <img
-                  src="https://api.dicebear.com/7.x/miniavs/svg?seed=1"
-                  className={styles.commentAvatar}
-                  alt="avatar"
-                />
-                <div className={styles.commentContent}>
-                  <div className={styles.commentHeader}>
-                    <div className={styles.commentName}>David Gor</div>
-                    <div className={styles.commentTime}>just now</div>
-                  </div>
-                  <div className={styles.commentInfo}>
-                    I made this comment a little bit bigger than the original.I
-                    made this comment a little bit bigger than the original.
+              <AffixLogo
+                positionType="absolute" // 在卡片内使用绝对定位
+                style={{ position: "relative", height: "100%" }}
+              >
+                <div className={styles.commentItem}>
+                  <img
+                    src="https://api.dicebear.com/7.x/miniavs/svg?seed=1"
+                    className={styles.commentAvatar}
+                    alt="avatar"
+                  />
+                  <div className={styles.commentContent}>
+                    <div className={styles.commentHeader}>
+                      <div className={styles.commentName}>David Gor</div>
+                      <div className={styles.commentTime}>just now</div>
+                    </div>
+                    <div className={styles.commentInfo}>Well done.</div>
                   </div>
                 </div>
-              </div>
+              </AffixLogo>
+              <AffixLogo
+                positionType="absolute" // 在卡片内使用绝对定位
+                style={{ position: "relative", height: "100%" }}
+              >
+                <div className={styles.commentItem}>
+                  <img
+                    src="https://api.dicebear.com/7.x/miniavs/svg?seed=1"
+                    className={styles.commentAvatar}
+                    alt="avatar"
+                  />
+                  <div className={styles.commentContent}>
+                    <div className={styles.commentHeader}>
+                      <div className={styles.commentName}>David Gor</div>
+                      <div className={styles.commentTime}>just now</div>
+                    </div>
+                    <div className={styles.commentInfo}>
+                      I made this comment a little bit bigger than the
+                      original.I made this comment a little bit bigger than the
+                      original.
+                    </div>
+                  </div>
+                </div>
+              </AffixLogo>
             </div>
           </div>
         </div>

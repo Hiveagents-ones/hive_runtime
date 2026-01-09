@@ -10,6 +10,7 @@ import type {
   WorkPreviewProps,
   WorkerPopupProps,
   TabItemProps,
+  PreviewContainerProps,
 } from "@/type/work";
 import styles from "./Work.module.css";
 import { projectApi } from "@/api";
@@ -17,13 +18,11 @@ import { normalizeAvatarUrl } from "@/lib/utils";
 import type { TeamMember } from "@/api";
 import Loading from "@/components/Loading/Loading";
 
-interface PreviewContainerProps {
-  sseProgress?: { phase?: string; currentAgent?: string; currentTask?: string; progressPercent?: number } | null;
-  sseAgentEvents?: { agentName: string; eventType?: string; message?: string; timestamp?: string }[];
-  agentName?: string;
-}
-
-const PreviewContainer: React.FC<PreviewContainerProps> = ({ sseProgress, sseAgentEvents = [], agentName }) => {
+const PreviewContainer: React.FC<PreviewContainerProps> = ({
+  sseProgress,
+  sseAgentEvents = [],
+  agentName,
+}) => {
   // 过滤当前 Agent 相关的事件
   const currentAgentEvents = agentName
     ? sseAgentEvents.filter((e) => e.agentName === agentName)
@@ -31,8 +30,8 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({ sseProgress, sseAge
 
   // 获取当前进度
   const progressPercent = sseProgress?.progressPercent ?? 0;
-  const currentTask = sseProgress?.currentTask || '等待任务分配...';
-  const currentPhase = sseProgress?.phase || '初始化';
+  const currentTask = sseProgress?.currentTask || "等待任务分配...";
+  const currentPhase = sseProgress?.phase || "初始化";
 
   return (
     <div className={styles.previewContainer}>
@@ -49,9 +48,20 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({ sseProgress, sseAge
                   <div className={styles.thinkDesc}>
                     {currentAgentEvents.length > 0 ? (
                       currentAgentEvents.map((event, idx) => (
-                        <div key={idx} style={{ marginBottom: '8px' }}>
-                          <strong>[{event.eventType}]</strong> {event.message || event.agentName}
-                          {event.timestamp && <span style={{ color: '#999', fontSize: '12px', marginLeft: '8px' }}>{new Date(event.timestamp).toLocaleTimeString()}</span>}
+                        <div key={idx} style={{ marginBottom: "8px" }}>
+                          <strong>[{event.eventType}]</strong>{" "}
+                          {event.message || event.agentName}
+                          {event.timestamp && (
+                            <span
+                              style={{
+                                color: "#999",
+                                fontSize: "12px",
+                                marginLeft: "8px",
+                              }}
+                            >
+                              {new Date(event.timestamp).toLocaleTimeString()}
+                            </span>
+                          )}
                         </div>
                       ))
                     ) : (
@@ -77,13 +87,11 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({ sseProgress, sseAge
                     />
                   </div>
 
-                  <div className={styles.userName}>{agentName || 'Agent'}</div>
+                  <div className={styles.userName}>{agentName || "Agent"}</div>
                   <div className={styles.userNo}>{currentPhase}</div>
                 </div>
                 <div className={styles.taskDetail}>
-                  <div className={styles.taskDeyalItem}>
-                    {currentTask}
-                  </div>
+                  <div className={styles.taskDeyalItem}>{currentTask}</div>
                   <Progress
                     type="circle"
                     percent={progressPercent}
@@ -103,17 +111,28 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({ sseProgress, sseAge
                   <div className={styles.collaborationItem} key={idx}>
                     <div className={styles.collabAvatar}>
                       <AvataAnt
-                        style={{ backgroundColor: event.eventType === 'agent_error' ? '#ff4d4f' : "#87d068" }}
+                        style={{
+                          backgroundColor:
+                            event.eventType === "agent_error"
+                              ? "#ff4d4f"
+                              : "#87d068",
+                        }}
                         icon={<UserOutlined />}
                         size={45}
                       />
                     </div>
                     <div className={styles.collaborationDetail}>
                       <div className={styles.collabInfo}>
-                        <div className={styles.collabJob}>{event.agentName}</div>
-                        <div className={styles.collabName}>{event.eventType}</div>
+                        <div className={styles.collabJob}>
+                          {event.agentName}
+                        </div>
+                        <div className={styles.collabName}>
+                          {event.eventType}
+                        </div>
                       </div>
-                      <div className={styles.chatMessage}>{event.message || '处理中...'}</div>
+                      <div className={styles.chatMessage}>
+                        {event.message || "处理中..."}
+                      </div>
                     </div>
                   </div>
                 ))
@@ -173,7 +192,7 @@ const WorkerPopup: React.FC<WorkerPopupProps> = ({
               <AvataAnt src={normalizeAvatarUrl(workerInfo.avatar)} size={48} />
             ) : (
               <AvataAnt
-                style={{ backgroundColor: "#3d5af1" }}
+                style={{ backgroundColor: "#87d068" }}
                 icon={<UserOutlined />}
                 size={48}
               />
@@ -232,7 +251,7 @@ function convertToTabData(members: TeamMember[]): TabItemProps[] {
   return members.map((member) => ({
     id: member.id,
     label: member.agent.name,
-    avatar: normalizeAvatarUrl(member.agent.avatar) ?? '',
+    avatar: normalizeAvatarUrl(member.agent.avatar) ?? "",
     status: member.status,
     workerName: member.agent.name,
     workerPosition: member.role || member.agent.duty,
@@ -261,21 +280,24 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
   const [tabData, setTabData] = useState<TabItemProps[]>([]);
   const [loading, setLoading] = useState(true);
   // SSE Agent 状态映射（用于未来扩展）
-  const [_agentStatusMap, setAgentStatusMap] = useState<Record<string, { status: string; message?: string }>>({});
+  const [_agentStatusMap, setAgentStatusMap] = useState<
+    Record<string, { status: string; message?: string }>
+  >({});
 
   // 监听 SSE Agent 事件，更新状态
   useEffect(() => {
     if (sseAgentEvents.length > 0) {
-      const statusMap: Record<string, { status: string; message?: string }> = {};
+      const statusMap: Record<string, { status: string; message?: string }> =
+        {};
       sseAgentEvents.forEach((event) => {
         // 根据事件类型映射状态
-        let status = 'Running';
-        if (event.eventType === 'agent_started') {
-          status = 'Running';
-        } else if (event.eventType === 'agent_completed') {
-          status = 'Complete';
-        } else if (event.eventType === 'agent_error') {
-          status = 'Error';
+        let status = "Running";
+        if (event.eventType === "agent_started") {
+          status = "Running";
+        } else if (event.eventType === "agent_completed") {
+          status = "Complete";
+        } else if (event.eventType === "agent_error") {
+          status = "Error";
         }
         statusMap[event.agentName] = {
           status,
@@ -358,7 +380,13 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
     return {
       key: item.id.toString(),
       label: item.label,
-      children: <PreviewContainer sseProgress={sseProgress} sseAgentEvents={sseAgentEvents} agentName={item.label} />,
+      children: (
+        <PreviewContainer
+          sseProgress={sseProgress}
+          sseAgentEvents={sseAgentEvents}
+          agentName={item.label}
+        />
+      ),
       status: item.status,
       avatar: item.avatar,
       style,
@@ -419,10 +447,23 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
                       <div className={styles.tabLabelContent}>
                         <div
                           className={styles.tabAvatar}
-                          style={{
-                            backgroundImage: `url(${item.avatar})`,
-                          }}
-                        />
+                          // style={{
+                          //   backgroundImage: `url(${item.avatar})`,
+                          // }}
+                        >
+                          {item.avatar ? (
+                            <AvataAnt
+                              src={normalizeAvatarUrl(item.avatar)}
+                              size={48}
+                            />
+                          ) : (
+                            <AvataAnt
+                              style={{ backgroundColor: "#87d068" }}
+                              icon={<UserOutlined />}
+                              size={34}
+                            />
+                          )}
+                        </div>
                         <div
                           className={styles.tabDot}
                           style={{ backgroundColor: item.style.dotColor }}
@@ -451,7 +492,11 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
                         display: item.isActive ? "block" : "none",
                       }}
                     >
-                      <PreviewContainer sseProgress={sseProgress} sseAgentEvents={sseAgentEvents} agentName={item.label} />
+                      <PreviewContainer
+                        sseProgress={sseProgress}
+                        sseAgentEvents={sseAgentEvents}
+                        agentName={item.label}
+                      />
                     </div>
                   ))}
                 </div>

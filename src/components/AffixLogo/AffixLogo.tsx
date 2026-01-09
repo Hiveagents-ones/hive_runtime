@@ -6,8 +6,8 @@ import logoImg from "@/assets/logo.svg";
 const AffixLogo: FC<AffixLogoProps> = ({
   children,
   position = "bottom-right",
-  offsetX = 10,
-  offsetY = 10,
+  offsetX = 5,
+  offsetY = 5,
   logoSize = 20,
   positionType = "fixed",
   className = "",
