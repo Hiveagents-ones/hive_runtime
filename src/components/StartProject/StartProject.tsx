@@ -6,7 +6,17 @@ import {
   CheckCircleOutlined,
   DownOutlined,
 } from "@ant-design/icons";
-import { Space, Table, Typography, Popover, Button, Spin, Image, message, Tooltip } from "antd";
+import {
+  Space,
+  Table,
+  Typography,
+  Popover,
+  Button,
+  Spin,
+  Image,
+  message,
+  Tooltip,
+} from "antd";
 import type { TableColumnsType } from "antd";
 import { Avatar } from "../Avatar";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -99,24 +109,31 @@ export function StartProject({
   const location = useLocation();
 
   // 从 props 获取数据，备用从 location.state 获取
-  const { messages: stateMessages = [], requirements: stateRequirements = [] } = (location.state || {}) as {
-    messages?: Message[];
-    requirements?: Requirement[];
-  };
+  const { messages: stateMessages = [], requirements: stateRequirements = [] } =
+    (location.state || {}) as {
+      messages?: Message[];
+      requirements?: Requirement[];
+    };
   const effectiveMessages = messages.length > 0 ? messages : stateMessages;
-  const effectiveRequirements = requirements.length > 0 ? requirements : stateRequirements;
+  const effectiveRequirements =
+    requirements.length > 0 ? requirements : stateRequirements;
 
   // API 数据状态
   const [parentData, setParentData] = useState<DataType[]>([]); //一级表格数据源
   const [expandedRowKeys, setExpandedRowKeys] = useState<string[]>([]);
   // 每个岗位的候选 Agent 列表（按 role 索引）
-  const [candidatesMap, setCandidatesMap] = useState<Record<string, {
-    candidates: ExpandedDataType[];
-    hasMore: boolean;
-    thresholdReached: boolean;
-    offset: number;
-    loading: boolean;
-  }>>({});
+  const [candidatesMap, setCandidatesMap] = useState<
+    Record<
+      string,
+      {
+        candidates: ExpandedDataType[];
+        hasMore: boolean;
+        thresholdReached: boolean;
+        offset: number;
+        loading: boolean;
+      }
+    >
+  >({});
   const [loading, setLoading] = useState(true);
 
   const [, setMessagesAtBottom] = useState(true);
@@ -178,68 +195,86 @@ export function StartProject({
   }, [roleSuggestions]);
 
   // 加载某个岗位的候选 Agent 列表
-  const loadCandidates = useCallback(async (role: string, roleSuggestion: RoleSuggestion, offset: number = 0) => {
-    const key = role;
+  const loadCandidates = useCallback(
+    async (
+      role: string,
+      roleSuggestion: RoleSuggestion,
+      offset: number = 0
+    ) => {
+      const key = role;
 
-    // 设置加载状态
-    setCandidatesMap(prev => ({
-      ...prev,
-      [key]: {
-        ...(prev[key] || { candidates: [], hasMore: true, thresholdReached: false, offset: 0 }),
-        loading: true,
-      }
-    }));
-
-    try {
-      const response = await projectApi.rankAgents(projectId, {
-        role,
-        skills: roleSuggestion.metasoAgent.skills,
-        domains: roleSuggestion.metasoAgent.domains,
-        metasoSpec: roleSuggestion.metasoAgent,
-        offset,
-        limit: 3,
-      });
-
-      const newCandidates: ExpandedDataType[] = response.candidates.map(
-        (agent: RankedAgent, idx: number) => ({
-          key: `${key}-${offset + idx}`,
-          agentId: agent.agentId,
-          isMetaso: agent.isMetaso,
-          name: agent.name,
-          avatar: agent.avatar || getDefaultAvatar(offset + idx),
-          duty: agent.duty,
-          detail: agent.detail,
-          costPerMin: agent.costPerMin,
-          totalScore: agent.totalScore,
-          metasoSpec: agent.isMetaso ? roleSuggestion.metasoAgent : undefined,
-        })
-      );
-
-      setCandidatesMap(prev => {
-        const existing = prev[key]?.candidates || [];
-        return {
-          ...prev,
-          [key]: {
-            candidates: offset === 0 ? newCandidates : [...existing, ...newCandidates],
-            hasMore: response.hasMore,
-            thresholdReached: response.thresholdReached,
-            offset: offset + newCandidates.length,
-            loading: false,
-          }
-        };
-      });
-    } catch (err) {
-      console.error("Failed to load candidates:", err);
-      message.error("加载候选 Agent 失败");
-      setCandidatesMap(prev => ({
+      // 设置加载状态
+      setCandidatesMap((prev) => ({
         ...prev,
         [key]: {
-          ...(prev[key] || { candidates: [], hasMore: false, thresholdReached: true, offset: 0 }),
-          loading: false,
-        }
+          ...(prev[key] || {
+            candidates: [],
+            hasMore: true,
+            thresholdReached: false,
+            offset: 0,
+          }),
+          loading: true,
+        },
       }));
-    }
-  }, [projectId]);
+
+      try {
+        const response = await projectApi.rankAgents(projectId, {
+          role,
+          skills: roleSuggestion.metasoAgent.skills,
+          domains: roleSuggestion.metasoAgent.domains,
+          metasoSpec: roleSuggestion.metasoAgent,
+          offset,
+          limit: 3,
+        });
+
+        const newCandidates: ExpandedDataType[] = response.candidates.map(
+          (agent: RankedAgent, idx: number) => ({
+            key: `${key}-${offset + idx}`,
+            agentId: agent.agentId,
+            isMetaso: agent.isMetaso,
+            name: agent.name,
+            avatar: agent.avatar || getDefaultAvatar(offset + idx),
+            duty: agent.duty,
+            detail: agent.detail,
+            costPerMin: agent.costPerMin,
+            totalScore: agent.totalScore,
+            metasoSpec: agent.isMetaso ? roleSuggestion.metasoAgent : undefined,
+          })
+        );
+
+        setCandidatesMap((prev) => {
+          const existing = prev[key]?.candidates || [];
+          return {
+            ...prev,
+            [key]: {
+              candidates:
+                offset === 0 ? newCandidates : [...existing, ...newCandidates],
+              hasMore: response.hasMore,
+              thresholdReached: response.thresholdReached,
+              offset: offset + newCandidates.length,
+              loading: false,
+            },
+          };
+        });
+      } catch (err) {
+        console.error("Failed to load candidates:", err);
+        message.error("加载候选 Agent 失败");
+        setCandidatesMap((prev) => ({
+          ...prev,
+          [key]: {
+            ...(prev[key] || {
+              candidates: [],
+              hasMore: false,
+              thresholdReached: true,
+              offset: 0,
+            }),
+            loading: false,
+          },
+        }));
+      }
+    },
+    [projectId]
+  );
   const [selectRowKey, setSelectRowKey] = useState<React.Key>("");
   const [handleRowMouseLeave, setHandleRowMouseLeave] = useState(false);
   const [creatingMetasoAgent, setCreatingMetasoAgent] = useState(false);
@@ -339,7 +374,10 @@ export function StartProject({
 
   const menuFun = () => {
     navigate("/", {
-      state: { messages: effectiveMessages, requirements: effectiveRequirements },
+      state: {
+        messages: effectiveMessages,
+        requirements: effectiveRequirements,
+      },
     });
   };
 
@@ -409,7 +447,7 @@ export function StartProject({
   void setExpandedRequirements;
 
   const expandedRowRender = () => {
-    return null
+    return null;
     // 使用 API 加载的可替换 Agent 数据
   };
 
@@ -448,7 +486,7 @@ export function StartProject({
               opacity: "0.4",
             }}
           >
-             ¥{Math.floor(record.costPerMin || 0)}/分钟
+            ¥{Math.floor(record.costPerMin || 0)}/分钟
           </Text>
         </Space>
       ),
@@ -655,8 +693,13 @@ export function StartProject({
                         expandIcon: ({ record }) =>
                           handleRowMouseLeave && selectRowKey === record.key ? (
                             <Button
-                              style={{ border: "none", backgroundColor: "transparent" }}
-                              onClick={() => handleChildRowClick(record, parentRecord)}
+                              style={{
+                                border: "none",
+                                backgroundColor: "transparent",
+                              }}
+                              onClick={() =>
+                                handleChildRowClick(record, parentRecord)
+                              }
                               disabled={creatingMetasoAgent}
                             >
                               {creatingMetasoAgent ? (
@@ -675,7 +718,12 @@ export function StartProject({
                       ) : thresholdReached ? (
                         <Text type="secondary" style={{ fontSize: "14px" }}>
                           没有更多匹配的 Agent，
-                          <a href="#" onClick={(e) => { e.preventDefault(); /* 可跳转到定制页面 */ }}>
+                          <a
+                            href="#"
+                            onClick={(e) => {
+                              e.preventDefault(); /* 可跳转到定制页面 */
+                            }}
+                          >
                             尝试定制
                           </a>
                         </Text>
@@ -697,7 +745,8 @@ export function StartProject({
           expandable={{
             expandIcon: ({ record }) => {
               // 判断是否是秘塔Agent且没有库中候选
-              const hasNoCandidate = record.isMetaso && !record.roleSuggestion?.libraryAgent;
+              const hasNoCandidate =
+                record.isMetaso && !record.roleSuggestion?.libraryAgent;
 
               if (hasNoCandidate) {
                 return (
@@ -707,7 +756,7 @@ export function StartProject({
                         fontSize: "28px",
                         cursor: "not-allowed",
                         opacity: 0.4,
-                        color: "var(--color-text-disabled)"
+                        color: "var(--color-text-disabled)",
                       }}
                     />
                   </Tooltip>

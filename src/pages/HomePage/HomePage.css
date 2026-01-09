@@ -387,10 +387,10 @@
     .agent-icon {
       width: 60%;
       display: flex;
-      align-items: center;
+      align-items: left;
       margin-top: -10px;
-      margin-left: -10px;
-      justify-content: center;
+      margin-left: -190px;
+      justify-content: left;
       font-size: 16px;
       .icon-inner {
         transform: scale(0.8);

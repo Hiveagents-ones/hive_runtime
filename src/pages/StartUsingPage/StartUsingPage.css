@@ -157,6 +157,7 @@
 .login-input:not(:focus):not(:hover) {
   background-color: var(--color-nav-item-bg-hover);
   color: var(--color-text-link);
+   border: 1px solid var(--color-nav-indicator);
 }
 .login-wrapper-input:hover,
 .login-wrapper-input:active,
@@ -229,15 +230,15 @@
   border-radius: 40px;
   margin: 14px;
   border: none;
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4),
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4),
     0 0 0 2px rgba(255, 255, 255, 0.15),
     inset 0 2px 15px rgba(255, 255, 255, 0.3);
   transform: scale(1.05);
 }
 .code-btn:hover,
 .code-btn:active {
-  background-color: var(--color-brand-primary-lightest) !important;
-  color: var(--color-text-link) !important;
+   background-color: var(--color-nav-item-bg-hover);
+  color: var(--color-text-link);
 }
 .login-btn {
   position: relative;

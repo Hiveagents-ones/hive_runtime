@@ -549,6 +549,7 @@
   animation: customIn 2s ease-out 0.2s forwards;
   width: 90%;
   text-align: center;
+  justify-content: center;
   /* max-width: 1200px; */
 }
 .agent-list.fade-out {
@@ -572,7 +573,7 @@
 }
 /* Agent卡片样式 */
 .agent-card {
-  width: 35.875rem;
+  width: 35.875rem; 
   min-height: 20.25rem;
   border-radius: 16px;
   background: linear-gradient(212deg, #4158d0 0%, #c850c0 46%, #ffcc70 100%);

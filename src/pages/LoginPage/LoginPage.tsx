@@ -277,7 +277,7 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
         footer={null}
         onCancel={handleCancel}
         styles={modalStyles}
-        style={{ position: "absolute", top: "260px", left: "38%" }}
+        style={{ marginTop:'50px'}}
       >
         {/* 表单区域 */}
         <div className="form-card">

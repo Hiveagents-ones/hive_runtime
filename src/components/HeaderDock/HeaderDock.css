@@ -1,0 +1,7 @@
+.app-dock {
+  z-index: 1001; /* 高于 antd Drawer 的 z-index (1000) */
+  animation: dockFadeIn 0.3s ease;
+}
+.dock-avatar {
+  cursor: pointer;
+}

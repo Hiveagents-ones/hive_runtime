@@ -6,6 +6,8 @@ import {
   InteractiveHoverButton,
   RainbowButton,
   RequirementsLayout,
+  HeaderSearch,
+  HeaderDock
 } from "../../components";
 import { BorderBeam } from "@/components/ui/border-beam";
 import {
@@ -466,8 +468,8 @@ export function HomePage({ className }: HomePageProps) {
           });
         },
         onRequirementStart: (data) => {
-          console.log("data", data);
-
+          console.log("data",data);
+          
           // 新需求开始 - 创建一个空的流式需求
           // const newReq: Requirement = {
           //   id: `streaming-${Date.now()}-${data.index}`,
@@ -727,6 +729,7 @@ export function HomePage({ className }: HomePageProps) {
             isWelcomeFading ? "welcome-message--fading" : ""
           }`}
         >
+          <HeaderSearch />
           <h1 className="welcome-message__greeting">你好，meiko</h1>
           <p className="welcome-message__subtitle">
             今天需要我帮你做点什么吗？
@@ -741,6 +744,7 @@ export function HomePage({ className }: HomePageProps) {
             requirementsVisible ? "requirements-container--visible" : ""
           }`}
         >
+          <HeaderDock/>
           <RequirementsLayout
             messages={messages}
             requirements={requirements}
@@ -757,15 +761,15 @@ export function HomePage({ className }: HomePageProps) {
           }`}
         >
           <InteractiveHoverButton
-            onClick={handleConfirmRequirements}
-            disabled={isSending}
-          >
-            {isSending ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              "需求确认"
-            )}
-          </InteractiveHoverButton>
+              onClick={handleConfirmRequirements}
+              disabled={isSending}
+            >
+              {isSending ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                "需求确认"
+              )}
+            </InteractiveHoverButton>
         </div>
       )}
 

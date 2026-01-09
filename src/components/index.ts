@@ -12,6 +12,7 @@ export {
 export { InteractiveGridPattern } from "./InteractiveGridPattern";
 export { MenuModule, type MenuModuleProps } from "./MenuModule"; //左侧菜单栏
 export { HeaderSearch, type HeaderSearchProps } from "./HeaderSearch"; //dock
+export { HeaderDock, type HeaderDockProps } from "./HeaderDock"; //dock
 export { MagicCard, type MagicCardProps } from "./MagicCard";
 export { InteractiveHoverButton } from "./InteractiveHoverButton";
 export { RainbowButton } from "./RainbowButton";

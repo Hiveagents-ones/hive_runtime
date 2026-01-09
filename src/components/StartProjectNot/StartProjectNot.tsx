@@ -28,6 +28,7 @@ const getDefaultAvatar = (index: number): string => {
 export interface StartProjectNotProps {
   className?: string;
   requirements: Requirement[];
+  // projectId:number,
   onComplete: (suggestions: RoleSuggestion[], projectId: number) => void;
 }
 
@@ -38,16 +39,19 @@ interface AgentDisplay {
   agentNo: string;
   avatar: string;
   avatarLoading?: boolean;
-  isMetaso: boolean;  // 是否为秘塔生成的 Agent
+  isMetaso: boolean; // 是否为秘塔生成的 Agent
 }
 
 /**
  * StartProjectNot - 团队组建页面（展示秘塔推荐的 Agent）
  */
-export function StartProjectNot({ requirements, onComplete }: StartProjectNotProps) {
+export function StartProjectNot({
+  requirements,
+  onComplete,
+}: StartProjectNotProps) {
   const navigate = useNavigate();
   const location = useLocation();
-
+  //  const [id, setId] = useState<number | null>(null);
   const { messages = [] } = (location.state || {}) as {
     messages?: Message[];
   };
