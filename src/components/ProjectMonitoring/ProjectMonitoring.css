@@ -1,4 +1,7 @@
 .project-linear {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
   /* width: 100vw;
   height: 100vh;
   display: flex;
@@ -8,6 +11,15 @@
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden; */
 }
+
+.project-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-top: 6.25rem;
+}
 /* 抽屉打开时的模糊效果 */
 .blur-active {
   filter: blur(30px);
@@ -16,7 +28,7 @@
 
 .project-linear-Card {
   margin: 2rem 0;
-  background: var(--color-brand-primary-lightest);
+  /* background: var(--color-brand-primary-lightest); */
   border: 1px solid #d1cfcfff;
   margin-left: -45px;
   border-radius: 2rem;
@@ -37,6 +49,229 @@
     opacity: 1;
   }
 }
+
+.project-detail {
+  display: flex;
+  justify-content: space-between;
+  width: 90%;
+  margin: 0 auto;
+  gap: 20px;
+}
+
+.project-detail-item {
+  position: relative;
+  flex: 1;
+  height: 50vh;
+  overflow-x: hidden;
+  /* background-color: pink; */
+}
+
+.project-angent-list {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+
+.project-tab-container {
+  width: 96%;
+  margin: 0 auto;
+}
+
+.project-tab-body {
+  position: relative;
+  width: 100%;
+  height: 50vh;
+}
+
+.project-tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}
+
+.project-tab-item {
+  padding: 8px 24px;
+  font-size: 16px;
+  color: #88b7b7;
+  background-color: #f5f5f4;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.project-active-tab-item {
+  background-color: #aae8da;
+}
+
+.project-tab-detail-body {
+  position: relative;
+  width: 100%;
+  height: calc(50vh - 40px);
+  background-color: #f5f5f4;
+  border-top-right-radius: 8px;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  overflow: hidden;
+}
+
+.project-tab-detail-body::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 30%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #aae8da,
+    #88b7b7,
+    #aae8da,
+    transparent
+  );
+  z-index: 10;
+  animation: moveLine 4s linear infinite;
+  border-radius: 1px;
+}
+
+@keyframes moveLine {
+  /* 上边：从左到右 */
+  0% {
+    top: 0;
+    left: -30%;
+    width: 30%;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      #aae8da,
+      #88b7b7,
+      #aae8da,
+      transparent
+    );
+  }
+  24.9% {
+    top: 0;
+    left: 100%;
+    width: 30%;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      #aae8da,
+      #88b7b7,
+      #aae8da,
+      transparent
+    );
+  }
+
+  /* 右边：从上到下 */
+  25% {
+    top: 0;
+    left: calc(100% - 2px); /* 移动到最右边 */
+    width: 2px;
+    height: 30%;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      #aae8da,
+      #88b7b7,
+      #aae8da,
+      transparent
+    );
+  }
+  49.9% {
+    top: 100%;
+    left: calc(100% - 2px);
+    width: 2px;
+    height: 30%;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      #aae8da,
+      #88b7b7,
+      #aae8da,
+      transparent
+    );
+  }
+
+  /* 下边：从右到左 */
+  50% {
+    top: calc(100% - 2px); /* 移动到最下边 */
+    left: 100%;
+    width: 30%;
+    height: 2px;
+    background: linear-gradient(
+      270deg,
+      transparent,
+      #aae8da,
+      #88b7b7,
+      #aae8da,
+      transparent
+    );
+  }
+  74.9% {
+    top: calc(100% - 2px);
+    left: -30%;
+    width: 30%;
+    height: 2px;
+    background: linear-gradient(
+      270deg,
+      transparent,
+      #aae8da,
+      #88b7b7,
+      #aae8da,
+      transparent
+    );
+  }
+
+  /* 左边：从下到上 */
+  75% {
+    top: 100%;
+    left: 0;
+    width: 2px;
+    height: 30%;
+    background: linear-gradient(
+      0deg,
+      transparent,
+      #aae8da,
+      #88b7b7,
+      #aae8da,
+      transparent
+    );
+  }
+  99.9% {
+    top: -30%;
+    left: 0;
+    width: 2px;
+    height: 30%;
+    background: linear-gradient(
+      0deg,
+      transparent,
+      #aae8da,
+      #88b7b7,
+      #aae8da,
+      transparent
+    );
+  }
+  100% {
+    top: -30%;
+    left: 0;
+    width: 2px;
+    height: 30%;
+    background: linear-gradient(
+      0deg,
+      transparent,
+      #aae8da,
+      #88b7b7,
+      #aae8da,
+      transparent
+    );
+  }
+}
+
 .project-linear-Row {
   height: 18.52vh;
   /* text-align: center; */
@@ -84,22 +319,18 @@
 .project-linear-Col {
   position: relative;
   z-index: 10;
-  width: 23%;
-  /* margin: 1.8rem; */
-  margin: 10px;
+  flex: 0 0 calc(50% - 5px); /* 每行两个，固定宽度 */
   background: var(--color-bg-project);
   opacity: 0.9;
-  height: 20.56vh;
-  /* flex: 1; */
   color: var(--color-text-secondary);
   border-radius: 10px;
-  /* box-shadow: 0 2px 8px 5px rgba(34, 34, 34, 0.1),
-    0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1); */
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
-  opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
   white-space: nowrap;
   overflow: hidden;
+  margin-bottom: 10px; /* 确保底部有间距 */
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  transition: all 0.3s ease;
 }
 @keyframes customIn {
   from {
@@ -109,9 +340,9 @@
     opacity: 1;
   }
 }
-.project-linear-Col:hover {
-  transform: scale(1.02);
-}
+/* .project-linear-Col:hover {
+  transform: scale(1.03);
+} */
 .project-linear-div {
   margin-top: 8px;
   display: flex;

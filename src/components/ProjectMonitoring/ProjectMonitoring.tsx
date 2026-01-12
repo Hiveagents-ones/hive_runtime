@@ -8,9 +8,10 @@ import {
   Drawer,
   Spin,
   Button,
+  Avatar,
 } from "antd";
-import { RightOutlined } from "@ant-design/icons";
-import { Avatar } from "../Avatar";
+import { RightOutlined, UserOutlined } from "@ant-design/icons";
+// import { Avatar } from "../Avatar";
 import { cn, normalizeAvatarUrl } from "@/lib/utils";
 import folderPart1 from "../../assets/folder-part1.png";
 import folderPart2 from "../../assets/folder-part2.png";
@@ -21,7 +22,12 @@ import Work from "@/pages/Work/Work";
 import WorkPreview from "@/pages/Work/WorkPreview";
 import { projectApi } from "@/api";
 import type { TeamMember, ProjectStats } from "@/api";
-import type { ExecutionProgressEvent, AgentEvent, ArtifactEvent, ExecutionStatus } from "@/api/execution";
+import type {
+  ExecutionProgressEvent,
+  AgentEvent,
+  ArtifactEvent,
+  ExecutionStatus,
+} from "@/api/execution";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
 import { useNavigate } from "react-router-dom";
@@ -44,7 +50,13 @@ export interface ProjectMonitoringProps {
   /** SSE 实时进度数据 */
   sseProgress?: ExecutionProgressEvent | null;
   /** SSE 执行状态 */
-  sseStatus?: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | null;
+  sseStatus?:
+    | "pending"
+    | "running"
+    | "completed"
+    | "failed"
+    | "cancelled"
+    | null;
   /** SSE 连接状态 */
   isConnected?: boolean;
   /** 执行轮次 ID */
@@ -242,15 +254,22 @@ export function ProjectMonitoring({
     : { hours: "0", minutes: "0" };
 
   // 优先使用 SSE 实时进度数据
-  const progressPercent = sseProgress?.progressPercent
-    ?? (stats ? Math.round((stats.progress / stats.progressTotal) * 100) : 0);
+  const progressPercent =
+    sseProgress?.progressPercent ??
+    (stats ? Math.round((stats.progress / stats.progressTotal) * 100) : 0);
 
   // SSE 实时数据覆盖静态数据
   const displayProgress = sseProgress?.completedTasks ?? stats?.progress ?? 0;
-  const displayProgressTotal = sseProgress?.totalTasks ?? stats?.progressTotal ?? 0;
+  const displayProgressTotal =
+    sseProgress?.totalTasks ?? stats?.progressTotal ?? 0;
 
   // 调试日志
-  console.log('SSE 状态:', { sseStatus, isConnected, executionRoundId, sseProgress });
+  console.log("SSE 状态:", {
+    sseStatus,
+    isConnected,
+    executionRoundId,
+    sseProgress,
+  });
 
   return (
     <div
@@ -309,16 +328,7 @@ export function ProjectMonitoring({
         </div>
       )}
 
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          // padding: "20px 100px",
-          marginTop: "6.25rem",
-        }}
-      >
+      <div className={cn("project-body")}>
         {/* 顶部统计卡片 */}
         <Card className={cn("project-linear-Card")}>
           <Row
@@ -388,113 +398,144 @@ export function ProjectMonitoring({
             </div>
           </Row>
         </Card>
+        <div className={cn("project-detail")}>
+          <div className={cn("project-detail-item", "project-tab-container")}>
+            <div className={cn("project-tab-body")}>
+              <div className={cn("project-tab-list")}>
+                <div
+                  className={cn("project-tab-item", "project-active-tab-item")}
+                >
+                  第一轮
+                </div>
+                <div className={cn("project-tab-item")}>第二轮</div>
+                <div className={cn("project-tab-item")}>第三轮</div>
+                <div className={cn("project-tab-item")}>第四轮</div>
+              </div>
+              <div className={cn("project-tab-detail-body")}></div>
+            </div>
+          </div>
+
+          <div className={cn("project-detail-item", "project-angent-list")}>
+            <Row
+              style={{
+                display: "flex",
+                gap: "10px",
+                width: "96%",
+                margin: "0 auto",
+              }}
+            >
+              {teamMembers.map((member) => (
+                <div className={cn("project-linear-Col")} key={member.id}>
+                  <div>
+                    <div
+                      className={cn(
+                        "project-linear-progress",
+                        member.status === "Complete"
+                          ? "project-linear-progress-complete"
+                          : member.status === "Error"
+                          ? "project-linear-progress-error"
+                          : member.status === "Working"
+                          ? "project-linear-progress-working"
+                          : "project-linear-progress-await"
+                      )}
+                      onClick={() => handleRightNote(member.id)}
+                    >
+                      <span
+                        style={{
+                          fontFamily: "Iowan Old Style",
+                          color: "var(--color-text-heading)",
+                          fontWeight: "bold",
+                        }}
+                      >
+                        {" "}
+                        {member.status === "Complete"
+                          ? "已完成"
+                          : member.status === "Error"
+                          ? "报错"
+                          : member.status === "Working"
+                          ? "工作中"
+                          : "等待中"}
+                      </span>
+                      <RightOutlined />
+                    </div>
+                    <div className={cn("project-linear-Space")}>
+                      <Space align="center">
+                        <span
+                        // style={{
+                        //   height: "2.5rem",
+                        //   width: "2.5rem",
+                        //   whiteSpace: "nowrap",
+                        //   overflow: "hidden",
+                        // }}
+                        >
+                          {member.agent?.avatar ? (
+                            <Avatar
+                              src={normalizeAvatarUrl(member.agent?.avatar)}
+                              alt={member.agent?.name}
+                            />
+                          ) : (
+                            <Avatar
+                              style={{ backgroundColor: "#87d068" }}
+                              icon={<UserOutlined />}
+                            />
+                          )}
+                        </span>
+                        <Text className={cn("project-linear-task")}>
+                          {member.role}
+                        </Text>
+                        |
+                        <Text className={cn("project-linear-task")}>
+                          {member.agent?.agentNo ?? "N/A"}
+                        </Text>
+                      </Space>
+                      <div
+                        style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}
+                      >
+                        <Text className={cn("project-linear-task")}>
+                          时间: {member.timeSpent}
+                        </Text>
+                      </div>
+                      <div
+                        style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}
+                      >
+                        <Text className={cn("project-linear-task")}>
+                          花费: $ {Math.floor(member.cost)}
+                        </Text>
+                      </div>
+                      <div className={cn("project-linear-div")}>
+                        <Text
+                          className={cn("project-linear-task")}
+                          style={{
+                            fontSize: "0.875rem",
+                            marginTop: "0.25rem",
+                            display: "block",
+                          }}
+                        >
+                          进度:
+                        </Text>
+                        <Progress
+                          percent={
+                            (member.progress / member.progressTotal) * 100
+                          }
+                          style={{ width: "200px" }}
+                          size="small"
+                          format={() =>
+                            `(${member.progress}/${member.progressTotal})`
+                          }
+                          strokeColor="var(--color-brand-primary-light)"
+                          strokeWidth={5}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </Row>
+          </div>
+        </div>
 
         {/* Agent 列表卡片 */}
-        <Row
-          style={{
-            whiteSpace: "nowrap",
-            width: "80%",
-            display: "flex",
-            justifyContent: "space-start",
-            gap: "10px",
-            marginLeft: "-2.6rem",
-            overflowX: "auto",
-          }}
-        >
-          {teamMembers.map((member) => (
-            <div className={cn("project-linear-Col")} key={member.id}>
-              <div>
-                <div
-                  className={cn(
-                    "project-linear-progress",
-                    member.status === "Complete"
-                      ? "project-linear-progress-complete"
-                      : member.status === "Error"
-                      ? "project-linear-progress-error"
-                      : member.status === "Working"
-                      ? "project-linear-progress-working"
-                      : "project-linear-progress-await"
-                  )}
-                  onClick={() => handleRightNote(member.id)}
-                >
-                  <span
-                    style={{
-                      fontFamily: "Iowan Old Style",
-                      color: "var(--color-text-heading)",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {" "}
-                    {member.status === "Complete"
-                      ? "已完成"
-                      : member.status === "Error"
-                      ? "报错"
-                      : member.status === "Working"
-                      ? "工作中"
-                      : "等待中"}
-                  </span>
-                  <RightOutlined />
-                </div>
-                <div className={cn("project-linear-Space")}>
-                  <Space align="center">
-                    <span
-                      style={{
-                        height: "2.5rem",
-                        width: "2.5rem",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                      }}
-                    >
-                      <Avatar
-                        src={normalizeAvatarUrl(member.agent?.avatar)}
-                        alt={member.agent?.name}
-                      />
-                    </span>
-                    <Text className={cn("project-linear-task")}>
-                      {member.role}
-                    </Text>
-                    |
-                    <Text className={cn("project-linear-task")}>
-                      {member.agent?.agentNo ?? "N/A"}
-                    </Text>
-                  </Space>
-                  <div style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}>
-                    <Text className={cn("project-linear-task")}>
-                      时间: {member.timeSpent}
-                    </Text>
-                  </div>
-                  <div style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}>
-                    <Text className={cn("project-linear-task")}>
-                      花费: $ {Math.floor(member.cost)}
-                    </Text>
-                  </div>
-                  <div className={cn("project-linear-div")}>
-                    <Text
-                      className={cn("project-linear-task")}
-                      style={{
-                        fontSize: "0.875rem",
-                        marginTop: "0.25rem",
-                        display: "block",
-                      }}
-                    >
-                      进度:
-                    </Text>
-                    <Progress
-                      percent={(member.progress / member.progressTotal) * 100}
-                      style={{ width: "200px" }}
-                      size="small"
-                      format={() =>
-                        `(${member.progress}/${member.progressTotal})`
-                      }
-                      strokeColor="var(--color-brand-primary-light)"
-                      strokeWidth={5}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </Row>
+
         <Button
           style={{ marginTop: "40px", position: "relative", zIndex: "10" }}
           onClick={onToDelivery}
