@@ -84,7 +84,7 @@
 .project-linear-Col {
   position: relative;
   z-index: 10;
-  width:23%;
+  width: 23%;
   /* margin: 1.8rem; */
   margin: 10px;
   background: var(--color-bg-project);
@@ -93,8 +93,9 @@
   /* flex: 1; */
   color: var(--color-text-secondary);
   border-radius: 10px;
-  box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
-    0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
+  /* box-shadow: 0 2px 8px 5px rgba(34, 34, 34, 0.1),
+    0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1); */
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
   opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
   white-space: nowrap;
@@ -109,7 +110,7 @@
   }
 }
 .project-linear-Col:hover {
-  transform: scale(1.03);
+  transform: scale(1.02);
 }
 .project-linear-div {
   margin-top: 8px;

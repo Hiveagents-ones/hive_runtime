@@ -22,14 +22,14 @@ export interface Requirement {
   content: string;
   type: "需求" | "交付标准";
   deliveryStandards?: string[];
-  isStreaming?: boolean;  // Whether this requirement is currently being streamed
-  rawJson?: string;       // Raw JSON string being accumulated during streaming
+  isStreaming?: boolean; // Whether this requirement is currently being streamed
+  rawJson?: string; // Raw JSON string being accumulated during streaming
 }
 
 export interface RequirementsLayoutProps {
   messages: Message[];
   requirements: Requirement[];
-  streamingRequirementIndex?: number | null;  // Index of requirement currently being streamed
+  streamingRequirementIndex?: number | null; // Index of requirement currently being streamed
   className?: string;
 }
 
@@ -61,10 +61,13 @@ export function RequirementsLayout({
   // Auto-expand streaming requirement, collapse when done
   useEffect(() => {
     // If we have a streaming requirement, expand it
-    if (streamingRequirementIndex !== null && streamingRequirementIndex !== undefined) {
+    if (
+      streamingRequirementIndex !== null &&
+      streamingRequirementIndex !== undefined
+    ) {
       const streamingReq = requirements[streamingRequirementIndex];
       if (streamingReq) {
-        setExpandedRequirements(prev => {
+        setExpandedRequirements((prev) => {
           const next = new Set(prev);
           next.add(streamingReq.id);
           return next;
@@ -76,7 +79,7 @@ export function RequirementsLayout({
     else if (prevStreamingIndexRef.current !== null) {
       const prevReq = requirements[prevStreamingIndexRef.current];
       if (prevReq) {
-        setExpandedRequirements(prev => {
+        setExpandedRequirements((prev) => {
           const next = new Set(prev);
           next.delete(prevReq.id);
           return next;
@@ -143,7 +146,32 @@ export function RequirementsLayout({
     }
     setExpandedRequirements(newExpanded);
   };
+  // 封装滚动到底部方法（通过ref获取DOM）
+  const scrollToBottom = () => {
+    if (messagesRef.current) {
+      const container = messagesRef.current;
+      // 平滑滚动
+      // container.scrollTop = container.scrollHeight;
+      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+    }
+  };
+  const scrollToBottomRight = () => {
+    if (requirementsRef.current) {
+      const container = requirementsRef.current;
+      // 平滑滚动
+      // container.scrollTop = container.scrollHeight;
+      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+    }
+  };
 
+  // 监听消息列表变化，DOM更新完成后自动滚动
+  // 依赖项是 msgList → 只要列表变，就执行滚动
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+  useEffect(() => {
+    scrollToBottomRight();
+  }, [requirements]);
   // Get all expandable requirement IDs
   const expandableIds = requirements
     .filter((req) => req.deliveryStandards && req.deliveryStandards.length > 0)
@@ -169,6 +197,7 @@ export function RequirementsLayout({
 
         <div
           ref={messagesRef}
+          id="msg-container"
           className={cn(
             "requirements-layout__messages",
             !messagesAtBottom &&
@@ -211,93 +240,100 @@ export function RequirementsLayout({
       {hasRequirements && <div className="requirements-layout__divider" />}
 
       {/* Requirements Panel - only show when has requirements */}
-      {hasRequirements && <div className="requirements-layout__panel">
-        <div className="requirements-layout__panel-header">
-          <h2 className="requirements-layout__panel-title">Your Demands</h2>
-          {expandableIds.length > 0 && (
-            <div className="requirements-layout__toggle-buttons">
-              <button
-                className="requirements-layout__toggle-btn"
-                onClick={() => setExpandedRequirements(new Set(expandableIds))}
-                disabled={allExpanded}
-                title="展开全部"
-              >
-                <ChevronsUpDown size={14} />
-              </button>
-              <button
-                className="requirements-layout__toggle-btn"
-                onClick={() => setExpandedRequirements(new Set())}
-                disabled={expandedRequirements.size === 0}
-                title="收起全部"
-              >
-                <ChevronsDownUp size={14} />
-              </button>
-            </div>
-          )}
-        </div>
+      {hasRequirements && (
+        <div className="requirements-layout__panel">
+          <div className="requirements-layout__panel-header">
+            <h2 className="requirements-layout__panel-title">Your Demands</h2>
+            {expandableIds.length > 0 && (
+              <div className="requirements-layout__toggle-buttons">
+                <button
+                  className="requirements-layout__toggle-btn"
+                  onClick={() =>
+                    setExpandedRequirements(new Set(expandableIds))
+                  }
+                  disabled={allExpanded}
+                  title="展开全部"
+                >
+                  <ChevronsUpDown size={14} />
+                </button>
+                <button
+                  className="requirements-layout__toggle-btn"
+                  onClick={() => setExpandedRequirements(new Set())}
+                  disabled={expandedRequirements.size === 0}
+                  title="收起全部"
+                >
+                  <ChevronsDownUp size={14} />
+                </button>
+              </div>
+            )}
+          </div>
 
-        <div
-          ref={requirementsRef}
-          className={cn(
-            "requirements-layout__requirements",
-            !requirementsAtBottom &&
-              "requirements-layout__requirements--has-more-below",
-            !requirementsAtTop &&
-              "requirements-layout__requirements--has-more-above"
-          )}
-        >
-          {requirements.map((req, index) => (
-            <div
-              key={req.id}
-              className="requirements-layout__requirement"
-              style={{ animationDelay: `${index * 0.1}s` }}
-            >
+          <div
+            ref={requirementsRef}
+            className={cn(
+              "requirements-layout__requirements",
+              !requirementsAtBottom &&
+                "requirements-layout__requirements--has-more-below",
+              !requirementsAtTop &&
+                "requirements-layout__requirements--has-more-above"
+            )}
+          >
+            {requirements.map((req, index) => (
               <div
-                className="requirements-layout__requirement-header"
-                onClick={() =>
-                  req.deliveryStandards && toggleRequirement(req.id)
-                }
+                key={req.id}
+                className="requirements-layout__requirement"
+                style={{ animationDelay: `${index * 0.1}s` }}
               >
-                <span className="requirements-layout__requirement-icon">◎</span>
-                <span className="requirements-layout__requirement-content">
-                  {req.content}（{req.type}）
-                </span>
-                {req.deliveryStandards && req.deliveryStandards.length > 0 && (
-                  <span className="requirements-layout__requirement-toggle">
-                    {expandedRequirements.has(req.id) ? (
-                      <ChevronDown size={16} />
-                    ) : (
-                      <ChevronRight size={16} />
-                    )}
+                <div
+                  className="requirements-layout__requirement-header"
+                  onClick={() =>
+                    req.deliveryStandards && toggleRequirement(req.id)
+                  }
+                >
+                  <span className="requirements-layout__requirement-icon">
+                    ◎
                   </span>
+                  <span className="requirements-layout__requirement-content">
+                    {req.content}（{req.type}）
+                  </span>
+                  {req.deliveryStandards &&
+                    req.deliveryStandards.length > 0 && (
+                      <span className="requirements-layout__requirement-toggle">
+                        {expandedRequirements.has(req.id) ? (
+                          <ChevronDown size={16} />
+                        ) : (
+                          <ChevronRight size={16} />
+                        )}
+                      </span>
+                    )}
+                </div>
+
+                {/* Delivery Standards */}
+                {expandedRequirements.has(req.id) && req.deliveryStandards && (
+                  <div className="requirements-layout__delivery-standards">
+                    {req.deliveryStandards.map((standard, idx) => (
+                      <div
+                        key={idx}
+                        className="requirements-layout__delivery-standard"
+                      >
+                        <span className="requirements-layout__standard-bullet">
+                          •
+                        </span>
+                        {standard}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Separator line */}
+                {index < requirements.length - 1 && (
+                  <div className="requirements-layout__requirement-separator" />
                 )}
               </div>
-
-              {/* Delivery Standards */}
-              {expandedRequirements.has(req.id) && req.deliveryStandards && (
-                <div className="requirements-layout__delivery-standards">
-                  {req.deliveryStandards.map((standard, idx) => (
-                    <div
-                      key={idx}
-                      className="requirements-layout__delivery-standard"
-                    >
-                      <span className="requirements-layout__standard-bullet">
-                        •
-                      </span>
-                      {standard}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Separator line */}
-              {index < requirements.length - 1 && (
-                <div className="requirements-layout__requirement-separator" />
-              )}
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>}
+      )}
     </div>
   );
 }

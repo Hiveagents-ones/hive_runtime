@@ -10,7 +10,11 @@ import { useAppContext } from "../../contexts/AppContext";
 import { projectApi } from "@/api";
 import { getLatestExecutionRound } from "@/api/execution";
 import { useExecutionStream } from "@/hooks/useExecutionStream";
-import type { ExecutionStatus, AgentEvent, ArtifactEvent } from "@/api/execution";
+import type {
+  ExecutionStatus,
+  AgentEvent,
+  ArtifactEvent,
+} from "@/api/execution";
 
 export interface MonitoringPageProps {
   className?: string;
@@ -32,23 +36,21 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const mainContentRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const { projectId: urlProjectId } = useParams<{ projectId?: string }>();
-  const {
-    executionRoundId: stateExecutionRoundId,
-    projectId: stateProjectId,
-  } = (location.state || {}) as {
-    messages?: Message[];
-    requirements?: Requirement[];
-    executionRoundId?: string;
-    projectId?: number;
-  };
+  const { executionRoundId: stateExecutionRoundId, projectId: stateProjectId } =
+    (location.state || {}) as {
+      messages?: Message[];
+      requirements?: Requirement[];
+      executionRoundId?: string;
+      projectId?: number;
+    };
 
   // Resolve projectId from URL or state
   const projectId = urlProjectId ? parseInt(urlProjectId, 10) : stateProjectId;
 
   // Track resolved executionRoundId (may be resolved from projectId)
-  const [resolvedExecutionRoundId, setResolvedExecutionRoundId] = useState<string | undefined>(
-    stateExecutionRoundId
-  );
+  const [resolvedExecutionRoundId, setResolvedExecutionRoundId] = useState<
+    string | undefined
+  >(stateExecutionRoundId);
 
   // Fetch latest execution round when we have projectId but no executionRoundId
   useEffect(() => {
@@ -93,7 +95,8 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const [pokeChatKey, setPokeChatKey] = useState(0);
 
   // SSE 实时数据（当有 executionRoundId 时使用）
-  const [_sseExecutionData, setSseExecutionData] = useState<ExecutionStatus | null>(null);
+  const [_sseExecutionData, setSseExecutionData] =
+    useState<ExecutionStatus | null>(null);
   const [_sseAgentEvents, setSseAgentEvents] = useState<AgentEvent[]>([]);
   const [_sseArtifacts, setSseArtifacts] = useState<ArtifactEvent[]>([]);
 
@@ -356,6 +359,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       )} */}
 
       {/* Loading Progress Bar Overlay */}
+
       {isLoading && (
         <ProgressBar
           projectDisplay={handleProgressComplete}

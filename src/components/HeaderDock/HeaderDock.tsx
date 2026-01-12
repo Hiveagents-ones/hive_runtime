@@ -1,7 +1,10 @@
 import { useCallback, useRef } from "react";
-import { SettingOutlined, ClockCircleOutlined } from "@ant-design/icons";
+import {
+  SettingOutlined,
+  HomeOutlined,
+  ClockCircleOutlined,
+} from "@ant-design/icons";
 import { ChevronRight, ChevronLeft } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import {
   Dock,
   AnimatedThemeToggler,
@@ -9,19 +12,28 @@ import {
   DockIcon,
   DockIconButton,
 } from "../../components";
+import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import "./HeaderDock.css"; // 自定义样式文件
 
 export interface HeaderDockProps {}
 export function HeaderDock({}: HeaderDockProps) {
-  
   const appRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const { messages = [], requirements = [] } = {} as {
     messages?: Message[];
     requirements?: Requirement[];
   };
-
+  const handHome = useCallback(() => {
+    if (location && location.pathname == "/") {
+      return;
+    } else {
+      navigate("/", {
+        state: { messages, requirements },
+      });
+    }
+  }, [navigate, messages, requirements]);
   const handleOverview = useCallback(() => {
     navigate("/overviewHistory", {
       state: { messages, requirements },
@@ -55,6 +67,13 @@ export function HeaderDock({}: HeaderDockProps) {
           <ClockCircleOutlined />
         </DockIconButton>
       </DockIcon>
+
+      <DockIcon>
+        <DockIconButton aria-label="History" onClick={() => handHome()}>
+          <HomeOutlined />
+        </DockIconButton>
+      </DockIcon>
+
       <DockIcon>
         <AnimatedThemeToggler />
       </DockIcon>
