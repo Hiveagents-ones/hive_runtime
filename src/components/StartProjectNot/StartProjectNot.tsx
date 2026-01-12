@@ -2,10 +2,11 @@ import { useEffect, useState, useRef } from "react";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { Spin, message } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
-import type { Message, Requirement } from "../../components";
 import { projectApi } from "@/api";
+import type { Message, Requirement } from "../../components";
 import { normalizeAvatarUrl } from "@/lib/utils";
 import type { RoleSuggestion } from "@/api";
+import Loading from "@/components/Loading/Loading";
 import nextButton from "../../assets/next-button.png";
 import logoNight from "../../assets/logo-night.png";
 import "./StartProjectNot.css";
@@ -28,7 +29,6 @@ const getDefaultAvatar = (index: number): string => {
 export interface StartProjectNotProps {
   className?: string;
   requirements: Requirement[];
-  // projectId:number,
   onComplete: (suggestions: RoleSuggestion[], projectId: number) => void;
 }
 
@@ -51,7 +51,7 @@ export function StartProjectNot({
 }: StartProjectNotProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  //  const [id, setId] = useState<number | null>(null);
+
   const { messages = [] } = (location.state || {}) as {
     messages?: Message[];
   };
@@ -184,7 +184,8 @@ export function StartProjectNot({
           minHeight: "400px",
         }}
       >
-        <Spin size="large" />
+        {/* <Spin size="large" /> */}
+        <Loading/>
         <p style={{ marginTop: "16px", color: "var(--color-text-secondary)" }}>
           正在分析需求，生成 Agent 建议...
         </p>

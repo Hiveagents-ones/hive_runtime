@@ -139,7 +139,6 @@ export function TeamBuildingPage({ className }: TeamBuildingPageProps) {
         <StartProjectNot
           requirements={requirements}
           onComplete={handleConfirmRecommendation}
-          // projectId={projectId}
         />
       )}
     </div>
