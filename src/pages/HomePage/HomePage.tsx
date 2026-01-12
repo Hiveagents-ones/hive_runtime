@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Plus, Send, Brain, Loader2, MessageSquarePlus } from "lucide-react";
 import {
   MagicCard,
@@ -7,7 +7,7 @@ import {
   RainbowButton,
   RequirementsLayout,
   HeaderSearch,
-  HeaderDock
+  HeaderDock,
 } from "../../components";
 import { BorderBeam } from "@/components/ui/border-beam";
 import {
@@ -132,6 +132,11 @@ export interface HomePageProps {
  */
 export function HomePage({ className }: HomePageProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const routeState = location.state || {};
+  const routeMessages = routeState.messages || [];
+  const routeRequirements = routeState.requirements || [];
+
   const { setHeaderHidden } = useAppContext();
   const [showRequirements, setShowRequirements] = useState(false);
   const [requirementsVisible, setRequirementsVisible] = useState(false);
@@ -232,6 +237,23 @@ export function HomePage({ className }: HomePageProps) {
     ),
     // 可扩展其他文件类型
   };
+  // 监听路由传参，同步到组件状态
+  useEffect(() => {
+    // 仅在路由传参有数据时更新，避免覆盖原有状态
+    if (routeMessages.length === 0 || !routeMessages) {
+      setShowRequirements(false);
+    } else {
+      setShowRequirements(true);
+      if (routeMessages.length > 0) {
+        setMessages(routeMessages);
+        // setMessages((prev) => [...prev, ...routeMessages]); // 合并数据，也可直接替换为 setMessages(routeMessages)
+      }
+      if (routeRequirements.length > 0) {
+        setRequirements(routeRequirements);
+        // setRequirements((prev) => [...prev, ...routeRequirements]); // 合并数据，也可直接替换为 setRequirements(routeRequirements)
+      }
+    }
+  }, [routeMessages, routeRequirements]); // 依赖路由传参，确保参数变化时重新执行
   // 当显示需求时，先隐藏header，等渐隐完成后再显示需求内容
   useEffect(() => {
     if (showRequirements) {
@@ -359,19 +381,17 @@ export function HomePage({ className }: HomePageProps) {
     if (!inputValue.trim() || isSending) return;
 
     const messageContent = inputValue.trim();
+
     setIsSending(true);
     streamingContentRef.current = "";
 
-    // Start fade-out animation and show requirements panel (first message only)
     if (messages.length === 0) {
       setIsWelcomeFading(true);
-      // Show requirements layout immediately when first message is sent
       setTimeout(() => {
         setShowRequirements(true);
       }, 300);
     }
 
-    // Add user message to UI immediately
     const tempUserMessage: Message = {
       id: `temp-user-${Date.now()}`,
       type: "user",
@@ -468,8 +488,8 @@ export function HomePage({ className }: HomePageProps) {
           });
         },
         onRequirementStart: (data) => {
-          console.log("data",data);
-          
+          console.log("data", data);
+
           // 新需求开始 - 创建一个空的流式需求
           // const newReq: Requirement = {
           //   id: `streaming-${Date.now()}-${data.index}`,
@@ -669,6 +689,7 @@ export function HomePage({ className }: HomePageProps) {
     setInputValue("");
     setShowRequirements(false);
     setRequirementsVisible(false);
+    setIsSending(false);
     setIsWelcomeFading(false);
     setFileList([]);
     setMemoryList([]);
@@ -724,33 +745,37 @@ export function HomePage({ className }: HomePageProps) {
     >
       {/* Welcome Message */}
       {!showRequirements && (
-        <div
-          className={`welcome-message ${
-            isWelcomeFading ? "welcome-message--fading" : ""
-          }`}
-        >
+        <>
           <HeaderSearch />
-          <h1 className="welcome-message__greeting">你好，meiko</h1>
-          <p className="welcome-message__subtitle">
-            今天需要我帮你做点什么吗？
-          </p>
-        </div>
+          <div
+            className={`welcome-message ${
+              isWelcomeFading ? "welcome-message--fading" : ""
+            }`}
+          >
+            <h1 className="welcome-message__greeting">你好，meiko</h1>
+            <p className="welcome-message__subtitle">
+              今天需要我帮你做点什么吗？
+            </p>
+          </div>
+        </>
       )}
 
       {/* Requirements Layout - 等header渐隐后再渐现 */}
       {showRequirements && (
-        <div
-          className={`requirements-container ${
-            requirementsVisible ? "requirements-container--visible" : ""
-          }`}
-        >
-          <HeaderDock/>
-          <RequirementsLayout
-            messages={messages}
-            requirements={requirements}
-            streamingRequirementIndex={streamingRequirementIndex}
-          />
-        </div>
+        <>
+          <HeaderDock />
+          <div
+            className={`requirements-container ${
+              requirementsVisible ? "requirements-container--visible" : ""
+            }`}
+          >
+            <RequirementsLayout
+              messages={messages}
+              requirements={requirements}
+              streamingRequirementIndex={streamingRequirementIndex}
+            />
+          </div>
+        </>
       )}
 
       {/* Confirm Button - appears above input when requirements are shown */}
@@ -761,15 +786,15 @@ export function HomePage({ className }: HomePageProps) {
           }`}
         >
           <InteractiveHoverButton
-              onClick={handleConfirmRequirements}
-              disabled={isSending}
-            >
-              {isSending ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : (
-                "需求确认"
-              )}
-            </InteractiveHoverButton>
+            onClick={handleConfirmRequirements}
+            disabled={isSending}
+          >
+            {isSending ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              "需求确认"
+            )}
+          </InteractiveHoverButton>
         </div>
       )}
 

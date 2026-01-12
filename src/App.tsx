@@ -1,11 +1,5 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import {
   FilePreviewDialog,
   InteractiveGridPattern,
@@ -26,9 +20,7 @@ import "./App.css";
 import type { Message, Requirement, PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
 import CommunityProject from "./pages/CommunityProject/CommunityProject";
-// const { Search } = Input;
-// type SearchProps = GetProps<typeof Input.Search>;
-// Demo file for FilePreviewDialog
+
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
   url: "data:text/plain;base64,IyBQcm9qZWN0IE92ZXJ2aWV3CgpUaGlzIGlzIGEgZGVtbyBtYXJrZG93biBmaWxlLgoKIyMgRmVhdHVyZXMKCi0gRmVhdHVyZSAxCi0gRmVhdHVyZSAyCi0gRmVhdHVyZSAz",
@@ -43,7 +35,6 @@ function AppContent() {
   const [showDock, setShowDock] = useState(true);
   const [isLogin, setIsLogin] = useState(false);
   const appRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
   const { showLoginModal, setShowLoginModal } = useAppContext();
   const {} = (location.state || {}) as {
     messages?: Message[];
@@ -89,9 +80,10 @@ function AppContent() {
 
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/:projectId" element={<HomePage />} />
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
         <Route path="/team" element={<TeamBuildingPage />} />
-        <Route path="/login1" element={<LoginPage />} />
+        {/* <Route path="/login1" element={<LoginPage />} /> */}
         {/* 登录页 */}
         <Route path="/monitoring" element={<MonitoringPage />} />
         <Route path="/monitoring/:projectId" element={<MonitoringPage />} />
