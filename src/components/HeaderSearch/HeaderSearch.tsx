@@ -1,10 +1,7 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Input, Badge, Avatar as AvataAnt, notification } from "antd";
-import { SearchOutlined, HomeOutlined, BellOutlined } from "@ant-design/icons";
-import { useNavigate } from "react-router-dom";
-// import { useAppContext } from "../../contexts/AppContext";
+import { SearchOutlined, BellOutlined } from "@ant-design/icons";
 import { Header, AnimatedThemeToggler, Avatar } from "../../components";
-import type { Message, Requirement } from "../../components";
 import "./HeaderSearch.css"; // 自定义样式文件
 
 export interface HeaderSearchProps {}
@@ -12,18 +9,8 @@ export function HeaderSearch({}: HeaderSearchProps) {
   // const { headerHidden } = useAppContext();
   const [api, contextHolder] = notification.useNotification();
   const [searchText, setSearchText] = useState("");
-  // const shouldFadeHeader = headerHidden;
-  const navigate = useNavigate();
-  const { messages = [], requirements = [] } = {} as {
-    messages?: Message[];
-    requirements?: Requirement[];
-  };
+
   const isMonitoringPage = location.pathname === "/monitoring";
-  const handHome = useCallback(() => {
-    navigate("/", {
-      state: { messages, requirements },
-    });
-  }, [navigate, messages, requirements]);
   //消息提示弹框
   const openNotification = () => {
     api.open({
@@ -86,10 +73,7 @@ export function HeaderSearch({}: HeaderSearchProps) {
               }
             />
             <AnimatedThemeToggler />
-            <HomeOutlined
-              style={{ color: "#4f4d4d", fontSize: "25px" }}
-              onClick={() => handHome()}
-            />
+
             <Badge dot={true}>
               <AvataAnt
                 size={43}
