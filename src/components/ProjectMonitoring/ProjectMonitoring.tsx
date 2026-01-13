@@ -35,6 +35,7 @@ import type {
   ExecutionStatus,
 } from "@/api/execution";
 import type { ProjectDemandItemProps } from "@/type/projectMonitoring";
+import Loading from "@/components/Loading/Loading";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
 import { useNavigate } from "react-router-dom";
@@ -261,7 +262,8 @@ export function ProjectMonitoring({
           minHeight: "400px",
         }}
       >
-        <Spin size="large" tip="加载中..." />
+        <Loading/>
+        {/* <Spin size="large" tip="加载中..." /> */}
       </div>
     );
   }

@@ -255,6 +255,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
               name="nest-messages"
               onFinish={onFinish}
               style={{ maxWidth: 600 }}
+              autoComplete="off"
             >
               <Form.Item
                 name={["phone"]}

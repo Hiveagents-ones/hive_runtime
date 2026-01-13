@@ -27,9 +27,8 @@ export function ProgressBar({
   projectDisplay,
 }: ProgressBarProps) {
   // 兼容旧接口：如果传入了 initialProgress 但没传 progress，使用 initialProgress
-  console.log("initialProgress",initialProgress);
-  
-  const displayProgress = progress > 0 ? progress : (initialProgress ?? 0);
+
+  const displayProgress = progress > 0 ? progress : initialProgress ?? 0;
   // 如果使用旧模式（传入了 projectDisplay），当进度达到 100% 时调用
   if (projectDisplay && displayProgress >= 100) {
     projectDisplay();
@@ -37,6 +36,7 @@ export function ProgressBar({
 
   // 动态生成进度描述
   const getProgressMessage = () => {
+    
     if (phase) {
       return phase;
     }
@@ -48,7 +48,6 @@ export function ProgressBar({
     }
     return "AI 团队已准备就绪，即将进入工作界面";
   };
-console.log("displayProgress",displayProgress);
 
   // 获取当前 Agent 显示文本
   const getAgentMessage = () => {
@@ -83,7 +82,9 @@ console.log("displayProgress",displayProgress);
       <div className="progress-content">
         {/* 显示 SSE 实时进度信息 */}
         <div className="progress-phase">{getProgressMessage()}</div>
-        {currentAgent && <div className="progress-agent">{getAgentMessage()}</div>}
+        {currentAgent && (
+          <div className="progress-agent">{getAgentMessage()}</div>
+        )}
         {currentTask && <div className="progress-task">{getTaskMessage()}</div>}
         {/* 如果没有 SSE 数据，显示默认提示 */}
         {!phase && !currentAgent && !currentTask && (
