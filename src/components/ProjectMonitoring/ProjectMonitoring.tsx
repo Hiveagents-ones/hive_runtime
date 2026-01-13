@@ -39,10 +39,12 @@ import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
 import { useNavigate } from "react-router-dom";
 import demandItemIcon from "@/assets/demand-item-icon.png";
+import demandBg from "@/assets/demand-bg.png";
 import {
   projectDemandList,
   projectDemandTabList,
 } from "@/data/MockProjectMonitoring";
+import { useDarkMode } from "@/hook/useDarkMode";
 
 const { Text } = Typography;
 
@@ -97,6 +99,9 @@ export function ProjectMonitoring({
   sseArtifacts = [],
   sseExecutionData,
 }: ProjectMonitoringProps) {
+  const isDarkMode = useDarkMode();
+  // console.log("isDarkMode:", isDarkMode);
+
   const navigate = useNavigate();
   const { project } = useAppContext();
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
@@ -421,7 +426,7 @@ export function ProjectMonitoring({
                   percent={progressPercent}
                   strokeWidth={5}
                   showInfo={false}
-                  strokeColor="var(--color-brand-primary-light)"
+                  strokeColor="var(--v-work-header-card-progress-bg-color)"
                   className={cn("card-propetry-progress-complete")}
                 />
                 <div className={cn("card-propetry-progress-value")}>
@@ -451,16 +456,26 @@ export function ProjectMonitoring({
                 })}
               </div>
               <div className={cn("project-tab-detail-body")}>
-                <div className={cn("progress-tan-progress-value")}>90%</div>
+                <div className={cn("progress-tan-progress-value")}>70%</div>
                 <div className={cn("progress-tan-progress")}>
                   <Progress
-                    percent={90}
+                    percent={70}
                     strokeColor={twoColors}
                     strokeWidth={15}
                     showInfo={false}
                   />
                 </div>
                 <div className={cn("project-tab-value")}>
+                  <div
+                    className={cn(
+                      "project-progress-shadow-container",
+                      isDarkMode ? "project-progress-shadow-body" : ""
+                    )}
+                  />
+                  {isDarkMode && (
+                    <img src={demandBg} className={cn("project-demand-bg")} />
+                  )}
+
                   <div className={cn("project-tab-value-container")}>
                     <div className={cn("project-tab-value-title")}>
                       需求完善情况：
@@ -480,7 +495,7 @@ export function ProjectMonitoring({
                               >
                                 <div
                                   className={cn("project-tab-demand-item-dot")}
-                                ></div>
+                                />
                                 <span>{item.title}</span>
                               </div>
                               <div
