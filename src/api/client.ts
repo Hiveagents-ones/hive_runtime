@@ -5,6 +5,7 @@
 import axios from 'axios';
 import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { emitAuthRequired } from '../contexts/AppContext';
+import { clearTokens } from './auth';
 
 // API base URL - can be configured via environment variable
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
@@ -58,8 +59,9 @@ apiClient.interceptors.response.use(
     if (error.response) {
       switch (error.response.status) {
         case 401:
-          // Unauthorized - 触发登录弹窗
-          console.error('Unauthorized access - triggering login modal');
+          // Unauthorized - 清除过期 token 并触发登录弹窗
+          console.error('Unauthorized access - clearing tokens and triggering login modal');
+          clearTokens();
           emitAuthRequired();
           break;
         case 403:

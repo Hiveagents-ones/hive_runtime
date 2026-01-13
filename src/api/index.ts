@@ -30,6 +30,7 @@ export type {
   ProjectListItem,
   ProjectStats,
   ProjectPhase,
+  ExecutionSnapshot,
 
   // Team types
   TeamMember,
@@ -250,3 +251,15 @@ export {
 
 // Phone login types
 export type { PhoneLoginResponse, SendCodeResponse } from './auth';
+
+// Observability API
+import * as observabilityApi from './observability';
+export { observabilityApi };
+
+// Observability types
+export type {
+  ObservabilityProjectStats,
+  TimelineEvent,
+  ObservabilityExecutionRecord,
+  TimelineAgentEvent,
+} from './observability';

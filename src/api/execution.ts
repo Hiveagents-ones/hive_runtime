@@ -265,8 +265,8 @@ export async function listExecutionRounds(params?: {
   project?: number;
   status?: string;
 }): Promise<ExecutionRound[]> {
-  const response = await apiClient.get<ExecutionRound[]>('/execution/rounds/', { params });
-  return response.data;
+  const response = await apiClient.get<{ count: number; results: ExecutionRound[] }>('/execution/rounds/', { params });
+  return response.data.results;
 }
 
 /**
@@ -276,11 +276,11 @@ export async function listExecutionRounds(params?: {
  * or null if no executions exist for this project.
  */
 export async function getLatestExecutionRound(projectId: number): Promise<ExecutionRound | null> {
-  const response = await apiClient.get<ExecutionRound[]>('/execution/rounds/', {
+  const response = await apiClient.get<{ count: number; results: ExecutionRound[] }>('/execution/rounds/', {
     params: { project: projectId },
   });
-  // Backend returns rounds ordered by -created_at, so first one is latest
-  return response.data.length > 0 ? response.data[0] : null;
+  // Backend returns paginated response ordered by -created_at, so first result is latest
+  return response.data.results.length > 0 ? response.data.results[0] : null;
 }
 
 /**
@@ -436,9 +436,9 @@ function transformConnectedData(data: Record<string, unknown>): ExecutionStatus 
       totalLlmCalls: Number(data.total_llm_calls || 0),
     },
     progress: progress ? {
-      currentPhase: String(progress.phase || ''),
-      currentAgent: String(progress.agent || ''),
-      currentTask: String(progress.task || ''),
+      currentPhase: String(progress.current_phase || ''),
+      currentAgent: String(progress.current_agent || ''),
+      currentTask: String(progress.current_task || ''),
       progressPercent: Number(progress.progress_percent || 0),
       completedTasks: Number(progress.completed_tasks || 0),
       totalTasks: Number(progress.total_tasks || 0),
@@ -634,12 +634,14 @@ export function subscribeToExecution(
   });
 
   eventSource.addEventListener('error', (event) => {
-    handlers.onError?.(new Error('SSE connection error'));
-    console.error('SSE error:', event);
+    const errorMsg = `SSE connection failed for execution ${roundId}. The execution may have completed or does not exist.`;
+    handlers.onError?.(new Error(errorMsg));
+    console.log('SSE error:', errorMsg, event);
   });
 
   eventSource.onerror = () => {
-    handlers.onError?.(new Error('SSE connection failed'));
+    // Silent error handling - execution may be completed or inactive
+    handlers.onError?.(new Error(`Execution ${roundId} is not active or has completed`));
   };
 
   // Return cleanup function

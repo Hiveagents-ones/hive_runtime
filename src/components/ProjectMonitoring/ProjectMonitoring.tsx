@@ -213,7 +213,7 @@ export function ProjectMonitoring({
   };
 
   const onToDelivery = () => {
-    navigate("/delivery");
+    navigate("/delivery", { state: { executionRoundId, projectId: project?.id } });
   };
 
   const showDemandDetail = (id: number) => {
@@ -304,6 +304,89 @@ export function ProjectMonitoring({
     sseProgress,
   });
 
+  // 根据 SSE Agent 事件获取实时状态
+  const getAgentStatus = (member: TeamMember): string => {
+    // 如果执行已完成，返回 Complete
+    if (sseStatus === 'completed') {
+      return 'Complete';
+    }
+
+    // 如果执行失败，返回 Error
+    if (sseStatus === 'failed') {
+      return 'Error';
+    }
+
+    // 如果有 SSE agent 事件，查找匹配的最新事件
+    if (sseAgentEvents && sseAgentEvents.length > 0) {
+      // 从后往前查找该 agent 的最新事件
+      for (let i = sseAgentEvents.length - 1; i >= 0; i--) {
+        const event = sseAgentEvents[i];
+        // 匹配 agent: agentNo、name 或 role
+        if (
+          event.agentName === member.agent?.agentNo ||
+          event.agentName === member.agent?.name ||
+          event.agentName === member.role ||
+          (member.agent?.agentNo && event.agentName?.includes(member.agent.agentNo))
+        ) {
+          // 根据事件类型返回状态
+          switch (event.eventType) {
+            case 'agent_started':
+              return 'Working';
+            case 'agent_completed':
+              return 'Complete';
+            case 'agent_error':
+              return 'Error';
+          }
+        }
+      }
+    }
+
+    // 如果 SSE 连接且正在执行，检查当前 agent 是否匹配 sseProgress
+    if (isConnected && sseStatus === 'running' && sseProgress) {
+      const currentAgent = sseProgress.currentAgent?.toLowerCase() || '';
+      const memberName = member.agent?.name?.toLowerCase() || '';
+      const memberNo = member.agent?.agentNo?.toLowerCase() || '';
+      const memberRole = member.role?.toLowerCase() || '';
+
+      // 检查是否是当前正在执行的 agent
+      if (currentAgent &&
+          (currentAgent.includes(memberName) ||
+           currentAgent.includes(memberNo) ||
+           currentAgent.includes(memberRole) ||
+           memberName.includes(currentAgent) ||
+           memberNo.includes(currentAgent))) {
+        return 'Working';
+      }
+
+      // 如果有进度，说明至少有工作在进行
+      if (sseProgress.progressPercent > 0) {
+        return 'Pending';  // 等待中（其他 agent 正在工作）
+      }
+    }
+
+    // fallback 到 API 数据
+    return member.status;
+  };
+
+  // 获取 agent 的实时进度
+  const getAgentProgress = (member: TeamMember): { progress: number; total: number } => {
+    // 如果执行已完成，所有 agent 都应该是 100%
+    if (sseStatus === 'completed') {
+      return { progress: member.progressTotal, total: member.progressTotal };
+    }
+    // 如果 agent 状态是 Complete，返回 100%
+    const status = getAgentStatus(member);
+    if (status === 'Complete') {
+      return { progress: member.progressTotal, total: member.progressTotal };
+    }
+    // 如果是 Working，返回进行中的进度
+    if (status === 'Working') {
+      return { progress: Math.min(member.progress + 50, member.progressTotal - 1), total: member.progressTotal };
+    }
+    // 否则返回 API 数据
+    return { progress: member.progress, total: member.progressTotal };
+  };
+
   return (
     <div
       className={cn(
@@ -374,7 +457,7 @@ export function ProjectMonitoring({
                 数量
               </Text>
               <div className={cn("card-property-value")}>
-                {stats?.memberCount ?? 0}
+                {teamMembers.length || stats?.memberCount || 0}
               </div>
             </div>
             <div className={cn("project-linear-Text")}>

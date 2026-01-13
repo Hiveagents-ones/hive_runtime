@@ -1,22 +1,14 @@
 import { useState, useCallback } from "react";
 import {
   Layout,
-  Button,
   Input,
-  Card,
-  Row,
-  Col,
   Typography,
-  Image,
-  Avatar,
 } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
 import { MenuModule } from "../../components/MenuModule";
 import ProjectItem from "@/components/ProjectItem/ProjectItem";
 import type { projectItemProps } from "@/type/community";
 import { projectList } from "@/data/MockCommunity";
-import loveHoverIcon from "../../../src/assets/love-hover-icon.png";
-import loveIcon from "../../../src/assets/love-icon.png";
 import Vector1 from "../../../src/assets/Vector1.png";
 import Vector2 from "../../../src/assets/Vector2.png";
 import Vector3 from "../../../src/assets/Vector3.png";
@@ -27,7 +19,7 @@ import type { MenuProps } from "antd";
 import "./CommunityPage.css"; // 自定义样式文件
 
 const { Header, Content } = Layout;
-const { Title, Text, Paragraph } = Typography;
+const { Title, Paragraph } = Typography;
 
 // 卡片数据
 // const cardList = Array(4).fill({

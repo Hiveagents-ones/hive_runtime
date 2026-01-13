@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-// import { useNavigate, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { Statistic, Tree, Empty } from "antd";
 import {
   DownOutlined,
@@ -9,7 +9,6 @@ import {
 } from "@ant-design/icons";
 import CountUp from "react-countup";
 import type { StatisticProps, TreeDataNode, GetProps } from "antd";
-// import type { Message, Requirement } from "../../components";
 import styles from "./Delivery.module.css";
 import { projectApi, fileApi } from "@/api";
 import type { ProjectStats, Folder, File as ApiFile } from "@/api";
@@ -107,9 +106,14 @@ function groupFilesByType(files: ApiFile[]): fileGroupProps[] {
 
 const Delivery = () => {
   const appRef = useRef<HTMLDivElement>(null);
-  // const navigate = useNavigate();
-  // const location = useLocation();
+  const location = useLocation();
   const { project } = useAppContext();
+
+  // 从路由 state 获取 projectId（兼容旧方式）
+  const { projectId: stateProjectId } = (location.state || {}) as {
+    projectId?: number;
+  };
+
   // API 数据状态
   const [stats, setStats] = useState<ProjectStats | null>(null);
   const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
@@ -118,45 +122,81 @@ const Delivery = () => {
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
 
   const prevProjectIdRef = useRef<number | null>(null);
-  // const { messages = [], requirements = [] } = (location.state || {}) as {
-  //   messages?: Message[];
-  //   requirements?: Requirement[];
-  // };
 
-  // 当 project 变化时更新 projectId
+  // 当 project 变化时更新 projectId，优先使用 state 传递的 projectId
   useEffect(() => {
-    if (project?.id && project.id !== prevProjectIdRef.current) {
-      setCurrentProjectId(project.id);
-      prevProjectIdRef.current = project.id;
+    const targetProjectId = stateProjectId || project?.id;
+    if (targetProjectId && targetProjectId !== prevProjectIdRef.current) {
+      setCurrentProjectId(targetProjectId);
+      prevProjectIdRef.current = targetProjectId;
+    }
+  }, [project, stateProjectId]);
+
+  // 当 project 更新时，获取执行快照
+  useEffect(() => {
+    if (project?.executionSnapshot) {
+      console.log("Delivery 页面执行数据快照:", {
+        executionRoundId: project.executionSnapshot.executionRoundId,
+        status: project.executionSnapshot.status,
+        totalTokens: project.executionSnapshot.totalTokens,
+        timelineEventsCount: project.executionSnapshot.timelineEvents?.length || 0,
+        executionRecordsCount: project.executionSnapshot.executionRecords?.length || 0,
+        artifactsCount: project.executionSnapshot.artifacts?.length || 0,
+        // 示例：显示最近的 agent 事件
+        recentAgentEvents: (project.executionSnapshot.timelineEvents || [])
+          .filter((e: any) => e.eventType === 'agent_start' || e.eventType === 'agent_end')
+          .slice(0, 5)
+          .map((e: any) => ({ type: e.eventType, message: e.message, timestamp: e.timestamp })),
+      });
     }
   }, [project]);
 
   // 加载数据
   useEffect(() => {
     async function fetchData() {
-      if (!currentProjectId) {
-        return;
-      }
-
-      // console.log("获取项目数据，项目ID:", currentProjectId);
-
       try {
         setLoading(true);
+
+        // 如果没有 projectId，尝试从项目列表获取第一个
+        let projectIdToUse = currentProjectId;
+        if (!projectIdToUse) {
+          const projects = await projectApi.getProjects();
+          if (projects.length > 0) {
+            projectIdToUse = projects[0].id;
+            setCurrentProjectId(projectIdToUse);
+          } else {
+            // 没有项目，显示空状态
+            setLoading(false);
+            return;
+          }
+        }
+
+        // console.log("获取项目数据，项目ID:", projectIdToUse);
+
         const [statsData, fileTreeData, filesData] = await Promise.all([
-          projectApi.getProjectStats(currentProjectId),
-          fileApi.getFileTree(currentProjectId),
-          fileApi.getFiles({ project: currentProjectId }),
+          projectApi.getProjectStats(projectIdToUse).catch((err) => {
+            console.warn("获取项目统计失败:", err);
+            return null;
+          }),
+          fileApi.getFileTree(projectIdToUse).catch((err) => {
+            console.warn("获取文件树失败:", err);
+            return { folders: [], rootFiles: [] };
+          }),
+          fileApi.getFiles({ project: projectIdToUse }).catch((err) => {
+            console.warn("获取文件列表失败:", err);
+            return [];
+          }),
         ]);
 
         setStats(statsData);
 
         const convertedTree = convertToTreeData(
-          fileTreeData.folders,
-          fileTreeData.rootFiles
+          fileTreeData?.folders || [],
+          fileTreeData?.rootFiles || []
         );
         setTreeData(convertedTree);
 
-        const groupedFiles = groupFilesByType(filesData);
+        const groupedFiles = groupFilesByType(filesData || []);
         setFileItems(groupedFiles);
 
         // console.log("项目数据获取完成");
@@ -200,31 +240,9 @@ const Delivery = () => {
     };
   };
 
-  // if (loading) {
-  //   return (
-  //     <div
-  //       className={styles.deliveryContainer}
-  //       style={{
-  //         display: "flex",
-  //         justifyContent: "center",
-  //         alignItems: "center",
-  //         minHeight: "400px",
-  //       }}
-  //     >
-  //       <Spin size="large" />
-  //     </div>
-  //   );
-  // }
-
   const runTimeData = stats
     ? parseRunTime(stats.runTime)
     : { hours: 0, minutes: 0 };
-
-  // const handleOverview = useCallback(() => {
-  //   navigate("/overviewHistory", {
-  //     state: { messages, requirements },
-  //   });
-  // }, [navigate, messages, requirements]);
 
   return (
     <>

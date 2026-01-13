@@ -11,7 +11,7 @@ export interface Agent {
   duty: string;
   detail: string;
   preview: string;
-  avatar: string;
+  avatar?: string | null;
   costPerMin: number;
   createdAt: string;
   updatedAt: string;
@@ -22,7 +22,7 @@ export interface AgentListItem {
   name: string;
   agentNo: string;
   duty: string;
-  avatar: string;
+  avatar?: string | null;
   costPerMin: number;
   description:string,
 }
@@ -84,10 +84,76 @@ export interface Project {
   creditsUsage: number;
   totalCost: number;
   progress: number;
+  // 执行数据快照
+  latestExecutionRoundId: string | null;
+  executionSnapshot: ExecutionSnapshot | null;
   teamMembers: TeamMember[];
   tasks: Task[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** 执行数据快照（从 Project.execution_snapshot 获取） */
+export interface ExecutionSnapshot {
+  executionRoundId: string;
+  roundNumber: number;
+  status: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  durationSeconds: number | null;
+  summary: string;
+  totalTokens: number;
+  totalCostUsd: string;
+  totalLlmCalls: number;
+  progress: {
+    currentPhase: string;
+    currentAgent: string;
+    currentTask: string;
+    progressPercent: number;
+    completedTasks: number;
+    totalTasks: number;
+    completedRequirements: number;
+    totalRequirements: number;
+  } | null;
+  executionRecords: Array<{
+    agentName: string;
+    status: string;
+    startTime: string;
+    endTime: string | null;
+    durationMs: number | null;
+    llmCalls: number;
+    totalTokens: number;
+    totalCostUsd: string;
+    content: string | null;
+    errorMessage: string | null;
+  }>;
+  timelineEvents: Array<{
+    id: string;
+    timestamp: string;
+    eventType: string;
+    agentscopeAgentId: string | null;
+    nodeId: string | null;
+    message: string;
+    metadata: Record<string, unknown>;
+  }>;
+  artifacts: Array<{
+    id: string;
+    artifactType: string;
+    filePath: string;
+    fileName: string;
+    language: string | null;
+    sizeBytes: number;
+    createdAt: string;
+  }>;
+  agentSelections: Array<{
+    agent__name: string;
+    agent__agentNo: string;
+    agent__avatar: string;
+    agent__duty: string;
+    totalScore: number;
+    roleAssigned: string;
+  }>;
+  capturedAt: string | null;
 }
 
 export interface ProjectListItem {
@@ -99,6 +165,9 @@ export interface ProjectListItem {
   memberCount: number;
   progress: number;
   totalCost: number;
+  // 执行数据快照
+  latestExecutionRoundId: string | null;
+  executionSnapshot: ExecutionSnapshot | null;
   createdAt: string;
 }
 

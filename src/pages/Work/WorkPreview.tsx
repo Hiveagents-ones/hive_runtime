@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import {
   Loading3QuartersOutlined,
   UserOutlined,
@@ -13,20 +13,25 @@ import type {
   PreviewContainerProps,
 } from "@/type/work";
 import styles from "./Work.module.css";
-import { projectApi } from "@/api";
+import { projectApi, observabilityApi } from "@/api";
 import { normalizeAvatarUrl } from "@/lib/utils";
 import type { TeamMember } from "@/api";
 import Loading from "@/components/Loading/Loading";
+import { useProjectObservability } from "@/hooks/useProjectObservability";
 
-const PreviewContainer: React.FC<PreviewContainerProps> = ({
-  sseProgress,
-  sseAgentEvents = [],
-  agentName,
-}) => {
+interface PreviewContainerProps {
+  sseProgress?: { phase?: string; currentAgent?: string; currentTask?: string; progressPercent?: number } | null;
+  sseAgentEvents?: { agentName: string; eventType?: string; message?: string; timestamp?: string }[];
+  agentName?: string;
+}
+
+const PreviewContainer: React.FC<PreviewContainerProps> = ({ sseProgress, sseAgentEvents, agentName }) => {
+  // 确保 sseAgentEvents 是数组
+  const events = Array.isArray(sseAgentEvents) ? sseAgentEvents : [];
   // 过滤当前 Agent 相关的事件
   const currentAgentEvents = agentName
-    ? sseAgentEvents.filter((e) => e.agentName === agentName)
-    : sseAgentEvents;
+    ? events.filter((e) => e.agentName === agentName)
+    : events;
 
   // 获取当前进度
   const progressPercent = sseProgress?.progressPercent ?? 0;
@@ -251,7 +256,7 @@ function convertToTabData(members: TeamMember[]): TabItemProps[] {
   return members.map((member) => ({
     id: member.id,
     label: member.agent.name,
-    avatar: normalizeAvatarUrl(member.agent.avatar) ?? "",
+    avatar: normalizeAvatarUrl(member.agent.avatar) || undefined,
     status: member.status,
     workerName: member.agent.name,
     workerPosition: member.role || member.agent.duty,
@@ -284,11 +289,25 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
     Record<string, { status: string; message?: string }>
   >({});
 
+  // 获取项目可观测性数据
+  const observabilityData = useProjectObservability(projectId ?? 0, !!projectId);
+
+  // 合并历史事件和SSE实时事件
+  const historicalAgentEvents = useMemo(() => {
+    if (!observabilityData.timelineEvents || !observabilityData.timelineEvents.length) return [];
+    return observabilityApi.timelineToAgentEvents(observabilityData.timelineEvents);
+  }, [observabilityData.timelineEvents]);
+
+  // 合并所有Agent事件（历史 + 实时）
+  const allAgentEvents = useMemo(() => {
+    const sseEvents = Array.isArray(sseAgentEvents) ? sseAgentEvents : [];
+    return [...historicalAgentEvents, ...sseEvents];
+  }, [historicalAgentEvents, sseAgentEvents]);
+
   // 监听 SSE Agent 事件，更新状态
   useEffect(() => {
-    if (sseAgentEvents.length > 0) {
-      const statusMap: Record<string, { status: string; message?: string }> =
-        {};
+    if (sseAgentEvents && sseAgentEvents.length > 0) {
+      const statusMap: Record<string, { status: string; message?: string }> = {};
       sseAgentEvents.forEach((event) => {
         // 根据事件类型映射状态
         let status = "Running";
@@ -383,7 +402,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
       children: (
         <PreviewContainer
           sseProgress={sseProgress}
-          sseAgentEvents={sseAgentEvents}
+          sseAgentEvents={allAgentEvents}
           agentName={item.label}
         />
       ),
@@ -494,7 +513,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
                     >
                       <PreviewContainer
                         sseProgress={sseProgress}
-                        sseAgentEvents={sseAgentEvents}
+                        sseAgentEvents={allAgentEvents}
                         agentName={item.label}
                       />
                     </div>
