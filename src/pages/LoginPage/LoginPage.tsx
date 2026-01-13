@@ -67,8 +67,8 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
   const [qrContent, setQrContent] = useState<string>("https://www.example.com");
   const [isExpired, setIsExpired] = useState<boolean>(false);
   const [, setCountdown] = useState<number>(60); // 1分钟
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const intervalRef = useRef<number | null>(null);
   // 2. Ref引用：存储图标DOM节点、三角形DOM节点
   const iconRefs = useRef<(HTMLDivElement | null)[]>([]);
   const triangleRef = useRef<HTMLDivElement>(null);
@@ -457,7 +457,9 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
               key={item.key}
               // 动态添加active类
               // className={`icon-item ${activeKey === item.key ? "active" : ""}`}
-              ref={(el) => (iconRefs.current[index] = el)} // 存储每个图标DOM节点
+              ref={(el) => {
+                iconRefs.current[index] = el;
+              }} // 存储每个图标DOM节点
               onMouseEnter={() => setHoverIndex(index)} // 鼠标悬浮：更新悬浮索引
               onMouseLeave={() => setHoverIndex(-1)} // 鼠标离开：重置悬浮索引
               onClick={() => handleOnTypes(item, index)} // 点击：更新选中索引

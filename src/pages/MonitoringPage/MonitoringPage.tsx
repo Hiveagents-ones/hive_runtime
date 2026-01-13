@@ -4,11 +4,11 @@ import { ProjectMonitoring, ProgressBar } from "../../components";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
 import "./MonitoringPage.css";
-import { useLocation, useParams } from "react-router-dom";
+import { useLocation, useParams, useNavigate } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import { useAppContext } from "../../contexts/AppContext";
 import { projectApi } from "@/api";
-import { getLatestExecutionRound } from "@/api/execution";
+import { getLatestExecutionRound, getExecutionRound } from "@/api/execution";
 import { useExecutionStream } from "@/hooks/useExecutionStream";
 import type {
   ExecutionStatus,
@@ -35,6 +35,7 @@ export interface MonitoringPageProps {
 export function MonitoringPage({ className }: MonitoringPageProps) {
   const mainContentRef = useRef<HTMLElement>(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const { projectId: urlProjectId } = useParams<{ projectId?: string }>();
   const { executionRoundId: stateExecutionRoundId, projectId: stateProjectId } =
     (location.state || {}) as {
@@ -56,7 +57,19 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   useEffect(() => {
     async function fetchLatestExecution() {
       if (stateExecutionRoundId) {
-        // Already have executionRoundId from state, use it
+        // Check if the execution from state is already completed
+        try {
+          const round = await getExecutionRound(stateExecutionRoundId);
+          console.log("Execution from state:", stateExecutionRoundId, "status:", round.status);
+          if (round.status === 'completed') {
+            console.log("Execution already completed (auto-jump disabled)");
+            // 暂时禁用自动跳转
+            // navigate("/delivery", { state: { executionRoundId: stateExecutionRoundId, projectId } });
+            // return;
+          }
+        } catch (error) {
+          console.error("Failed to check execution status:", error);
+        }
         setResolvedExecutionRoundId(stateExecutionRoundId);
         return;
       }
@@ -66,7 +79,13 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
           console.log("Fetching latest execution for project:", projectId);
           const latestRound = await getLatestExecutionRound(projectId);
           if (latestRound) {
-            console.log("Found latest execution:", latestRound.id);
+            console.log("Found latest execution:", latestRound.id, "status:", latestRound.status);
+            // 如果已执行完成，直接跳转到交付页面（暂时禁用）
+            if (latestRound.status === 'completed') {
+              console.log("Execution already completed (auto-jump disabled)");
+              // navigate("/delivery", { state: { executionRoundId: latestRound.id, projectId } });
+              // return;
+            }
             setResolvedExecutionRoundId(latestRound.id);
           } else {
             console.log("No execution found for project:", projectId);
@@ -80,7 +99,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     }
 
     fetchLatestExecution();
-  }, [projectId, stateExecutionRoundId]);
+  }, [projectId, stateExecutionRoundId, navigate]);
 
   // Use resolved executionRoundId
   const executionRoundId = resolvedExecutionRoundId;
@@ -114,6 +133,10 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       setSseExecutionData(data);
       setIsLoading(false);
       message.success("项目执行完成");
+      // 跳转到交付页面（暂时禁用自动跳转）
+      // setTimeout(() => {
+      //   navigate("/delivery", { state: { executionRoundId: data.id || executionRoundId, projectId } });
+      // }, 1500);
     },
     onFailed: (data) => {
       console.error("执行失败:", data);

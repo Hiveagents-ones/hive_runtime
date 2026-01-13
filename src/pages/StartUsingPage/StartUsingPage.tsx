@@ -48,8 +48,8 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const [qrContent, setQrContent] = useState<string>("https://www.example.com");
   const [isExpired, setIsExpired] = useState<boolean>(false);
   const [, setCountdown] = useState<number>(60); // 1分钟
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const intervalRef = useRef<number | null>(null);
 
   const phoneReg = /^1[3-9]\d{9}$/;
   const [, setActiveKey] = useState<string>("qq");
@@ -449,7 +449,9 @@ export function StartUsingPage({}: StartUsingPageProps) {
                     justifyContent: "center",
                     cursor: "pointer",
                   }}
-                  ref={(el) => (iconRefs.current[index] = el)} // 存储每个图标DOM节点
+                  ref={(el) => {
+                    iconRefs.current[index] = el;
+                  }} // 存储每个图标DOM节点
                   onMouseEnter={() => setHoverIndex(index)} // 鼠标悬浮：更新悬浮索引
                   onMouseLeave={() => setHoverIndex(-1)} // 鼠标离开：重置悬浮索引
                   onClick={() => handleOnTypes(item, index)} // 点击：更新选中索引

@@ -1150,11 +1150,11 @@
   color: var(--v-text-title-main-color);
 }
 
-/* 在两者之间添加分隔符 */
-.userName:not(:last-child)::after {
+/* 在两者之间添加分隔符 - 已注释，避免右抽屉异常显示 */
+/* .userName:not(:last-child)::after {
   content: "|";
   margin: 0 8px;
-}
+} */
 
 .taskDetail {
   display: flex;
@@ -1206,10 +1206,10 @@
   color: var(--v-chat-user-title-color);
 }
 
-.collabJob:not(:last-child)::after {
+/* .collabJob:not(:last-child)::after {
   content: "|";
   margin: 0 8px;
-}
+} */
 
 .chatMessage {
   /* width: 90%; */
