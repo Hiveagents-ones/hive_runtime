@@ -10,7 +10,12 @@ import {
   Button,
   Avatar,
 } from "antd";
-import { RightOutlined, UserOutlined, DownOutlined } from "@ant-design/icons";
+import {
+  RightOutlined,
+  UserOutlined,
+  DownOutlined,
+  UpOutlined,
+} from "@ant-design/icons";
 // import { Avatar } from "../Avatar";
 import { cn, normalizeAvatarUrl } from "@/lib/utils";
 import folderPart1 from "../../assets/folder-part1.png";
@@ -29,10 +34,15 @@ import type {
   ArtifactEvent,
   ExecutionStatus,
 } from "@/api/execution";
+import type { ProjectDemandItemProps } from "@/type/projectMonitoring";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
 import { useNavigate } from "react-router-dom";
 import demandItemIcon from "@/assets/demand-item-icon.png";
+import {
+  projectDemandList,
+  projectDemandTabList,
+} from "@/data/MockProjectMonitoring";
 
 const { Text } = Typography;
 
@@ -102,7 +112,9 @@ export function ProjectMonitoring({
   const [error, setError] = useState<string | null>(null);
 
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
-
+  const [demandList, setDemandList] =
+    useState<ProjectDemandItemProps[]>(projectDemandList);
+  const [activeTabIndex, setActiveTabIndex] = useState<number>(0);
   const prevProjectIdRef = useRef<number | null>(null);
 
   // 当 project 变化时更新 projectId
@@ -204,6 +216,19 @@ export function ProjectMonitoring({
     navigate("/delivery");
   };
 
+  const showDemandDetail = (id: number) => {
+    const updatedList = demandList.map((item) => {
+      if (item.id === id) {
+        return { ...item, showMore: !item.showMore };
+      }
+      return item;
+    });
+    setDemandList(updatedList);
+  };
+
+  const changeActiveTab = (index: number) => {
+    setActiveTabIndex(index);
+  };
   // 解析 runTime 字符串为显示格式
   const parseRunTime = (runTime: string) => {
     // 格式如 "1h16mins"
@@ -410,14 +435,20 @@ export function ProjectMonitoring({
           <div className={cn("project-detail-item", "project-tab-container")}>
             <div className={cn("project-tab-body")}>
               <div className={cn("project-tab-list")}>
-                <div
-                  className={cn("project-tab-item", "project-active-tab-item")}
-                >
-                  第一轮
-                </div>
-                <div className={cn("project-tab-item")}>第二轮</div>
-                <div className={cn("project-tab-item")}>第三轮</div>
-                <div className={cn("project-tab-item")}>第四轮</div>
+                {projectDemandTabList.map((tab, index) => {
+                  return (
+                    <div
+                      className={cn(
+                        "project-tab-item",
+                        activeTabIndex === index && "project-active-tab-item"
+                      )}
+                      key={index}
+                      onClick={() => changeActiveTab(index)}
+                    >
+                      {tab.label}
+                    </div>
+                  );
+                })}
               </div>
               <div className={cn("project-tab-detail-body")}>
                 <div className={cn("progress-tan-progress-value")}>90%</div>
@@ -435,76 +466,61 @@ export function ProjectMonitoring({
                       需求完善情况：
                     </div>
                     <div className={cn("project-tab-demand-list")}>
-                      <div className={cn("project-tab-demand-item")}>
-                        <div className={cn("project-tab-demand-item-header")}>
-                          <div className={cn("project-tab-demand-item-title")}>
+                      {demandList.map((item, index) => {
+                        return (
+                          <div
+                            className={cn("project-tab-demand-item")}
+                            key={index}
+                          >
                             <div
-                              className={cn("project-tab-demand-item-dot")}
-                            ></div>
-                            <span>
-                              参照去年的团建方案制定今年的团建方案（需求）
-                            </span>
+                              className={cn("project-tab-demand-item-header")}
+                            >
+                              <div
+                                className={cn("project-tab-demand-item-title")}
+                              >
+                                <div
+                                  className={cn("project-tab-demand-item-dot")}
+                                ></div>
+                                <span>{item.title}</span>
+                              </div>
+                              <div
+                                className={cn("project-tab-demand-item-status")}
+                                onClick={() => showDemandDetail(item.id)}
+                              >
+                                {item.showMore ? (
+                                  <UpOutlined />
+                                ) : (
+                                  <DownOutlined />
+                                )}
+                              </div>
+                            </div>
+                            {item.showMore && (
+                              <div
+                                className={cn("project-tab-demand-detail-list")}
+                              >
+                                {item.list.map((demand, k) => {
+                                  return (
+                                    <div
+                                      className={cn(
+                                        "project-tab-demand-detail-item"
+                                      )}
+                                      key={k}
+                                    >
+                                      <img
+                                        src={demandItemIcon}
+                                        className={cn(
+                                          "project-tab-demand-detail-item-icon"
+                                        )}
+                                      />
+                                      <span>{demand}</span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
-                          <div className={cn("project-tab-demand-item-status")}>
-                            <DownOutlined />
-                          </div>
-                        </div>
-                        <div className={cn("project-tab-demand-detail-list")}>
-                          <div className={cn("project-tab-demand-detail-item")}>
-                            <img
-                              src={demandItemIcon}
-                              className={cn(
-                                "project-tab-demand-detail-item-icon"
-                              )}
-                            />
-                            <span>方案结构与去年的团建方案保持一致</span>
-                          </div>
-                          <div className={cn("project-tab-demand-detail-item")}>
-                            <img
-                              src={demandItemIcon}
-                              className={cn(
-                                "project-tab-demand-detail-item-icon"
-                              )}
-                            />
-                            <span>方案结构与去年的团建方案保持一致</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className={cn("project-tab-demand-item")}>
-                        <div className={cn("project-tab-demand-item-header")}>
-                          <div className={cn("project-tab-demand-item-title")}>
-                            <div
-                              className={cn("project-tab-demand-item-dot")}
-                            ></div>
-                            <span>
-                              参照去年的团建方案制定今年的团建方案（需求）
-                            </span>
-                          </div>
-                          <div className={cn("project-tab-demand-item-status")}>
-                            <DownOutlined />
-                          </div>
-                        </div>
-                        <div className={cn("project-tab-demand-detail-list")}>
-                          <div className={cn("project-tab-demand-detail-item")}>
-                            <img
-                              src={demandItemIcon}
-                              className={cn(
-                                "project-tab-demand-detail-item-icon"
-                              )}
-                            />
-                            <span>方案结构与去年的团建方案保持一致</span>
-                          </div>
-                          <div className={cn("project-tab-demand-detail-item")}>
-                            <img
-                              src={demandItemIcon}
-                              className={cn(
-                                "project-tab-demand-detail-item-icon"
-                              )}
-                            />
-                            <span>方案结构与去年的团建方案保持一致</span>
-                          </div>
-                        </div>
-                      </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

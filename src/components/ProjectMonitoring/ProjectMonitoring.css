@@ -75,6 +75,7 @@
 .project-tab-container {
   width: 96%;
   margin: 0 auto;
+  /* box-shadow: 0 20px 5px rgba(0, 0, 0, 0.1); */
 }
 
 .project-tab-body {
@@ -293,11 +294,11 @@
 .project-tab-value {
   position: relative;
   width: 100%;
-  height: calc(50vh - 76px);
+  height: calc(50vh - 85px);
   /* border-radius: 8px; */
   border-bottom-left-radius: 8px;
   border-bottom-right-radius: 8px;
-  border: 1px solid #d1cfcfff;
+  border: 1.5px solid #d1cfcfff;
   border-top: none;
   z-index: 2;
   background-color: #f5f5f4;
@@ -365,6 +366,7 @@
 }
 
 .project-tab-demand-item-status {
+  cursor: pointer;
   font-size: 24px;
   color: #535353;
 }
