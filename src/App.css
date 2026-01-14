@@ -62,7 +62,6 @@
  * App Dock
  * ======================================== */
 
-
 @keyframes dockFadeIn {
   from {
     opacity: 0;
@@ -71,7 +70,6 @@
     opacity: 1;
   }
 }
-
 
 .app-search {
   width: 261px;
@@ -218,6 +216,21 @@
   --v-community-project-detail-title-color: #6a696c;
   --v-community-project-detail-content-color: #6e7375;
   --v-community-project-overlay-color: rgba(255, 255, 255, 0.5);
+
+  /* ========================================
+ *  工作页面（项目监控）
+ * ======================================== */
+  --v-work-header-card-bg-color: #fff;
+  --v-work-header-card-title-color: #61b2b1;
+  --v-work-header-card-value-color: #07828b;
+  --v-work-header-card-progress-bg-color: #3dc9c9;
+  --v-work-demand-bg-color: #f5f5f4;
+  --v-work-demand-border-color: #cdcdcd;
+  --v-work-demand-tab-active-bg-color: #aae8da;
+  --v-work-demand-title-color: #535353;
+  --v-work-demand-content-color: #838382;
+  --v-work-demand-progress-value-color: #3dc9c9;
+  --v-work-demand-progress-border-color: #d1cfcf;
 }
 
 [data-theme="dark"],
@@ -315,4 +328,18 @@
   --v-community-project-detail-title-color: #515657;
   --v-community-project-detail-content-color: #51565d;
   --v-community-project-overlay-color: rgba(0, 0, 0, 0.5);
+  /* ========================================
+ *  工作页面（项目监控）
+ * ======================================== */
+  --v-work-header-card-bg-color: #384244;
+  --v-work-header-card-title-color: #95a9ab;
+  --v-work-header-card-value-color: #95a9ab;
+  --v-work-header-card-progress-bg-color: #c7fffe;
+  --v-work-demand-bg-color: #2f3035;
+  --v-work-demand-border-color: transparent;
+  --v-work-demand-tab-active-bg-color: #638588;
+  --v-work-demand-title-color: #b9b9bb;
+  --v-work-demand-content-color: #9d9da0;
+  --v-work-demand-progress-value-color: #acfff4;
+  --v-work-demand-progress-border-color: #40cecb;
 }

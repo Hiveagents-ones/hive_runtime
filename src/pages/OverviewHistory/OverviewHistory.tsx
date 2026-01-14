@@ -233,11 +233,12 @@ export function OverviewHistory() {
    * Uses URL parameter to ensure data survives page refresh
    */
   const handleOverview = (projectId: number) => {
-    navigate(`/monitoring/${projectId}`);
+    navigate(`/delivery`);
   };
+
   return (
     <div className="overview">
-      <HeaderSearch/>
+      <HeaderSearch />
       {/* 数据概览区域 */}
       <h3 className="overview-h3">我的数据</h3>
 

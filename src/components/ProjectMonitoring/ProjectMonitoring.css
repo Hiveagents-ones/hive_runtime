@@ -28,7 +28,7 @@
 
 .project-linear-Card {
   margin: 2rem 0;
-  /* background: var(--color-brand-primary-lightest); */
+  background: var(--v-work-header-card-bg-color);
   border: 1px solid #d1cfcfff;
   margin-left: -45px;
   border-radius: 2rem;
@@ -55,7 +55,7 @@
   justify-content: space-between;
   width: 90%;
   margin: 0 auto;
-  gap: 20px;
+  gap: 60px;
 }
 
 .project-detail-item {
@@ -95,7 +95,7 @@
   padding: 8px 24px;
   font-size: 16px;
   color: #88b7b7;
-  background-color: #f5f5f4;
+  background-color: var(--v-work-demand-bg-color);
   border-top-left-radius: 8px;
   border-top-right-radius: 8px;
   font-weight: 600;
@@ -103,14 +103,14 @@
 }
 
 .project-active-tab-item {
-  background-color: #aae8da;
+  background-color: var(--v-work-demand-tab-active-bg-color);
 }
 
 .project-tab-detail-body {
   position: relative;
   width: 100%;
   height: calc(50vh - 40px);
-  background-color: #f5f5f4;
+  background-color: var(--v-work-demand-bg-color);
   border-top-right-radius: 8px;
   border-bottom-left-radius: 8px;
   border-bottom-right-radius: 8px;
@@ -279,7 +279,7 @@
   right: 2px;
   font-size: 20px;
   font-weight: 500;
-  color: #3dc9c9;
+  color: var(--v-work-demand-progress-value-color);
 }
 
 .progress-tan-progress {
@@ -298,10 +298,10 @@
   /* border-radius: 8px; */
   border-bottom-left-radius: 8px;
   border-bottom-right-radius: 8px;
-  border: 1.5px solid #d1cfcfff;
+  border: 1.5px solid var(--v-work-demand-border-color);
   border-top: none;
   z-index: 2;
-  background-color: #f5f5f4;
+  background-color: var(--v-work-demand-bg-color);
   /* background-color: pink; */
 }
 
@@ -313,7 +313,7 @@
   transform: translateX(-50%);
   width: 90%;
   height: 1px;
-  background-color: #d1cfcfff;
+  background-color: var(--v-work-demand-progress-border-color);
 }
 
 .project-tab-value-container {
@@ -322,12 +322,58 @@
   margin: 0 auto;
 }
 
+.project-demand-bg {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  width: 45%;
+  height: 120px;
+  z-index: 3;
+}
+
+.project-progress-shadow-container {
+  width: 70%;
+  height: 40px;
+}
+
+.project-progress-shadow-body {
+  /* 主要渐变背景 - 保持水平渐变，但整个渐变整体透明度降低 */
+  background: linear-gradient(
+    90deg,
+    rgba(81, 255, 255, 0.95) 0%,
+    rgba(81, 255, 255, 0.8) 20%,
+    rgba(82, 231, 255, 0.7) 40%,
+    rgba(68, 209, 135, 0.8) 60%,
+    rgba(68, 209, 135, 0.95) 100%
+  );
+
+  /* 增加模糊程度 */
+  filter: blur(12px);
+
+  /* 水平方向的遮罩保持边缘柔化 */
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.8) 0%,
+      rgba(0, 0, 0, 0.3) 50%,
+      rgba(0, 0, 0, 0.1) 80%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to right,
+      transparent 0%,
+      black 5%,
+      black 85%,
+      transparent 100%
+    );
+}
+
 .project-tab-value-title {
   font-size: 24px;
   font-weight: 600;
   padding: 20px 0;
-  padding-top: 60px;
-  color: #535353;
+  color: var(--v-work-demand-title-color);
 }
 
 .project-tab-demand-list {
@@ -352,7 +398,7 @@
 .project-tab-demand-item-dot {
   width: 8px;
   height: 8px;
-  background-color: #535353;
+  background-color: var(--v-work-demand-title-color);
   border-radius: 50%;
   margin-right: 10px;
 }
@@ -362,13 +408,13 @@
   align-items: center;
   font-size: 18px;
   font-weight: 500;
-  color: #535353;
+  color: var(--v-work-demand-title-color);
 }
 
 .project-tab-demand-item-status {
   cursor: pointer;
   font-size: 24px;
-  color: #535353;
+  color: var(--v-work-demand-title-color);
 }
 
 .project-tab-demand-detail-list {
@@ -382,7 +428,7 @@
   width: 100%;
   font-size: 18px;
   font-weight: 500;
-  color: #838382;
+  color: var(--v-work-demand-content-color);
 }
 
 .project-tab-demand-detail-item-icon {
@@ -419,7 +465,7 @@
 
 .card-propetry-progress-value {
   flex: 1;
-  color: var(--color-brand-primary-active);
+  color: var(--v-work-header-card-value-color);
   font-weight: 600;
   font-size: 16px;
   /* margin-left: 10px; */
@@ -902,10 +948,10 @@
 }
 .card-property-Text {
   font-size: 1.8rem;
-  color: var(--color-brand-primary);
+  color: var(--v-work-header-card-title-color);
 }
 .card-property-value {
   font-size: 5vh;
   margin-top: 0.5rem;
-  color: var(--color-brand-primary-active);
+  color: var(--v-work-header-card-value-color);
 }
