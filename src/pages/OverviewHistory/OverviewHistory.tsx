@@ -234,6 +234,7 @@ export function OverviewHistory() {
    */
   const handleOverview = (projectId: number) => {
     navigate(`/delivery`);
+    console.log("projectId:", projectId);
   };
 
   return (

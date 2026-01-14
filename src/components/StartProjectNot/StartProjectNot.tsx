@@ -7,7 +7,7 @@ import type { Message, Requirement } from "../../components";
 import { normalizeAvatarUrl } from "@/lib/utils";
 import type { RoleSuggestion } from "@/api";
 import Loading from "@/components/Loading/Loading";
-import nextButton from "../../assets/next-button.png";
+// import nextButton from "../../assets/next-button.png";
 import logoNight from "../../assets/logo-night.png";
 import "./StartProjectNot.css";
 
@@ -98,7 +98,7 @@ export function StartProjectNot({
 
         // 保存完整的推荐数据
         roleSuggestionsRef.current = response.suggestions;
-         // 3. 转换为展示格式 - 显示秘塔 Agent（这是推荐页面，展示所有 Metaso Agent）
+        // 3. 转换为展示格式 - 显示秘塔 Agent（这是推荐页面，展示所有 Metaso Agent）
         const recommendedAgents: AgentDisplay[] = response.suggestions.map(
           (suggestion: RoleSuggestion, index: number) => ({
             id: suggestion.metasoAgent.agentId,
