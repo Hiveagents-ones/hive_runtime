@@ -64,7 +64,7 @@ export interface PreviewContainerProps {
 export interface TabItemProps {
   id: number;
   label: string;
-  avatar: string;
+  avatar?: string; // 改为可选属性
   status: string;
   workerName?: string;
   workerPosition?: string;
