@@ -293,6 +293,7 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
                 name="nest-messages"
                 onFinish={onFinish}
                 style={{ maxWidth: 600, marginLeft: "180px" }}
+                autoComplete="off"
               >
                 <Form.Item
                   name={["phone"]}

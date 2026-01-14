@@ -80,7 +80,6 @@ function AppContent() {
 
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/:projectId" element={<HomePage />} />
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
         <Route path="/team" element={<TeamBuildingPage />} />
         {/* <Route path="/login1" element={<LoginPage />} /> */}

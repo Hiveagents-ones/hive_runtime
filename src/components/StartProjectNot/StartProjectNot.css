@@ -542,12 +542,12 @@
 .agent-list {
   display: flex;
   grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-  gap: 24px;
+  /* gap: 24px; */
   /* margin-bottom: 40px; */
   margin: 20px;
   opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
-  width: 90%;
+  width: 100%;
   text-align: center;
   justify-content: center;
   /* max-width: 1200px; */
@@ -573,7 +573,9 @@
 }
 /* Agent卡片样式 */
 .agent-card {
-  width: 35.875rem; 
+  width: 30%;
+  margin: 0 20px;
+  /* margin-left: 20px; */
   min-height: 20.25rem;
   border-radius: 16px;
   background: linear-gradient(212deg, #4158d0 0%, #c850c0 46%, #ffcc70 100%);
@@ -723,9 +725,27 @@
   transition: opacity 0.2s ease;
 }
 .next-image {
+  background-color: #d9ebc9;
+  color: var(--color-nav-indicator);
+  border-radius: 50px;
+  width: 127px;
+  height: 57px;
+  border: 1px solid var(--color-brand-primary-lightest);
+  padding: 20px 30px;
+  margin: 30px auto 0;
+}
+.next-icon {
+  background: none;
+  border: none;
+  /* margin:  0px auto; */
+  display: flex;
   position: relative;
-  height: 100;
-  width: 100;
-  margin-left: 45%;
-  z-index: 10;
+  top: -6px;
+}
+.ant-btn-variant-outlined:not(:disabled):not(.ant-btn-disabled):hover,
+.ant-btn-variant-dashed:not(:disabled):not(.ant-btn-disabled):hover {
+background-color: var(--color-brand-primary-lightest);
+border: 1px solid var(--color-brand-primary-dark);
+color: var(--color-brand-primary-dark);
+/* border: none; */
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import { ArrowLeftOutlined } from "@ant-design/icons";
-import { Spin, message } from "antd";
+import { ArrowLeftOutlined, ArrowRightOutlined } from "@ant-design/icons";
+import { Button, message } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
 import { projectApi } from "@/api";
 import type { Message, Requirement } from "../../components";
@@ -36,6 +36,7 @@ interface AgentDisplay {
   id: string;
   duty: string;
   detail: string;
+  name: string;
   agentNo: string;
   avatar: string;
   avatarLoading?: boolean;
@@ -97,20 +98,19 @@ export function StartProjectNot({
 
         // 保存完整的推荐数据
         roleSuggestionsRef.current = response.suggestions;
-
-        // 3. 转换为展示格式 - 显示秘塔 Agent（这是推荐页面，展示所有 Metaso Agent）
+         // 3. 转换为展示格式 - 显示秘塔 Agent（这是推荐页面，展示所有 Metaso Agent）
         const recommendedAgents: AgentDisplay[] = response.suggestions.map(
           (suggestion: RoleSuggestion, index: number) => ({
             id: suggestion.metasoAgent.agentId,
             duty: suggestion.metasoAgent.name,
             detail: suggestion.metasoAgent.description,
+            name: suggestion.metasoAgent.name,
             agentNo: suggestion.metasoAgent.agentId,
             avatar: getDefaultAvatar(index),
             avatarLoading: false,
             isMetaso: true,
           })
         );
-
         setAgents(recommendedAgents);
         setLoading(false);
       } catch (err) {
@@ -163,7 +163,7 @@ export function StartProjectNot({
             ONES
           </span>
           <span className="agent-id">
-            {agent.agentNo}
+            {agent.name}
             <br />
             <small>Powered by META SOTA</small>
           </span>
@@ -185,7 +185,7 @@ export function StartProjectNot({
         }}
       >
         {/* <Spin size="large" /> */}
-        <Loading/>
+        <Loading />
         <p style={{ marginTop: "16px", color: "var(--color-text-secondary)" }}>
           正在分析需求，生成 Agent 建议...
         </p>
@@ -243,13 +243,10 @@ export function StartProjectNot({
           </div>
         </div>
       </div>
-      <div style={{ margin: "0 auto", marginTop: "30px" }}>
-        <img
-          src={nextButton}
-          alt="Logo"
-          className="next-image "
-          onClick={handleNextStep}
-        />
+      <div style={{ textAlign: "center" }}>
+        <Button className="next-image" onClick={() => handleNextStep()}>
+          <ArrowRightOutlined style={{ fontSize: "40px", color: "#739C4F" }} />
+        </Button>
       </div>
     </div>
   );
