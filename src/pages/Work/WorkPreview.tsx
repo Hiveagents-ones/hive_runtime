@@ -19,13 +19,17 @@ import type { TeamMember } from "@/api";
 import Loading from "@/components/Loading/Loading";
 import { useProjectObservability } from "@/hooks/useProjectObservability";
 
-interface PreviewContainerProps {
-  sseProgress?: { phase?: string; currentAgent?: string; currentTask?: string; progressPercent?: number } | null;
-  sseAgentEvents?: { agentName: string; eventType?: string; message?: string; timestamp?: string }[];
-  agentName?: string;
-}
+// interface PreviewContainerProps {
+//   sseProgress?: { phase?: string; currentAgent?: string; currentTask?: string; progressPercent?: number } | null;
+//   sseAgentEvents?: { agentName: string; eventType?: string; message?: string; timestamp?: string }[];
+//   agentName?: string;
+// }
 
-const PreviewContainer: React.FC<PreviewContainerProps> = ({ sseProgress, sseAgentEvents, agentName }) => {
+const PreviewContainer: React.FC<PreviewContainerProps> = ({
+  sseProgress,
+  sseAgentEvents,
+  agentName,
+}) => {
   // 确保 sseAgentEvents 是数组
   const events = Array.isArray(sseAgentEvents) ? sseAgentEvents : [];
   // 过滤当前 Agent 相关的事件
@@ -290,12 +294,21 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
   >({});
 
   // 获取项目可观测性数据
-  const observabilityData = useProjectObservability(projectId ?? 0, !!projectId);
+  const observabilityData = useProjectObservability(
+    projectId ?? 0,
+    !!projectId
+  );
 
   // 合并历史事件和SSE实时事件
   const historicalAgentEvents = useMemo(() => {
-    if (!observabilityData.timelineEvents || !observabilityData.timelineEvents.length) return [];
-    return observabilityApi.timelineToAgentEvents(observabilityData.timelineEvents);
+    if (
+      !observabilityData.timelineEvents ||
+      !observabilityData.timelineEvents.length
+    )
+      return [];
+    return observabilityApi.timelineToAgentEvents(
+      observabilityData.timelineEvents
+    );
   }, [observabilityData.timelineEvents]);
 
   // 合并所有Agent事件（历史 + 实时）
@@ -307,7 +320,8 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
   // 监听 SSE Agent 事件，更新状态
   useEffect(() => {
     if (sseAgentEvents && sseAgentEvents.length > 0) {
-      const statusMap: Record<string, { status: string; message?: string }> = {};
+      const statusMap: Record<string, { status: string; message?: string }> =
+        {};
       sseAgentEvents.forEach((event) => {
         // 根据事件类型映射状态
         let status = "Running";

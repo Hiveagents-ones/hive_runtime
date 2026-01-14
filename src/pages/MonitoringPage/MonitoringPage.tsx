@@ -131,7 +131,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     onCompleted: (data) => {
       console.log("执行完成:", data);
       setSseExecutionData(data);
-      setIsLoading(false);
+      setTimeout(() => {
+        setIsLoading(false);
+      }, 3000);
       message.success("项目执行完成");
       // 跳转到交付页面（暂时禁用自动跳转）
       // setTimeout(() => {
@@ -141,7 +143,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     onFailed: (data) => {
       console.error("执行失败:", data);
       setSseExecutionData(data);
-      setIsLoading(false);
+      setTimeout(() => {
+        setIsLoading(false);
+      }, 3000);
       message.error(data.errorMessage || "项目执行失败");
     },
     onProgress: (data) => {
@@ -184,12 +188,16 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   useEffect(() => {
     if (isConnected) {
       // SSE 连接成功后，关闭 loading 显示 ProjectMonitoring
-      setIsLoading(false);
+      setTimeout(() => {
+        setIsLoading(false);
+      }, 2000);
     }
   }, [isConnected]);
 
   const handleProgressComplete = useCallback(() => {
-    setIsLoading(false);
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 2000);
   }, []);
 
   const handleTogglePokeChat = useCallback(

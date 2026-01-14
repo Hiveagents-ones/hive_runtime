@@ -6,7 +6,6 @@ import {
   Typography,
   Space,
   Drawer,
-  Spin,
   Button,
   Avatar,
 } from "antd";
@@ -35,14 +34,17 @@ import type {
   ExecutionStatus,
 } from "@/api/execution";
 import type { ProjectDemandItemProps } from "@/type/projectMonitoring";
+import Loading from "@/components/Loading/Loading";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
 import { useNavigate } from "react-router-dom";
 import demandItemIcon from "@/assets/demand-item-icon.png";
+import demandBg from "@/assets/demand-bg.png";
 import {
   projectDemandList,
   projectDemandTabList,
 } from "@/data/MockProjectMonitoring";
+import { useDarkMode } from "@/hook/useDarkMode";
 
 const { Text } = Typography;
 
@@ -97,6 +99,9 @@ export function ProjectMonitoring({
   sseArtifacts = [],
   sseExecutionData,
 }: ProjectMonitoringProps) {
+  const isDarkMode = useDarkMode();
+  // console.log("isDarkMode:", isDarkMode);
+
   const navigate = useNavigate();
   const { project } = useAppContext();
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
@@ -213,7 +218,9 @@ export function ProjectMonitoring({
   };
 
   const onToDelivery = () => {
-    navigate("/delivery", { state: { executionRoundId, projectId: project?.id } });
+    navigate("/delivery", {
+      state: { executionRoundId, projectId: project?.id },
+    });
   };
 
   const showDemandDetail = (id: number) => {
@@ -261,7 +268,8 @@ export function ProjectMonitoring({
           minHeight: "400px",
         }}
       >
-        <Spin size="large" tip="加载中..." />
+        <Loading />
+        {/* <Spin size="large" tip="加载中..." /> */}
       </div>
     );
   }
@@ -305,87 +313,90 @@ export function ProjectMonitoring({
   });
 
   // 根据 SSE Agent 事件获取实时状态
-  const getAgentStatus = (member: TeamMember): string => {
-    // 如果执行已完成，返回 Complete
-    if (sseStatus === 'completed') {
-      return 'Complete';
-    }
+  // const getAgentStatus = (member: TeamMember): string => {
+  //   // 如果执行已完成，返回 Complete
+  //   if (sseStatus === "completed") {
+  //     return "Complete";
+  //   }
 
-    // 如果执行失败，返回 Error
-    if (sseStatus === 'failed') {
-      return 'Error';
-    }
+  //   // 如果执行失败，返回 Error
+  //   if (sseStatus === "failed") {
+  //     return "Error";
+  //   }
 
-    // 如果有 SSE agent 事件，查找匹配的最新事件
-    if (sseAgentEvents && sseAgentEvents.length > 0) {
-      // 从后往前查找该 agent 的最新事件
-      for (let i = sseAgentEvents.length - 1; i >= 0; i--) {
-        const event = sseAgentEvents[i];
-        // 匹配 agent: agentNo、name 或 role
-        if (
-          event.agentName === member.agent?.agentNo ||
-          event.agentName === member.agent?.name ||
-          event.agentName === member.role ||
-          (member.agent?.agentNo && event.agentName?.includes(member.agent.agentNo))
-        ) {
-          // 根据事件类型返回状态
-          switch (event.eventType) {
-            case 'agent_started':
-              return 'Working';
-            case 'agent_completed':
-              return 'Complete';
-            case 'agent_error':
-              return 'Error';
-          }
-        }
-      }
-    }
+  //   // 如果有 SSE agent 事件，查找匹配的最新事件
+  //   if (sseAgentEvents && sseAgentEvents.length > 0) {
+  //     // 从后往前查找该 agent 的最新事件
+  //     for (let i = sseAgentEvents.length - 1; i >= 0; i--) {
+  //       const event = sseAgentEvents[i];
+  //       // 匹配 agent: agentNo、name 或 role
+  //       if (
+  //         event.agentName === member.agent?.agentNo ||
+  //         event.agentName === member.agent?.name ||
+  //         event.agentName === member.role ||
+  //         (member.agent?.agentNo &&
+  //           event.agentName?.includes(member.agent.agentNo))
+  //       ) {
+  //         // 根据事件类型返回状态
+  //         switch (event.eventType) {
+  //           case "agent_started":
+  //             return "Working";
+  //           case "agent_completed":
+  //             return "Complete";
+  //           case "agent_error":
+  //             return "Error";
+  //         }
+  //       }
+  //     }
+  //   }
 
-    // 如果 SSE 连接且正在执行，检查当前 agent 是否匹配 sseProgress
-    if (isConnected && sseStatus === 'running' && sseProgress) {
-      const currentAgent = sseProgress.currentAgent?.toLowerCase() || '';
-      const memberName = member.agent?.name?.toLowerCase() || '';
-      const memberNo = member.agent?.agentNo?.toLowerCase() || '';
-      const memberRole = member.role?.toLowerCase() || '';
+  //   // 如果 SSE 连接且正在执行，检查当前 agent 是否匹配 sseProgress
+  //   if (isConnected && sseStatus === "running" && sseProgress) {
+  //     const currentAgent = sseProgress.currentAgent?.toLowerCase() || "";
+  //     const memberName = member.agent?.name?.toLowerCase() || "";
+  //     const memberNo = member.agent?.agentNo?.toLowerCase() || "";
+  //     const memberRole = member.role?.toLowerCase() || "";
 
-      // 检查是否是当前正在执行的 agent
-      if (currentAgent &&
-          (currentAgent.includes(memberName) ||
-           currentAgent.includes(memberNo) ||
-           currentAgent.includes(memberRole) ||
-           memberName.includes(currentAgent) ||
-           memberNo.includes(currentAgent))) {
-        return 'Working';
-      }
+  //     // 检查是否是当前正在执行的 agent
+  //     if (
+  //       currentAgent &&
+  //       (currentAgent.includes(memberName) ||
+  //         currentAgent.includes(memberNo) ||
+  //         currentAgent.includes(memberRole) ||
+  //         memberName.includes(currentAgent) ||
+  //         memberNo.includes(currentAgent))
+  //     ) {
+  //       return "Working";
+  //     }
 
-      // 如果有进度，说明至少有工作在进行
-      if (sseProgress.progressPercent > 0) {
-        return 'Pending';  // 等待中（其他 agent 正在工作）
-      }
-    }
+  //     // 如果有进度，说明至少有工作在进行
+  //     if (sseProgress.progressPercent > 0) {
+  //       return "Pending"; // 等待中（其他 agent 正在工作）
+  //     }
+  //   }
 
-    // fallback 到 API 数据
-    return member.status;
-  };
+  //   // fallback 到 API 数据
+  //   return member.status;
+  // };
 
   // 获取 agent 的实时进度
-  const getAgentProgress = (member: TeamMember): { progress: number; total: number } => {
-    // 如果执行已完成，所有 agent 都应该是 100%
-    if (sseStatus === 'completed') {
-      return { progress: member.progressTotal, total: member.progressTotal };
-    }
-    // 如果 agent 状态是 Complete，返回 100%
-    const status = getAgentStatus(member);
-    if (status === 'Complete') {
-      return { progress: member.progressTotal, total: member.progressTotal };
-    }
-    // 如果是 Working，返回进行中的进度
-    if (status === 'Working') {
-      return { progress: Math.min(member.progress + 50, member.progressTotal - 1), total: member.progressTotal };
-    }
-    // 否则返回 API 数据
-    return { progress: member.progress, total: member.progressTotal };
-  };
+  // const getAgentProgress = (member: TeamMember): { progress: number; total: number } => {
+  //   // 如果执行已完成，所有 agent 都应该是 100%
+  //   if (sseStatus === 'completed') {
+  //     return { progress: member.progressTotal, total: member.progressTotal };
+  //   }
+  //   // 如果 agent 状态是 Complete，返回 100%
+  //   const status = getAgentStatus(member);
+  //   if (status === 'Complete') {
+  //     return { progress: member.progressTotal, total: member.progressTotal };
+  //   }
+  //   // 如果是 Working，返回进行中的进度
+  //   if (status === 'Working') {
+  //     return { progress: Math.min(member.progress + 50, member.progressTotal - 1), total: member.progressTotal };
+  //   }
+  //   // 否则返回 API 数据
+  //   return { progress: member.progress, total: member.progressTotal };
+  // };
 
   return (
     <div
@@ -504,7 +515,7 @@ export function ProjectMonitoring({
                   percent={progressPercent}
                   strokeWidth={5}
                   showInfo={false}
-                  strokeColor="var(--color-brand-primary-light)"
+                  strokeColor="var(--v-work-header-card-progress-bg-color)"
                   className={cn("card-propetry-progress-complete")}
                 />
                 <div className={cn("card-propetry-progress-value")}>
@@ -534,16 +545,26 @@ export function ProjectMonitoring({
                 })}
               </div>
               <div className={cn("project-tab-detail-body")}>
-                <div className={cn("progress-tan-progress-value")}>90%</div>
+                <div className={cn("progress-tan-progress-value")}>70%</div>
                 <div className={cn("progress-tan-progress")}>
                   <Progress
-                    percent={90}
+                    percent={70}
                     strokeColor={twoColors}
                     strokeWidth={15}
                     showInfo={false}
                   />
                 </div>
                 <div className={cn("project-tab-value")}>
+                  <div
+                    className={cn(
+                      "project-progress-shadow-container",
+                      isDarkMode ? "project-progress-shadow-body" : ""
+                    )}
+                  />
+                  {isDarkMode && (
+                    <img src={demandBg} className={cn("project-demand-bg")} />
+                  )}
+
                   <div className={cn("project-tab-value-container")}>
                     <div className={cn("project-tab-value-title")}>
                       需求完善情况：
@@ -563,7 +584,7 @@ export function ProjectMonitoring({
                               >
                                 <div
                                   className={cn("project-tab-demand-item-dot")}
-                                ></div>
+                                />
                                 <span>{item.title}</span>
                               </div>
                               <div
