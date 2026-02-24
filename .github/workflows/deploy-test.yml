@@ -15,6 +15,11 @@ on:
           - prod
         default: 'test'
 
+env:
+  NODE_VERSION: '20.12.2'
+  AWS_REGION: ap-northeast-1
+
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
