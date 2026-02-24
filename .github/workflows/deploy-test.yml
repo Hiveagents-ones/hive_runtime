@@ -101,7 +101,7 @@ jobs:
           COMMIT_HASH="${{ github.sha }}"
           
           # 使用 \n 而不是实际换行
-          MESSAGE="${EMOJI} ${TITLE} \n项目：${{ github.repository }}\n编号：#${{ github.run_number }}\n分支：${{ github.ref_name }}\n版本：${COMMIT_HASH:0:7}\n目标：${{ env.S3_BUCKET }}\n详情：https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          MESSAGE="${EMOJI} ${TITLE} \n项目：${{ github.repository }}\n编号：#${{ github.run_number }}\n分支：${{ github.ref_name }}\n提交信息：${COMMIT_MSG}\n作者：${COMMIT_AUTHOR}\n版本：${COMMIT_HASH:0:7}\n目标：${{ env.S3_BUCKET }}\n详情：https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           
           curl -X POST "$WEBHOOK_URL" \
             -H 'Content-Type: application/json' \
