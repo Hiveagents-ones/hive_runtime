@@ -1,6 +1,8 @@
 name: Test Feishu Webhook
 
 on:
+  push:
+    branches: [test]
   workflow_dispatch:
 
 jobs:
