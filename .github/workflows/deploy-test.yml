@@ -3,6 +3,8 @@ name: Deploy to S3
 on:
   push:
     branches: [main, test]
+  pull_request:
+    branches: [main, test]
   workflow_dispatch:
     inputs:
       environment:
@@ -12,10 +14,6 @@ on:
           - test
           - prod
         default: 'test'
-
-env:
-  NODE_VERSION: '20.12.2'
-  AWS_REGION: ap-northeast-1
 
 jobs:
   deploy:
@@ -61,7 +59,9 @@ jobs:
           npm ci
           npm run build
 
+      # 仅在 push 事件或者手动部署时进行发布操作
       - name: Configure AWS credentials
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -69,11 +69,12 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Deploy to S3
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: |
           aws s3 sync ./dist s3://${{ env.S3_BUCKET }}/ --delete
 
       - name: Invalidate CloudFront
-        if: env.ENV == 'prod'
+        if: env.ENV == 'prod' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         id: invalidate
         run: |
           INVALIDATION_ID=$(aws cloudfront create-invalidation \
@@ -96,15 +97,12 @@ jobs:
             EMOJI="❌"
             TITLE="构建失败"
           fi
-
-          # 获取提交信息和作者
+          
           COMMIT_MSG="${{ github.event.head_commit.message }}"
           COMMIT_AUTHOR="${{ github.event.head_commit.author.name }}"
           
-          #ENV_EMOJI=$([ "${{ env.ENV }}" == "prod" ] && echo "🟥" || echo "🟩")
           COMMIT_HASH="${{ github.sha }}"
           
-          # 使用 \n 而不是实际换行
           MESSAGE="${EMOJI} ${TITLE} \n项目：${{ github.repository }}\n编号：#${{ github.run_number }}\n分支：${{ github.ref_name }}\n提交信息：${COMMIT_MSG}\n作者：${COMMIT_AUTHOR}\n版本：${COMMIT_HASH:0:7}\n目标：${{ env.S3_BUCKET }}\n详情：https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           
           curl -X POST "$WEBHOOK_URL" \
