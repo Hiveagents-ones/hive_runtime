@@ -47,10 +47,12 @@ jobs:
             echo "S3_BUCKET=bit.yisuitec.com" >> $GITHUB_ENV
             echo "API_DOMAIN=mainapi.yisuitec.com" >> $GITHUB_ENV
             echo "ENV_NAME=生产环境" >> $GITHUB_ENV
+            echo "CLOUDFRONT_DIST_ID=${{ secrets.CLOUDFRONT_DIST_ID_PROD }}" >> $GITHUB_ENV
           else
             echo "S3_BUCKET=bittest.yisuitec.com" >> $GITHUB_ENV
             echo "API_DOMAIN=testapi.yisuitec.com" >> $GITHUB_ENV
             echo "ENV_NAME=测试环境" >> $GITHUB_ENV
+            echo "CLOUDFRONT_DIST_ID=${{ secrets.CLOUDFRONT_DIST_ID_TEST }}" >> $GITHUB_ENV
           fi
 
       - name: Setup Node.js
@@ -64,7 +66,6 @@ jobs:
           npm ci
           npm run build
 
-      # 仅在 push 事件或者手动部署时进行发布操作
       - name: Configure AWS credentials
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: aws-actions/configure-aws-credentials@v4
@@ -79,11 +80,11 @@ jobs:
           aws s3 sync ./dist s3://${{ env.S3_BUCKET }}/ --delete
 
       - name: Invalidate CloudFront
-        if: env.ENV == 'prod' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         id: invalidate
         run: |
           INVALIDATION_ID=$(aws cloudfront create-invalidation \
-            --distribution-id ${{ secrets.CLOUDFRONT_DIST_ID }} \
+            --distribution-id ${{ env.CLOUDFRONT_DIST_ID }} \
             --paths "/*" \
             --query 'Invalidation.Id' \
             --output text)
