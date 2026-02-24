@@ -12,14 +12,6 @@ on:
           - test
           - prod
         default: 'test'
-      apply:
-        description: '是否构建并部署？'
-        type: boolean
-        default: true
-      invalidate_cloudfront:
-        description: '是否失效 CloudFront 缓存？'
-        type: boolean
-        default: true
 
 env:
   NODE_VERSION: '20.12.2'
@@ -57,27 +49,12 @@ jobs:
             echo "API_DOMAIN=testapi.yisuitec.com" >> $GITHUB_ENV
             echo "ENV_NAME=测试环境" >> $GITHUB_ENV
           fi
-          echo "VERSION=$(date '+%Y%m%d%H%M%S')" >> $GITHUB_ENV
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
-
-      - name: Print System Info
-        run: |
-          echo "🚀 部署环境: ${{ env.ENV_NAME }}"
-          echo "📦 S3 Bucket: ${{ env.S3_BUCKET }}"
-          echo "🔌 API Domain: ${{ env.API_DOMAIN }}"
-          echo "Node version: $(node -v)"
-          echo "NPM version: $(npm -v)"
-
-      - name: Prepare Environment
-        run: |
-          cp .env.example .env
-          sed -i "s/localhost:8000/${{ env.API_DOMAIN }}/g" .env
-          sed -i 's/http/https/g' .env
 
       - name: Build
         run: |
@@ -92,13 +69,11 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Deploy to S3
-        if: ${{ github.event.inputs.apply != 'false' }}
         run: |
-          echo "🚀 开始部署到 ${{ env.ENV_NAME }}: s3://${{ env.S3_BUCKET }}/"
           aws s3 sync ./dist s3://${{ env.S3_BUCKET }}/ --delete
 
       - name: Invalidate CloudFront
-        if: ${{ github.event.inputs.apply != 'false' && github.event.inputs.invalidate_cloudfront != 'false' && env.ENV == 'prod' }}
+        if: env.ENV == 'prod'
         id: invalidate
         run: |
           INVALIDATION_ID=$(aws cloudfront create-invalidation \
@@ -124,22 +99,9 @@ jobs:
           
           ENV_EMOJI=$([ "${{ env.ENV }}" == "prod" ] && echo "🟥" || echo "🟩")
           COMMIT_HASH="${{ github.sha }}"
-          BRANCH="${{ github.ref_name }}"
-          RUN_NUMBER="${{ github.run_number }}"
-          RUN_ID="${{ github.run_id }}"
-          REPO="${{ github.repository }}"
           
-          COMMIT_MSG='${{ github.event.head_commit.message }}'
-          [ -z "$COMMIT_MSG" ] && COMMIT_MSG="无提交信息"
-          
-          COMMIT_AUTHOR='${{ github.event.head_commit.author.name }}'
-          [ -z "$COMMIT_AUTHOR" ] && COMMIT_AUTHOR="未知"
-          
-          INVALIDATION_INFO='${{ steps.invalidate.outputs.invalidation_id }}'
-          INVALIDATION_TEXT=""
-          [ -n "$INVALIDATION_INFO" ] && INVALIDATION_TEXT="\\n失效ID: $INVALIDATION_INFO"
-          
-          MESSAGE="${EMOJI} ${TITLE} ${ENV_EMOJI} ${{ env.ENV_NAME }}\\n项目：${REPO}\\n编号：#${RUN_NUMBER}\\n分支：${BRANCH}\\n提交：${COMMIT_MSG}\\n作者：${COMMIT_AUTHOR}\\n版本：${COMMIT_HASH:0:7}\\n目标：${{ env.S3_BUCKET }}\\n详情：https://github.com/${REPO}/actions/runs/${RUN_ID}${INVALIDATION_TEXT}"
+          # 使用 \n 而不是实际换行
+          MESSAGE="${EMOJI} ${TITLE} ${ENV_EMOJI} ${{ env.ENV_NAME }}\n项目：${{ github.repository }}\n编号：#${{ github.run_number }}\n分支：${{ github.ref_name }}\n版本：${COMMIT_HASH:0:7}\n目标：${{ env.S3_BUCKET }}\n详情：https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           
           curl -X POST "$WEBHOOK_URL" \
             -H 'Content-Type: application/json' \
