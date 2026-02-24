@@ -2,9 +2,16 @@ name: Deploy to S3
 
 on:
   push:
-    branches: [main]
+    branches: [main, test]
   workflow_dispatch:
     inputs:
+      environment:
+        description: '部署环境'
+        type: choice
+        options:
+          - test
+          - prod
+        default: 'test'
       apply:
         description: '是否构建并部署？'
         type: boolean
@@ -17,20 +24,44 @@ on:
 env:
   NODE_VERSION: '20.12.2'
   AWS_REGION: ap-northeast-1
-  S3_BUCKET: bit.yisuitec.com
-  CLOUDFRONT_DIST_ID: ${{ secrets.CLOUDFRONT_DIST_ID }}
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # 只有 apply=true 时才执行部署步骤
-    if: ${{ github.event.inputs.apply != 'false' }}
     
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # 获取完整历史用于 git log
+          fetch-depth: 0
+
+      # 根据分支或手动输入确定环境
+      - name: Determine Environment
+        id: env
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            # 手动触发，使用输入的环境
+            echo "ENV=${{ github.event.inputs.environment }}" >> $GITHUB_ENV
+          elif [ "${{ github.ref_name }}" == "main" ]; then
+            echo "ENV=prod" >> $GITHUB_ENV
+          elif [ "${{ github.ref_name }}" == "test" ]; then
+            echo "ENV=test" >> $GITHUB_ENV
+          fi
+
+      # 根据环境设置变量
+      - name: Set Environment Variables
+        run: |
+          if [ "$ENV" == "prod" ]; then
+            echo "S3_BUCKET=bit.yisuitec.com" >> $GITHUB_ENV
+            echo "API_DOMAIN=mainapi.yisuitec.com" >> $GITHUB_ENV
+            echo "ENV_NAME=生产环境" >> $GITHUB_ENV
+          else
+            echo "S3_BUCKET=bittest.yisuitec.com" >> $GITHUB_ENV
+            echo "API_DOMAIN=testapi.yisuitec.com" >> $GITHUB_ENV  # 测试环境 API，按需修改
+            echo "ENV_NAME=测试环境" >> $GITHUB_ENV
+          fi
+          echo "VERSION=$(date '+%Y%m%d%H%M%S')" >> $GITHUB_ENV
+          echo "GIT_COMMIT=${{ github.sha }}" >> $GITHUB_ENV
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -40,14 +71,14 @@ jobs:
 
       - name: Print System Info
         run: |
+          echo "🚀 部署环境: ${{ env.ENV_NAME }}"
+          echo "📦 S3 Bucket: ${{ env.S3_BUCKET }}"
+          echo "🔌 API Domain: ${{ env.API_DOMAIN }}"
           echo "Node version: $(node -v)"
           echo "NPM version: $(npm -v)"
 
-      - name: Set environment variables
+      - name: Set Commit Info
         run: |
-          echo "VERSION=$(date '+%Y%m%d%H%M%S')" >> $GITHUB_ENV
-          echo "GIT_COMMIT=${{ github.sha }}" >> $GITHUB_ENV
-          echo "GIT_COMMIT_SHORT=${{ github.sha }}" >> $GITHUB_ENV
           echo "COMMIT_MESSAGE<<EOF" >> $GITHUB_ENV
           echo "${{ github.event.head_commit.message }}" >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
@@ -56,12 +87,12 @@ jobs:
       - name: Prepare Environment
         run: |
           cp .env.example .env
-          sed -i 's/localhost:8000/mainapi.yisuitec.com/g' .env
+          sed -i "s/localhost:8000/${{ env.API_DOMAIN }}/g" .env
           sed -i 's/http/https/g' .env
 
       - name: Build
         run: |
-          npm ci  # 比 npm install 更快，适合 CI
+          npm ci
           npm run build
 
       - name: Configure AWS credentials
@@ -74,14 +105,15 @@ jobs:
       - name: Deploy to S3
         if: ${{ github.event.inputs.apply != 'false' }}
         run: |
+          echo "🚀 开始部署到 ${{ env.ENV_NAME }}: s3://${{ env.S3_BUCKET }}/"
           aws s3 sync ./dist s3://${{ env.S3_BUCKET }}/ --delete
 
       - name: Invalidate CloudFront
-        if: ${{ github.event.inputs.apply != 'false' && github.event.inputs.invalidate_cloudfront != 'false' }}
+        if: ${{ github.event.inputs.apply != 'false' && github.event.inputs.invalidate_cloudfront != 'false' && env.ENV == 'prod' }}
         id: invalidate
         run: |
           INVALIDATION_ID=$(aws cloudfront create-invalidation \
-            --distribution-id ${{ env.CLOUDFRONT_DIST_ID }} \
+            --distribution-id ${{ secrets.CLOUDFRONT_DIST_ID }} \
             --paths "/*" \
             --query 'Invalidation.Id' \
             --output text)
@@ -90,8 +122,6 @@ jobs:
 
       - name: Send Feishu Notification
         if: always()
-        env:
-          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK_URL }}
         run: |
           STATUS="${{ job.status }}"
           if [ "$STATUS" == "success" ]; then
@@ -102,14 +132,15 @@ jobs:
             TITLE="构建失败"
           fi
           
-          COMMIT_HASH="${{ env.GIT_COMMIT_SHORT }}"
+          ENV_EMOJI=$([ "$ENV" == "prod" ] && echo "🟥" || echo "🟩")
+          COMMIT_HASH="${{ github.sha }}"
           INVALIDATION_INFO="${{ steps.invalidate.outputs.invalidation_id }}"
           INVALIDATION_TEXT=""
           if [ -n "$INVALIDATION_INFO" ]; then
             INVALIDATION_TEXT="\\n失效ID: $INVALIDATION_INFO"
           fi
           
-          MESSAGE="${EMOJI} ${TITLE}\\n项目：${{ github.repository }}\\n编号：#${{ github.run_number }}\\n分支：${{ github.ref_name }}\\n提交：${{ env.COMMIT_MESSAGE }}\\n作者：${{ env.COMMIT_AUTHOR }}\\n版本：${COMMIT_HASH:0:7}\\n详情：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}${INVALIDATION_TEXT}"
+          MESSAGE="${EMOJI} ${TITLE} ${ENV_EMOJI} ${{ env.ENV_NAME }}\\n项目：${{ github.repository }}\\n编号：#${{ github.run_number }}\\n分支：${{ github.ref_name }}\\n提交：${{ env.COMMIT_MESSAGE }}\\n作者：${{ env.COMMIT_AUTHOR }}\\n版本：${COMMIT_HASH:0:7}\\n目标：${{ env.S3_BUCKET }}\\n详情：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}${INVALIDATION_TEXT}"
           
           curl -X POST \
             -H 'Content-Type: application/json' \
