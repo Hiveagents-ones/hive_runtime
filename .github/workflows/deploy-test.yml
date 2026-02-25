@@ -72,6 +72,15 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
+      - name: Prepare Environment File
+        run: |
+          cp .env.example .env
+          if [ "$ENV" == "prod" ]; then
+            sed -i 's|http://localhost:8000/api/v1|https://mainapi.yisuitec.com/api/v1|g' .env
+          else
+            sed -i 's|http://localhost:8000/api/v1|https://testapi.yisuitec.com/api/v1|g' .env
+          fi
+          
       - name: Build
         run: |
           npm ci
