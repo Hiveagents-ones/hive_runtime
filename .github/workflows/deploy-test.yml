@@ -14,6 +14,13 @@ on:
           - test
           - prod
         default: 'test'
+      feishu_channel:
+        description: '飞书通知渠道 (1=生产，通知到前端群, 2=测试，通话到自己的测试群)'
+        type: choice
+        options:
+          - '1'
+          - '2'
+        default: '2'        
       debug:
         description: '开启调试日志'
         type: boolean
@@ -102,11 +109,11 @@ jobs:
         run: |
           DEBUG="${{ github.event.inputs.debug }}"
 
-          # 根据 debug 选择 webhook
-          if [ "$DEBUG" == "true" ]; then
-            WEBHOOK_URL="$WEBHOOK_URL_TEST"
-          else
+          # 根据渠道选择 webhook
+          if [ "$FEISHU_CHANNEL" == "1" ]; then
             WEBHOOK_URL="$WEBHOOK_URL_PROD"
+          else
+            WEBHOOK_URL="$WEBHOOK_URL_TEST"
           fi
 
           
