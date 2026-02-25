@@ -114,6 +114,8 @@ jobs:
           WEBHOOK_URL_PROD: ${{ secrets.FEISHU_WEBHOOK_URL }}
         run: |
 
+          FEISHU_CHANNEL="${{ github.event.inputs.feishu_channel }}"
+
           # 根据渠道选择 webhook
           if [ "$FEISHU_CHANNEL" == "1" ]; then
             WEBHOOK_URL="$WEBHOOK_URL_PROD"
