@@ -123,7 +123,18 @@ jobs:
           COMMIT_AUTHOR="${{ github.actor }}"
           COMMIT_HASH="${{ github.sha }}"
           
-          MESSAGE="${EMOJI} ${TITLE} \n项目：${{ github.repository }}\n编号：#${{ github.run_number }}\n分支：${{ github.ref_name }}\n提交信息：${COMMIT_MSG}\n作者：${COMMIT_AUTHOR}\n版本：${COMMIT_HASH:0:7}\n目标：${{ env.S3_BUCKET }}\n详情：https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          # 使用 printf 生成带换行的消息
+          MESSAGE=$(printf "%s %s\n项目：%s\n编号：#%s\n分支：%s\n提交信息：%s\n作者：%s\n版本：%s\n目标：%s\n详情：https://github.com/%s/actions/runs/%s" \
+            "$EMOJI" "$TITLE" \
+            "${{ github.repository }}" \
+            "${{ github.run_number }}" \
+            "${{ github.ref_name }}" \
+            "$COMMIT_MSG" \
+            "$COMMIT_AUTHOR" \
+            "${COMMIT_HASH:0:7}" \
+            "${{ env.S3_BUCKET }}" \
+            "${{ github.repository }}" \
+            "${{ github.run_id }}")
 
           if [ "$DEBUG" == "true" ]; then
             echo "Final message:"
@@ -133,3 +144,4 @@ jobs:
           curl -X POST "$WEBHOOK_URL" \
             -H 'Content-Type: application/json' \
             -d "$(jq -n --arg text "$MESSAGE" '{msg_type:"text",content:{text:$text}}')"
+
