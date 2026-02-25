@@ -20,11 +20,8 @@ on:
         options:
           - '1'
           - '2'
-        default: '2'         
-      debug:
-        description: '开启调试日志'
-        type: boolean
-        default: true
+        default: '1'         
+
 
 env:
   NODE_VERSION: '20.12.2'
@@ -116,9 +113,6 @@ jobs:
           WEBHOOK_URL_TEST: ${{ secrets.FEISHU_WEBHOOK_URL_TEST }}
           WEBHOOK_URL_PROD: ${{ secrets.FEISHU_WEBHOOK_URL }}
         run: |
-          DEBUG="${{ github.event.inputs.debug }}"
-
-
 
           # 根据渠道选择 webhook
           if [ "$FEISHU_CHANNEL" == "1" ]; then
@@ -127,15 +121,6 @@ jobs:
             WEBHOOK_URL="$WEBHOOK_URL_TEST"
           fi
 
-          
-          if [ "$DEBUG" == "true" ]; then
-            echo "===== DEBUG MODE ON ====="
-            echo "Job status: ${{ job.status }}"
-            echo "ENV: $ENV"
-            echo "S3_BUCKET: $S3_BUCKET"
-            echo "CLOUDFRONT_DIST_ID length: ${#CLOUDFRONT_DIST_ID}"
-            echo "Webhook length: ${#WEBHOOK_URL}"
-          fi
 
           STATUS="${{ job.status }}"
           if [ "$STATUS" == "success" ]; then
@@ -173,10 +158,6 @@ jobs:
             "${{ github.repository }}" \
             "${{ github.run_id }}")
 
-          if [ "$DEBUG" == "true" ]; then
-            echo "Final message:"
-            echo "$MESSAGE"
-          fi
 
           curl -X POST "$WEBHOOK_URL" \
             -H 'Content-Type: application/json' \
