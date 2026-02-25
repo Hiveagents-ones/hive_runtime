@@ -97,10 +97,19 @@ jobs:
       - name: Send Feishu Notification
         if: always()
         env:
-          WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL_TEST }}
+          WEBHOOK_URL_TEST: ${{ secrets.FEISHU_WEBHOOK_URL_TEST }}
+          WEBHOOK_URL_PROD: ${{ secrets.FEISHU_WEBHOOK_URL }}
         run: |
           DEBUG="${{ github.event.inputs.debug }}"
 
+          # 根据 debug 选择 webhook
+          if [ "$DEBUG" == "true" ]; then
+            WEBHOOK_URL="$WEBHOOK_URL_TEST"
+          else
+            WEBHOOK_URL="$WEBHOOK_URL_PROD"
+          fi
+
+          
           if [ "$DEBUG" == "true" ]; then
             echo "===== DEBUG MODE ON ====="
             echo "Job status: ${{ job.status }}"
