@@ -17,7 +17,7 @@ on:
       debug:
         description: '开启调试日志'
         type: boolean
-        default: false
+        default: true
 
 env:
   NODE_VERSION: '20.12.2'
@@ -97,7 +97,7 @@ jobs:
       - name: Send Feishu Notification
         if: always()
         env:
-          WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL_TEST }}
         run: |
           DEBUG="${{ github.event.inputs.debug }}"
 
