@@ -14,19 +14,14 @@ on:
           - test
           - prod
         default: 'test'
-      feishu_channel:
-        description: '飞书通知渠道 (1=生产，通知到前端群, 2=测试，通话到自己的测试群)'
-        type: choice
-        options:
-          - '1'
-          - '2'
-        default: '1'         
+      
 
 
 env:
   NODE_VERSION: '20.12.2'
   AWS_REGION: ap-northeast-1
-
+  # 飞书通知渠道 (1=生产，通知到前端群, 2=测试，通话到自己的测试群)
+  FEISHU_CHANNEL: '1' 
 
 jobs:
   deploy:
@@ -114,7 +109,6 @@ jobs:
           WEBHOOK_URL_PROD: ${{ secrets.FEISHU_WEBHOOK_URL }}
         run: |
 
-          FEISHU_CHANNEL="${{ github.event.inputs.feishu_channel }}"
 
           # 根据渠道选择 webhook
           if [ "$FEISHU_CHANNEL" == "1" ]; then
