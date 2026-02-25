@@ -129,7 +129,7 @@ jobs:
           # 如果有失效ID，添加到消息
           INVALIDATION_LINE=""
           if [ -n "$INVALIDATION_ID" ]; then
-            INVALIDATION_LINE="失效ID：$INVALIDATION_ID"
+            INVALIDATION_LINE="$INVALIDATION_ID"
           fi
           
           # 使用 printf 生成带换行的消息
