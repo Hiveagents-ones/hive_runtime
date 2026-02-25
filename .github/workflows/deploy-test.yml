@@ -20,6 +20,13 @@ on:
         options:
           - '1'
           - '2'
+        default: '2'   
+      deploy_switch:
+        description: '部署开关 (1=执行部署和失效, 2=跳过部署和失效)'
+        type: choice
+        options:
+          - '1'
+          - '2'
         default: '2'        
       debug:
         description: '开启调试日志'
@@ -95,12 +102,12 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Deploy to S3
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' && github.event.inputs.deploy_switch != '2'
         run: |
           aws s3 sync ./dist s3://${{ env.S3_BUCKET }}/ --delete
 
       - name: Invalidate CloudFront
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' && github.event.inputs.deploy_switch != '2'
         id: invalidate
         run: |
           INVALIDATION_ID=$(aws cloudfront create-invalidation \
