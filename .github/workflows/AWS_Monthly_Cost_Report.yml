@@ -31,8 +31,8 @@ jobs:
         run: |
           TODAY=$(date +%Y-%m-%d)
           FIRST_DAY=$(date +%Y-%m-01)
-          # 获取本月最后一天
           LAST_DAY=$(date -d "$(date +%Y-%m-01) +1 month -1 day" +%Y-%m-%d)
+          TOMORROW=$(date -d "+1 day" +%Y-%m-%d)
 
           # 获取当月已使用金额（1号到今天），保留两位小数
           CURRENT=$(aws ce get-cost-and-usage \
@@ -42,17 +42,19 @@ jobs:
             --query "ResultsByTime[0].Total.UnblendedCost.Amount" \
             --output text 2>/dev/null || echo "0")
 
-          # 获取整月金额（1号到月底），作为预测参考
-          FULL_MONTH=$(aws ce get-cost-and-usage \
-            --time-period Start=$FIRST_DAY,End=$LAST_DAY \
-            --granularity MONTHLY \
-            --metrics "UnblendedCost" \
-            --query "ResultsByTime[0].Total.UnblendedCost.Amount" \
-            --output text 2>/dev/null || echo "$CURRENT")
+          # 获取整月预测金额（从明天到月底，AWS 会返回整个月的预测）
+          FORECAST_JSON=$(aws ce get-cost-forecast \
+            --time-period Start=$TOMORROW,End=$LAST_DAY \
+            --metric "UNBLENDED_COST" \
+            --granularity "MONTHLY" \
+            --output json 2>/dev/null || echo '{"Total":{"Amount":"0"}}')
 
-          # 如果整月查询失败，用已使用金额
-          if [ "$FULL_MONTH" == "None" ] || [ -z "$FULL_MONTH" ]; then
-            FULL_MONTH=$CURRENT
+          # 提取 Total.Amount
+          FORECAST=$(echo "$FORECAST_JSON" | jq -r '.Total.Amount // "0"')
+
+          # 如果预测失败，用已使用金额
+          if [ "$FORECAST" == "None" ] || [ -z "$FORECAST" ] || [ "$FORECAST" == "0" ]; then
+            FORECAST=$CURRENT
           fi
 
           # 获取服务明细
@@ -78,7 +80,7 @@ jobs:
 
           # 已使用保留两位小数，预测取整
           CURRENT_FMT=$(echo "$CURRENT" | awk '{printf "%.2f", $1}')
-          FORECAST_INT=$(echo "$FULL_MONTH" | awk '{printf "%.0f", $1}')
+          FORECAST_INT=$(echo "$FORECAST" | awk '{printf "%.0f", $1}')
 
           MESSAGE=$(printf "🧾 AWS 账单播报（%s月）\n\n📊 当月已使用（1号至今）: $%s\n🔮 当月预测总额: $%s\n\n🛠️ 服务明细（Top 10）:\n%s" "$(date +%m)" "$CURRENT_FMT" "$FORECAST_INT" "$SERVICE_LIST")
 
