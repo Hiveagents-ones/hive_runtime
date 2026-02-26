@@ -1,0 +1,100 @@
+name: AWS Monthly Cost Report
+
+on:
+  push:
+    branches:
+      - test
+  workflow_dispatch:
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_REGION: us-east-1
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_BILL_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_BILL_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Install jq
+        run: sudo apt-get update && sudo apt-get install jq -y
+
+      - name: Generate Cost Report
+        run: |
+          TODAY=$(date +%Y-%m-%d)
+          FIRST_DAY=$(date +%Y-%m-01)
+          # 获取本月最后一天
+          LAST_DAY=$(date -d "$(date +%Y-%m-01) +1 month -1 day" +%Y-%m-%d)
+          # 获取下月1号（用于forecast）
+          NEXT_MONTH_FIRST=$(date -d "$(date +%Y-%m-01) +1 month" +%Y-%m-01)
+
+          echo "📅 日期范围: $FIRST_DAY ~ $TODAY (已使用)"
+          echo "🔮 预测范围: $FIRST_DAY ~ $NEXT_MONTH_FIRST"
+
+          # 获取当月已使用金额（1号到今天）
+          CURRENT=$(aws ce get-cost-and-usage \
+            --time-period Start=$FIRST_DAY,End=$TODAY \
+            --granularity MONTHLY \
+            --metrics "UnblendedCost" \
+            --query "ResultsByTime[0].Total.UnblendedCost.Amount" \
+            --output text 2>/dev/null || echo "0")
+
+          # 获取整月预测金额（1号到下月1号）
+          FORECAST=$(aws ce get-cost-forecast \
+            --time-period Start=$FIRST_DAY,End=$NEXT_MONTH_FIRST \
+            --metric "UNBLENDED_COST" \
+            --granularity MONTHLY \
+            --query "ForecastResultsByTime[0].MeanValue" \
+            --output text 2>/dev/null || echo "0")
+
+          echo "💰 已使用: $CURRENT"
+          echo "🔮 预测: $FORECAST"
+
+          # 获取服务明细（1号到今天）
+          SERVICES=$(aws ce get-cost-and-usage \
+            --time-period Start=$FIRST_DAY,End=$TODAY \
+            --granularity MONTHLY \
+            --metrics "UnblendedCost" \
+            --group-by Type=DIMENSION,Key=SERVICE 2>/dev/null || echo '{"ResultsByTime":[{"Groups":[]}]}')
+
+          # 格式化服务明细（只显示大于$1的服务，Top 10）
+          SERVICE_TEXT=$(echo "$SERVICES" | jq -r '
+            .ResultsByTime[0].Groups // []
+            | map(select(.Metrics.UnblendedCost.Amount | tonumber > 1))
+            | sort_by(.Metrics.UnblendedCost.Amount | tonumber)
+            | reverse
+            | .[:10]
+            | map("• \(.Keys[0]): $\(.Metrics.UnblendedCost.Amount | tonumber | floor)")
+            | join("\\n")
+          ')
+
+          # 如果没有服务数据，显示提示
+          if [ -z "$SERVICE_TEXT" ] || [ "$SERVICE_TEXT" == "null" ]; then
+            SERVICE_TEXT="暂无详细数据"
+          fi
+
+          # 构建消息（使用jq处理JSON转义）
+          MESSAGE=$(jq -n \
+            --arg current "$CURRENT" \
+            --arg forecast "$FORECAST" \
+            --arg services "$SERVICE_TEXT" \
+            --arg month "$(date +%m)" \
+            '{
+              msg_type: "text",
+              content: {
+                text: "🧾 AWS 账单播报（\($month)月）\n\n📊 当月已使用（1号至今）: $\($current)\n🔮 当月预测总额: $\($forecast)\n\n🛠️ 服务明细（Top 10）:\n\($services)"
+              }
+            }')
+
+          # 发送飞书通知
+          curl -X POST "${{ secrets.FEISHU_WEBHOOK_URL_TEST }}" \
+            -H "Content-Type: application/json" \
+            -d "$MESSAGE"
