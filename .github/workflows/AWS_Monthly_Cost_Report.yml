@@ -31,15 +31,8 @@ jobs:
         run: |
           TODAY=$(date +%Y-%m-%d)
           FIRST_DAY=$(date +%Y-%m-01)
-          # 获取本月最后一天
-          LAST_DAY=$(date -d "$(date +%Y-%m-01) +1 month -1 day" +%Y-%m-%d)
-          # 获取下月1号（用于forecast）
           NEXT_MONTH_FIRST=$(date -d "$(date +%Y-%m-01) +1 month" +%Y-%m-01)
 
-          echo "📅 日期范围: $FIRST_DAY ~ $TODAY (已使用)"
-          echo "🔮 预测范围: $FIRST_DAY ~ $NEXT_MONTH_FIRST"
-
-          # 获取当月已使用金额（1号到今天）
           CURRENT=$(aws ce get-cost-and-usage \
             --time-period Start=$FIRST_DAY,End=$TODAY \
             --granularity MONTHLY \
@@ -47,54 +40,40 @@ jobs:
             --query "ResultsByTime[0].Total.UnblendedCost.Amount" \
             --output text 2>/dev/null || echo "0")
 
-          # 获取整月预测金额（1号到下月1号）
-          FORECAST=$(aws ce get-cost-forecast \
+          FORECAST=$(aws ce get-cost-and-usage \
             --time-period Start=$FIRST_DAY,End=$NEXT_MONTH_FIRST \
-            --metric "UNBLENDED_COST" \
             --granularity MONTHLY \
-            --query "ForecastResultsByTime[0].MeanValue" \
+            --metrics "UnblendedCost" \
+            --query "ResultsByTime[0].Total.UnblendedCost.Amount" \
             --output text 2>/dev/null || echo "0")
 
-          echo "💰 已使用: $CURRENT"
-          echo "🔮 预测: $FORECAST"
-
-          # 获取服务明细（1号到今天）
           SERVICES=$(aws ce get-cost-and-usage \
             --time-period Start=$FIRST_DAY,End=$TODAY \
             --granularity MONTHLY \
             --metrics "UnblendedCost" \
             --group-by Type=DIMENSION,Key=SERVICE 2>/dev/null || echo '{"ResultsByTime":[{"Groups":[]}]}')
 
-          # 格式化服务明细（只显示大于$1的服务，Top 10）
-          SERVICE_TEXT=$(echo "$SERVICES" | jq -r '
+          SERVICE_LIST=$(echo "$SERVICES" | jq -r '
             .ResultsByTime[0].Groups // []
             | map(select(.Metrics.UnblendedCost.Amount | tonumber > 1))
             | sort_by(.Metrics.UnblendedCost.Amount | tonumber)
             | reverse
             | .[:10]
-            | map("• \(.Keys[0]): $\(.Metrics.UnblendedCost.Amount | tonumber | floor)")
-            | join("\\n")
+            | .[] 
+            | "• \(.Keys[0]): $\(.Metrics.UnblendedCost.Amount | tonumber | floor)"
           ')
 
-          # 如果没有服务数据，显示提示
-          if [ -z "$SERVICE_TEXT" ] || [ "$SERVICE_TEXT" == "null" ]; then
-            SERVICE_TEXT="暂无详细数据"
+          if [ -z "$SERVICE_LIST" ]; then
+            SERVICE_LIST="暂无详细数据"
           fi
 
-          # 构建消息（使用jq处理JSON转义）
-          MESSAGE=$(jq -n \
-            --arg current "$CURRENT" \
-            --arg forecast "$FORECAST" \
-            --arg services "$SERVICE_TEXT" \
-            --arg month "$(date +%m)" \
-            '{
-              msg_type: "text",
-              content: {
-                text: "🧾 AWS 账单播报（\($month)月）\n\n📊 当月已使用（1号至今）: $\($current)\n🔮 当月预测总额: $\($forecast)\n\n🛠️ 服务明细（Top 10）:\n\($services)"
-              }
-            }')
+          CURRENT_INT=$(echo "$CURRENT" | awk '{printf "%.0f", $1}')
+          FORECAST_INT=$(echo "$FORECAST" | awk '{printf "%.0f", $1}')
 
-          # 发送飞书通知
+          MESSAGE=$(printf "🧾 AWS 账单播报（%s月）\n\n📊 当月已使用（1号至今）: $%s\n🔮 当月预测总额: $%s\n\n🛠️ 服务明细（Top 10）:\n%s" "$(date +%m)" "$CURRENT_INT" "$FORECAST_INT" "$SERVICE_LIST")
+
+          JSON_PAYLOAD=$(jq -n --arg text "$MESSAGE" '{"msg_type": "text", "content": {"text": $text}}')
+
           curl -X POST "${{ secrets.FEISHU_WEBHOOK_URL_TEST }}" \
             -H "Content-Type: application/json" \
-            -d "$MESSAGE"
+            -d "$JSON_PAYLOAD"
