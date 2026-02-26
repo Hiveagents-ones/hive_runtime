@@ -31,8 +31,10 @@ jobs:
         run: |
           TODAY=$(date +%Y-%m-%d)
           FIRST_DAY=$(date +%Y-%m-01)
+          # 获取下月1号用于预测
           NEXT_MONTH_FIRST=$(date -d "$(date +%Y-%m-01) +1 month" +%Y-%m-01)
 
+          # 获取当月已使用金额（1号到今天），保留两位小数
           CURRENT=$(aws ce get-cost-and-usage \
             --time-period Start=$FIRST_DAY,End=$TODAY \
             --granularity MONTHLY \
@@ -40,13 +42,24 @@ jobs:
             --query "ResultsByTime[0].Total.UnblendedCost.Amount" \
             --output text 2>/dev/null || echo "0")
 
-          FORECAST=$(aws ce get-cost-and-usage \
-            --time-period Start=$FIRST_DAY,End=$NEXT_MONTH_FIRST \
+          # 获取整月预测金额（必须用 get-cost-forecast）
+          FORECAST=$(aws ce get-cost-forecast \
+            --time-period Start=$TODAY,End=$NEXT_MONTH_FIRST \
+            --metric "UNBLENDED_COST" \
             --granularity MONTHLY \
-            --metrics "UnblendedCost" \
-            --query "ResultsByTime[0].Total.UnblendedCost.Amount" \
+            --query "ForecastResultsByTime[0].MeanValue" \
             --output text 2>/dev/null || echo "0")
 
+          # 如果预测为0或None，用已使用金额作为保底
+          if [ "$FORECAST" == "None" ] || [ "$FORECAST" == "0" ] || [ -z "$FORECAST" ]; then
+            FORECAST=$CURRENT
+          fi
+
+          # 计算总预测 = 已使用 + 剩余天数预测
+          # 或者直接用 forecast 的 Total
+          TOTAL_FORECAST=$(echo "$CURRENT + $FORECAST" | bc 2>/dev/null || echo "$CURRENT")
+
+          # 获取服务明细
           SERVICES=$(aws ce get-cost-and-usage \
             --time-period Start=$FIRST_DAY,End=$TODAY \
             --granularity MONTHLY \
@@ -67,10 +80,11 @@ jobs:
             SERVICE_LIST="暂无详细数据"
           fi
 
-          CURRENT_INT=$(echo "$CURRENT" | awk '{printf "%.0f", $1}')
-          FORECAST_INT=$(echo "$FORECAST" | awk '{printf "%.0f", $1}')
+          # 已使用保留两位小数，预测取整
+          CURRENT_FMT=$(echo "$CURRENT" | awk '{printf "%.2f", $1}')
+          TOTAL_FORECAST_INT=$(echo "$TOTAL_FORECAST" | awk '{printf "%.0f", $1}')
 
-          MESSAGE=$(printf "🧾 AWS 账单播报（%s月）\n\n📊 当月已使用（1号至今）: $%s\n🔮 当月预测总额: $%s\n\n🛠️ 服务明细（Top 10）:\n%s" "$(date +%m)" "$CURRENT_INT" "$FORECAST_INT" "$SERVICE_LIST")
+          MESSAGE=$(printf "🧾 AWS 账单播报（%s月）\n\n📊 当月已使用（1号至今）: $%s\n🔮 当月预测总额: $%s\n\n🛠️ 服务明细（Top 10）:\n%s" "$(date +%m)" "$CURRENT_FMT" "$TOTAL_FORECAST_INT" "$SERVICE_LIST")
 
           JSON_PAYLOAD=$(jq -n --arg text "$MESSAGE" '{"msg_type": "text", "content": {"text": $text}}')
 
