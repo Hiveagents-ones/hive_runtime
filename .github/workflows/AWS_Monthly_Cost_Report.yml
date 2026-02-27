@@ -81,7 +81,7 @@ jobs:
           CURRENT_FMT=$(echo "$CURRENT" | awk '{printf "%.2f", $1}')
           FORECAST_FMT=$(echo "$FORECAST" | awk '{printf "%.2f", $1}')
 
-          MESSAGE=$(printf "🧾 AWS 账单播报（%s月）\n\n📊 当月已使用（1号至今）: $%s\n🔮 当月预测总额: $%s\n\n🛠️ 服务明细（Top 10）:\n%s" "$(date +%m)" "$CURRENT_FMT" "$FORECAST_FMT" "$SERVICE_LIST")
+          MESSAGE=$(printf "🧾 AWS 账单播报（%s月）\n\n📊 当月已使用1（1号至今）: $%s\n🔮 当月预测总额: $%s\n\n🛠️ 服务明细（Top 10）:\n%s" "$(date +%m)" "$CURRENT_FMT" "$FORECAST_FMT" "$SERVICE_LIST")
 
           JSON_PAYLOAD=$(jq -n --arg text "$MESSAGE" '{"msg_type": "text", "content": {"text": $text}}')
 
