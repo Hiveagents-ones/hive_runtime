@@ -1,4 +1,4 @@
-name: AWS Monthly Cost Report
+name: AWS Monthly Cost Report test
 
 on:
   schedule:
@@ -32,6 +32,9 @@ jobs:
           FIRST_DAY=$(date +%Y-%m-01)
           LAST_DAY=$(date -d "$(date +%Y-%m-01) +1 month -1 day" +%Y-%m-%d)
           TOMORROW=$(date -d "+1 day" +%Y-%m-%d)
+          
+          # 获取当前时间
+          CURRENT_TIME=$(date +"%Y-%m-%d %H:%M:%S")
 
           # 获取当月已使用金额（1号到今天）
           CURRENT=$(aws ce get-cost-and-usage \
@@ -81,7 +84,8 @@ jobs:
           CURRENT_FMT=$(echo "$CURRENT" | awk '{printf "%.2f", $1}')
           FORECAST_FMT=$(echo "$FORECAST" | awk '{printf "%.2f", $1}')
 
-          MESSAGE=$(printf "🧾 AWS 账单播报（%s月）\n\n📊 当月已使用1（1号至今）: $%s\n🔮 当月预测总额: $%s\n\n🛠️ 服务明细（Top 10）:\n%s" "$(date +%m)" "$CURRENT_FMT" "$FORECAST_FMT" "$SERVICE_LIST")
+          # 在消息中添加当前时间
+          MESSAGE=$(printf "🧾 AWS 账单播报（%s月）\n\n⏰ 报告生成时间: %s\n\n📊 当月已使用1（1号至今）: $%s\n🔮 当月预测总额: $%s\n\n🛠️ 服务明细（Top 10）:\n%s" "$(date +%m)" "$CURRENT_TIME" "$CURRENT_FMT" "$FORECAST_FMT" "$SERVICE_LIST")
 
           JSON_PAYLOAD=$(jq -n --arg text "$MESSAGE" '{"msg_type": "text", "content": {"text": $text}}')
 
