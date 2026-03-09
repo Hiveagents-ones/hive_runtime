@@ -1,0 +1,40 @@
+{
+  "family": "hivecore-orchestrator",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "2048",
+  "memory": "8192",
+  "executionRoleArn": "arn:aws:iam::role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::role/hivecore-ecs-task-role",
+  "containerDefinitions": [
+    {
+      "name": "orchestrator",
+      "image": "<ACCOUNT_ID>.dkr.ecr.ap-northeast-1.amazonaws.com/hivecore-orchestrator:latest",
+      "essential": true,
+      "cpu": 2048,
+      "memory": 8192,
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/hivecore-orchestrator",
+          "awslogs-region": "ap-northeast-1",
+          "awslogs-stream-prefix": "orchestrator"
+        }
+      },
+      "environment": [
+        {"name": "NODE_ENV", "value": "production"},
+        {"name": "WORKSPACE_DIR", "value": "/workspace"},
+        {"name": "CLAUDE_CODE_MAX_TURNS", "value": "30"},
+        {"name": "S3_BUCKET", "value": "hivecore-artifacts"}
+      ],
+      "secrets": [],
+      "mountPoints": [],
+      "volumesFrom": []
+    }
+  ],
+  "volumes": [],
+  "tags": [
+    {"key": "project", "value": "hivecore"},
+    {"key": "component", "value": "orchestrator"}
+  ]
+}

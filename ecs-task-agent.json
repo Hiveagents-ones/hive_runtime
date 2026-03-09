@@ -1,0 +1,51 @@
+{
+  "family": "hivecore-agent",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "3072",
+  "executionRoleArn": "arn:aws:iam::123456789012:role/hivecore-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::123456789012:role/hivecore-sandbox-task-role",
+  "containerDefinitions": [
+    {
+      "name": "agent",
+      "image": "123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/hivecore/agent:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {"name": "AGENT_ROLE", "value": "developer"},
+        {"name": "WORKSPACE_DIR", "value": "/workspace"},
+        {"name": "A2A_PORT", "value": "8000"},
+        {"name": "CLAUDE_CODE_MAX_TURNS", "value": "30"},
+        {"name": "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "value": "1"}
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/hivecore-agent",
+          "awslogs-region": "ap-northeast-1",
+          "awslogs-stream-prefix": "agent"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"],
+        "interval": 15,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 30
+      },
+      "linuxParameters": {
+        "initProcessEnabled": true
+      }
+    }
+  ],
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  }
+}

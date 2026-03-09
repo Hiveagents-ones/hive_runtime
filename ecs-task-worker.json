@@ -1,0 +1,70 @@
+{
+  "family": "hivecore-worker",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "4096",
+  "executionRoleArn": "arn:aws:iam::123456789012:role/hivecore-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::123456789012:role/hivecore-ecs-task-role",
+  "containerDefinitions": [
+    {
+      "name": "worker",
+      "image": "123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/hivecore/worker:latest",
+      "essential": true,
+      "environment": [
+        {"name": "DJANGO_SETTINGS_MODULE", "value": "backend.settings"},
+        {"name": "USE_AWS", "value": "true"},
+        {"name": "C_FORCE_ROOT", "value": "1"},
+        {"name": "CELERY_WORKER_POOL", "value": "gevent"},
+        {"name": "CELERY_WORKER_CONCURRENCY", "value": "100"},
+        {"name": "CELERY_WORKER_MAX_TASKS_PER_CHILD", "value": "1000"},
+        {"name": "CELERY_WORKER_MAX_MEMORY_PER_CHILD", "value": "3500000"},
+        {"name": "INTERNAL_API_URL", "value": "https://mainapi.yisuitec.com"},
+        {"name": "ZHIPU_ANTHROPIC_BASE_URL", "value": "https://open.bigmodel.cn/api/anthropic"},
+        {"name": "ZHIPU_ANTHROPIC_MODEL", "value": "GLM-4.7"},
+        {"name": "ECS_CLUSTER_NAME", "value": "hivecore-cluster"},
+        {"name": "HIVECORE_S3_BUCKET", "value": "hivecore-workspaces"},
+        {"name": "ECS_SUBNET_IDS", "value": "subnet-085c1a01a75163a86,subnet-0078bf20f1aa30f5d"},
+        {"name": "ECS_SECURITY_GROUP_IDS", "value": "<REDACTED_SG_ID>"},
+        {"name": "ECS_SANDBOX_TASK_DEF", "value": "hivecore-sandbox"}
+      ],
+      "secrets": [
+        {
+          "name": "DATABASE_URL",
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-1:123456789012:secret:hivecore/db-credentials-POJHTi"
+        },
+        {
+          "name": "REDIS_URL",
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-1:123456789012:secret:hivecore/redis-url-Yu0eeH"
+        },
+        {
+          "name": "ZHIPU_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-1:123456789012:secret:hivecore/zhipu-key-rYJiKo"
+        },
+        {
+          "name": "SILICONFLOW_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-1:123456789012:secret:hivecore/siliconflow-key-tEDNdH"
+        },
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-1:123456789012:secret:hivecore/claude-code-llm-n37pi9:CLAUDE_CODE_API_KEY::"
+        },
+        {
+          "name": "ANTHROPIC_BASE_URL",
+          "valueFrom": "arn:aws:secretsmanager:ap-northeast-1:123456789012:secret:hivecore/claude-code-llm-n37pi9:CLAUDE_CODE_BASE_URL::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/hivecore-worker",
+          "awslogs-region": "ap-northeast-1",
+          "awslogs-stream-prefix": "worker"
+        }
+      },
+      "linuxParameters": {
+        "initProcessEnabled": true
+      }
+    }
+  ]
+}

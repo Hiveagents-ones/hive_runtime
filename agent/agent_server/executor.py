@@ -1,0 +1,990 @@
+# -*- coding: utf-8 -*-
+"""HiveCore Agent Executor - A2A AgentExecutor implementation.
+
+Each ECS container runs one instance of this executor.
+It receives task descriptions via A2A protocol, executes them
+using Claude Code CLI (in the same container), and streams
+progress + artifacts back to the orchestrator.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import time
+from typing import Any
+
+from a2a.server.agent_execution import AgentExecutor, RequestContext
+from a2a.server.events import EventQueue
+from a2a.server.tasks import TaskUpdater
+from a2a.types import (
+    Artifact,
+    DataPart,
+    Message,
+    Part,
+    TaskArtifactUpdateEvent,
+    TaskState,
+    TaskStatus,
+    TaskStatusUpdateEvent,
+    TextPart,
+)
+from a2a.utils import new_agent_text_message, new_task
+
+logger = logging.getLogger(__name__)
+
+
+class HiveCoreAgentExecutor(AgentExecutor):
+    """A2A executor that delegates code tasks to Claude Code CLI.
+
+    Environment variables used:
+        AGENT_ROLE: Agent role name (e.g. "backend", "frontend").
+        AGENT_SYSTEM_PROMPT: System prompt injected before each task.
+        WORKSPACE_DIR: Root workspace directory (contains delivery/ and working/).
+        ANTHROPIC_API_KEY: API key for Claude Code CLI.
+        ANTHROPIC_BASE_URL: Optional base URL override for LLM provider.
+        ANTHROPIC_AUTH_TOKEN: Optional auth token (e.g. OpenRouter).
+        CLAUDE_CODE_MODEL: Optional model override.
+        CLAUDE_CODE_MAX_TURNS: Max ReAct turns (default 30).
+
+    Args:
+        board: Shared AgentTaskBoard instance managed via /taskboard endpoints.
+            The executor reads from this board for board-driven execution.
+    """
+
+    def __init__(
+        self,
+        board: Any = None,
+        wake_event: asyncio.Event | None = None,
+    ) -> None:
+        self.role = os.environ.get("AGENT_ROLE", "developer")
+        self.system_prompt = os.environ.get("AGENT_SYSTEM_PROMPT", "")
+        self.workspace = os.environ.get("WORKSPACE_DIR", "/workspace")
+        self.working_dir = os.path.join(self.workspace, "working")
+        self.delivery_dir = os.path.join(self.workspace, "delivery")
+        self.max_turns = int(os.environ.get("CLAUDE_CODE_MAX_TURNS", "30"))
+        self.model = os.environ.get("CLAUDE_CODE_MODEL", "")
+        self._current_process: asyncio.subprocess.Process | None = None
+        self.board = board  # AgentTaskBoard — shared with taskboard_routes
+        self._wake_event = wake_event  # set by taskboard_routes on state change
+
+    # ------------------------------------------------------------------
+    # A2A interface
+    # ------------------------------------------------------------------
+
+    async def execute(
+        self,
+        context: RequestContext,
+        event_queue: EventQueue,
+    ) -> None:
+        """Handle an incoming A2A message.
+
+        Two execution modes:
+
+        **Board mode** — if the agent's TaskBoard has pending tasks, execute
+        them sequentially from the board.  The orchestrator pushes tasks via
+        ``POST /taskboard/tasks`` first, then sends a single A2A message
+        (content is treated as supplementary context).
+
+        **Legacy mode** — if the board is empty, treat the A2A message body
+        as a single task description and execute it directly (unchanged from
+        the previous stateless behaviour).
+        """
+        if context.current_task:
+            task = context.current_task
+        elif context.message:
+            task = new_task(request=context.message)
+        else:
+            return
+
+        updater = TaskUpdater(
+            event_queue, task_id=task.id, context_id=task.context_id
+        )
+
+        task_description = _extract_text(context.message)
+
+        # ── Decide execution mode ─────────────────────────────────
+        # Board mode activates when the board has ANY tasks (pending or
+        # blocked).  The loop handles waiting for blocked tasks to be
+        # unlocked by the orchestrator.
+        use_board = (
+            self.board is not None
+            and len(self.board.tasks) > 0
+        )
+
+        if use_board:
+            logger.info(
+                "[%s] Board mode: %d pending task(s)",
+                self.role, len(self.board.get_pending_tasks()),
+            )
+            await self._execute_board(
+                event_queue, task, updater, task_description,
+            )
+            return
+
+        # ── Legacy single-task mode ───────────────────────────────
+        if not task_description:
+            await updater.failed(
+                new_agent_text_message(
+                    "No task description provided.",
+                    task.context_id,
+                    task.id,
+                )
+            )
+            return
+
+        logger.info("[%s] Legacy mode: %s...", self.role, task_description[:120])
+        await self._execute_single_task(
+            task_description, event_queue, task, updater,
+        )
+
+    async def _execute_single_task(
+        self,
+        task_description: str,
+        event_queue: EventQueue,
+        task: Any,
+        updater: TaskUpdater,
+    ) -> None:
+        """Execute a single task (legacy A2A-per-node mode)."""
+        # Report WORKING
+        await event_queue.enqueue_event(
+            TaskStatusUpdateEvent(
+                task_id=task.id,
+                context_id=task.context_id,
+                status=TaskStatus(state=TaskState.working),
+                final=False,
+            )
+        )
+
+        start = time.monotonic()
+        result = await self._run_claude_code(
+            task_description, event_queue, task
+        )
+        elapsed = time.monotonic() - start
+
+        delivery_ok = await self._deliver_workspace()
+        files = await self._list_workspace_files()
+
+        artifact = Artifact(
+            artifact_id="code-output",
+            name=f"{self.role}-output",
+            parts=[
+                Part(root=TextPart(text=result["output"][:50_000])),
+                Part(
+                    root=DataPart(
+                        data={
+                            "files": files,
+                            "success": result["success"],
+                            "delivered": delivery_ok,
+                            "elapsed_seconds": round(elapsed, 1),
+                            "usage": result.get("usage", {}),
+                        }
+                    )
+                ),
+            ],
+        )
+        await event_queue.enqueue_event(
+            TaskArtifactUpdateEvent(
+                task_id=task.id,
+                context_id=task.context_id,
+                artifact=artifact,
+                last_chunk=True,
+            )
+        )
+
+        summary = (
+            f"[{self.role}] Completed in {elapsed:.0f}s, {len(files)} files"
+            if result["success"]
+            else f"[{self.role}] Failed: {result['error'][:200]}"
+        )
+        msg = new_agent_text_message(summary, task.context_id, task.id)
+        if result["success"]:
+            await updater.complete(msg)
+        else:
+            await updater.failed(msg)
+
+    # ------------------------------------------------------------------
+    # Board-driven execution
+    # ------------------------------------------------------------------
+
+    async def _execute_board(
+        self,
+        event_queue: EventQueue,
+        task: Any,
+        updater: TaskUpdater,
+        supplementary_context: str,
+    ) -> None:
+        """Process all pending tasks from the agent's TaskBoard.
+
+        Iterates through PENDING tasks in board order:
+        1. Mark task IN_PROGRESS
+        2. Build a contextual prompt (system + completed tasks + current task)
+        3. Run Claude Code CLI
+        4. Mark COMPLETED/FAILED, deliver workspace
+        5. Emit a per-task artifact so orchestrator can track per-node status
+        6. Check for newly inserted tasks, then continue
+
+        Args:
+            event_queue: A2A event queue for streaming status/artifacts.
+            task: A2A task object (represents the board execution session).
+            updater: A2A task updater for final complete/fail.
+            supplementary_context: Extra context from the A2A message body.
+        """
+        from hivecore_core.ones.task_board import TaskItemStatus
+
+        board = self.board
+        total_elapsed = 0.0
+        task_results: list[dict[str, Any]] = []
+        total_usage: dict[str, Any] = {}
+
+        # Report session start
+        await event_queue.enqueue_event(
+            TaskStatusUpdateEvent(
+                task_id=task.id,
+                context_id=task.context_id,
+                status=TaskStatus(state=TaskState.working),
+                final=False,
+            )
+        )
+
+        # Wait config
+        max_idle_seconds = 600  # 10 min max wait for blocked tasks
+        short_wait = 6  # seconds to wait when no blocked tasks remain
+        idle_since: float | None = None
+
+        while True:
+            # Skip cancelled tasks — they remain on the board for audit
+            # but the agent never executes them.
+            pending = [
+                t for t in board.get_pending_tasks()
+                if t.status != TaskItemStatus.CANCELLED
+            ]
+            if not pending:
+                blocked = [
+                    t for t in board.tasks.values()
+                    if t.status == TaskItemStatus.BLOCKED
+                ]
+                if blocked:
+                    # Blocked tasks exist — wait for orchestrator to PATCH
+                    # them to pending.  The wake event fires instantly when
+                    # that PATCH arrives; timeout is a safety net.
+                    if idle_since is None:
+                        idle_since = time.monotonic()
+                    elif time.monotonic() - idle_since > max_idle_seconds:
+                        logger.warning(
+                            "[%s] Timed out waiting for %d blocked task(s)",
+                            self.role, len(blocked),
+                        )
+                        break
+                    await self._wait_for_wake(timeout=30)
+                    continue
+                # No pending AND no blocked — brief wait for late inserts
+                if idle_since is None:
+                    idle_since = time.monotonic()
+                elif time.monotonic() - idle_since > short_wait:
+                    break
+                await self._wait_for_wake(timeout=short_wait)
+                continue
+            idle_since = None  # Reset when we find work
+
+            task_item = pending[0]
+            tid = task_item.task_id
+            completed_count = len(board.get_completed_tasks())
+            total_count = len(board.tasks)
+
+            logger.info(
+                "[%s] Board task %d/%d: %s — %s",
+                self.role, completed_count + 1, total_count,
+                tid, task_item.description[:80],
+            )
+
+            # Mark in-progress
+            board.start_task(tid)
+
+            # Status update to orchestrator
+            status_msg = new_agent_text_message(
+                f"[{self.role}] Starting task {completed_count + 1}/{total_count}: "
+                f"{task_item.description[:100]}",
+                task.context_id,
+                task.id,
+            )
+            await event_queue.enqueue_event(
+                TaskStatusUpdateEvent(
+                    task_id=task.id,
+                    context_id=task.context_id,
+                    status=TaskStatus(
+                        state=TaskState.working,
+                        message=status_msg,
+                    ),
+                    final=False,
+                )
+            )
+
+            # Build contextual prompt
+            prompt = self._build_board_prompt(
+                task_item, supplementary_context,
+            )
+
+            # Execute
+            start = time.monotonic()
+            result = await self._run_claude_code(prompt, event_queue, task)
+            elapsed = time.monotonic() - start
+            total_elapsed += elapsed
+
+            # Accumulate usage
+            for k, v in result.get("usage", {}).items():
+                if isinstance(v, (int, float)):
+                    total_usage[k] = total_usage.get(k, 0) + v
+                else:
+                    total_usage[k] = v
+
+            success = result["success"]
+            task_result = {
+                "task_id": tid,
+                "success": success,
+                "elapsed_seconds": round(elapsed, 1),
+                "output": result["output"][:10_000],
+                "error": result.get("error", ""),
+            }
+            task_results.append(task_result)
+
+            # Update board
+            if success:
+                board.complete_task(tid, result["output"][:500])
+            else:
+                board.fail_task(tid, result.get("error", "")[:500])
+
+            # Deliver workspace after each task
+            delivery_ok = await self._deliver_workspace()
+
+            # Emit per-task artifact (orchestrator uses task_id to map to nodes)
+            files = await self._list_workspace_files()
+            per_task_artifact = Artifact(
+                artifact_id=f"board-task-{tid}",
+                name=f"{self.role}-{tid}",
+                parts=[
+                    Part(root=DataPart(
+                        data={
+                            "board_task_id": tid,
+                            "success": success,
+                            "delivered": delivery_ok,
+                            "elapsed_seconds": round(elapsed, 1),
+                            "usage": result.get("usage", {}),
+                            "files_count": len(files),
+                            "error": result.get("error", "")[:500],
+                        }
+                    )),
+                ],
+            )
+            await event_queue.enqueue_event(
+                TaskArtifactUpdateEvent(
+                    task_id=task.id,
+                    context_id=task.context_id,
+                    artifact=per_task_artifact,
+                    last_chunk=False,
+                )
+            )
+
+        # ── Board execution finished ──────────────────────────────
+        completed = board.get_completed_tasks()
+        failed = [
+            t for t in board.tasks.values()
+            if t.status == TaskItemStatus.FAILED
+        ]
+        cancelled = [
+            t for t in board.tasks.values()
+            if t.status == TaskItemStatus.CANCELLED
+        ]
+        all_success = len(failed) == 0 and len(completed) > 0
+        files = await self._list_workspace_files()
+
+        # Final summary artifact
+        final_artifact = Artifact(
+            artifact_id="board-summary",
+            name=f"{self.role}-board-summary",
+            parts=[
+                Part(root=TextPart(
+                    text=board.to_summary(),
+                )),
+                Part(root=DataPart(
+                    data={
+                        "board_mode": True,
+                        "total_tasks": len(board.tasks),
+                        "completed": len(completed),
+                        "failed": len(failed),
+                        "cancelled": len(cancelled),
+                        "completion_rate": board.completion_rate(),
+                        "total_elapsed_seconds": round(total_elapsed, 1),
+                        "usage": total_usage,
+                        "files": files,
+                        "task_results": task_results,
+                    }
+                )),
+            ],
+        )
+        await event_queue.enqueue_event(
+            TaskArtifactUpdateEvent(
+                task_id=task.id,
+                context_id=task.context_id,
+                artifact=final_artifact,
+                last_chunk=True,
+            )
+        )
+
+        summary = (
+            f"[{self.role}] Board complete: {len(completed)}/{len(board.tasks)} "
+            f"tasks in {total_elapsed:.0f}s, {len(files)} files"
+        )
+        msg = new_agent_text_message(summary, task.context_id, task.id)
+        if all_success:
+            board.status = "completed"
+            await updater.complete(msg)
+        else:
+            await updater.failed(msg)
+
+    async def _wait_for_wake(self, timeout: float) -> None:
+        """Wait for the wake event or timeout.
+
+        The wake event is set by taskboard_routes when a task's status
+        changes (e.g. blocked → pending).  This gives instant wake-up
+        instead of polling.  Falls back to a simple sleep if no event.
+        """
+        if self._wake_event is not None:
+            self._wake_event.clear()
+            try:
+                await asyncio.wait_for(
+                    self._wake_event.wait(), timeout=timeout,
+                )
+            except asyncio.TimeoutError:
+                pass
+        else:
+            await asyncio.sleep(timeout)
+
+    def _build_board_prompt(
+        self,
+        current_task: Any,
+        supplementary_context: str = "",
+    ) -> str:
+        """Build a contextual prompt for a board task.
+
+        Includes:
+        - System prompt
+        - Workspace constraint
+        - Completed task summaries (what's already done)
+        - Current task description
+        - Upcoming tasks overview (what's next)
+        - Supplementary context from the orchestrator
+        """
+        from hivecore_core.ones.task_board import TaskItemStatus
+
+        parts: list[str] = []
+
+        if self.system_prompt:
+            parts.append(self.system_prompt)
+
+        # Workspace constraint
+        parts.append(
+            f"## Workspace\n\n"
+            f"Your working directory is: {self.working_dir}\n"
+            f"Create all files directly in this directory or its subdirectories.\n"
+            f"Do NOT create a project-name wrapper directory.\n"
+            f"After completing your work, use `git add` and `git commit` "
+            f"to save changes."
+        )
+
+        # Shared directory
+        shared_dir = "/workspace/shared"
+        if os.path.isdir(shared_dir):
+            shared_lines = [
+                f"## Shared Directory\n",
+                f"A shared directory exists at `{shared_dir}/` for inter-agent "
+                f"communication:\n",
+                f"- `{shared_dir}/contracts/` — API schemas and interface "
+                f"agreements",
+                f"- `{shared_dir}/messages/` — Notes from/to other agents",
+            ]
+            refs_index = os.path.join(shared_dir, "references", "_index.md")
+            if os.path.isfile(refs_index):
+                shared_lines.append(
+                    f"- `{shared_dir}/references/` — **User-uploaded reference "
+                    f"files**. Read `{refs_index}` for the manifest."
+                )
+            proto_dir = os.path.join(shared_dir, "prototypes")
+            if os.path.isdir(proto_dir) and os.listdir(proto_dir):
+                shared_lines.append(
+                    f"- `{shared_dir}/prototypes/` — **UI/UX design prototypes**"
+                )
+            shared_lines.append(
+                f"\nIf you define APIs that other agents consume, write the "
+                f"schema to contracts/."
+            )
+            parts.append("\n".join(shared_lines))
+
+        # Team peers
+        team_peers = os.environ.get("TEAM_PEERS", "")
+        if team_peers:
+            try:
+                peers = json.loads(team_peers)
+                if peers:
+                    peer_lines = [
+                        f"- {info.get('role', aid)} ({aid})"
+                        for aid, info in peers.items()
+                    ]
+                    parts.append(
+                        "## Team Members\n\n"
+                        "Other agents working on this project:\n"
+                        + "\n".join(peer_lines)
+                    )
+            except (ValueError, AttributeError):
+                pass
+
+        # ── Board context ─────────────────────────────────────────
+        board = self.board
+
+        # Completed tasks summary
+        completed = board.get_completed_tasks()
+        if completed:
+            lines = ["## Completed Tasks\n"]
+            for t in completed:
+                output_preview = ""
+                if t.output:
+                    output_preview = f" — {t.output[:150]}"
+                lines.append(f"- ✓ **{t.task_id}**: {t.description[:120]}"
+                             f"{output_preview}")
+            lines.append(
+                "\nThe code from these tasks is already in your workspace. "
+                "Build upon it — do NOT redo completed work."
+            )
+            parts.append("\n".join(lines))
+
+        # Current task
+        parts.append(
+            f"## Current Task\n\n"
+            f"**Task ID**: {current_task.task_id}\n\n"
+            f"{current_task.description}"
+        )
+
+        # Upcoming tasks preview
+        pending = board.get_pending_tasks()
+        # Exclude current task from upcoming
+        upcoming = [
+            t for t in pending if t.task_id != current_task.task_id
+        ]
+        if upcoming:
+            lines = ["## Upcoming Tasks\n"]
+            for t in upcoming[:5]:
+                lines.append(f"- {t.task_id}: {t.description[:100]}")
+            if len(upcoming) > 5:
+                lines.append(f"- ... and {len(upcoming) - 5} more")
+            lines.append(
+                "\nFocus on the current task. Structure your code so these "
+                "upcoming tasks can build on it."
+            )
+            parts.append("\n".join(lines))
+
+        # Supplementary context from orchestrator
+        if supplementary_context:
+            parts.append(
+                f"## Additional Context\n\n{supplementary_context}"
+            )
+
+        return "\n\n".join(parts)
+
+    async def cancel(
+        self,
+        context: RequestContext,
+        event_queue: EventQueue,
+    ) -> None:
+        """Cancel the running Claude Code process."""
+        if self._current_process and self._current_process.returncode is None:
+            self._current_process.terminate()
+            logger.info("[%s] Process terminated by cancel request", self.role)
+
+        if context.current_task:
+            updater = TaskUpdater(
+                event_queue,
+                task_id=context.current_task.id,
+                context_id=context.current_task.context_id,
+            )
+            await updater.cancel()
+
+    # ------------------------------------------------------------------
+    # Claude Code CLI integration
+    # ------------------------------------------------------------------
+
+    async def _run_claude_code(
+        self,
+        task_description: str,
+        event_queue: EventQueue,
+        task: Any,
+    ) -> dict[str, Any]:
+        """Invoke Claude Code CLI and stream progress events.
+
+        Returns:
+            dict with keys: success, output, error, usage.
+        """
+        # Build the full prompt with workspace constraint
+        prompt = self._build_prompt(task_description)
+
+        # Write prompt to temp file (avoids shell escaping issues)
+        prompt_file = "/tmp/a2a_prompt.txt"
+        with open(prompt_file, "w", encoding="utf-8") as f:
+            f.write(prompt)
+
+        # Build CLI command
+        cmd_parts = [
+            "claude",
+            "--print",
+            "--output-format", "stream-json",
+            "--max-turns", str(self.max_turns),
+            "--verbose",
+            "--dangerously-skip-permissions",
+        ]
+        if self.model:
+            cmd_parts.extend(["--model", self.model])
+
+        # Append prompt file via shell expansion
+        shell_cmd = " ".join(cmd_parts) + f' "$(cat {prompt_file})"'
+
+        env = {**os.environ, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
+
+        output_chunks: list[str] = []
+        usage_data: dict[str, Any] = {}
+
+        try:
+            self._current_process = await asyncio.create_subprocess_shell(
+                shell_cmd,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                cwd=self.working_dir,
+                env=env,
+            )
+
+            async for line in self._current_process.stdout:
+                decoded = line.decode("utf-8", errors="replace").strip()
+                if not decoded:
+                    continue
+
+                try:
+                    event = json.loads(decoded)
+                    await self._handle_stream_event(
+                        event, event_queue, task, output_chunks, usage_data
+                    )
+                except json.JSONDecodeError:
+                    output_chunks.append(decoded)
+
+            await self._current_process.wait()
+            stderr_bytes = await self._current_process.stderr.read()
+
+            final_output = "\n".join(output_chunks)
+            success = self._current_process.returncode == 0
+
+            return {
+                "success": success,
+                "output": final_output,
+                "error": stderr_bytes.decode("utf-8", errors="replace")
+                if not success
+                else "",
+                "usage": usage_data,
+            }
+
+        except Exception as exc:
+            logger.exception("[%s] Claude Code execution error", self.role)
+            return {
+                "success": False,
+                "output": "\n".join(output_chunks),
+                "error": str(exc),
+                "usage": usage_data,
+            }
+        finally:
+            self._current_process = None
+
+    def _build_prompt(self, task_description: str) -> str:
+        """Compose the full prompt with system prompt + workspace constraint."""
+        parts: list[str] = []
+
+        if self.system_prompt:
+            parts.append(self.system_prompt)
+
+        # Workspace constraint
+        parts.append(
+            f"## Workspace\n\n"
+            f"Your working directory is: {self.working_dir}\n"
+            f"Create all files directly in this directory or its subdirectories.\n"
+            f"Do NOT create a project-name wrapper directory.\n"
+            f"After completing your work, use `git add` and `git commit` to save changes."
+        )
+
+        # Shared directory for inter-agent communication
+        shared_dir = "/workspace/shared"
+        if os.path.isdir(shared_dir):
+            shared_lines = [
+                f"## Shared Directory\n",
+                f"A shared directory exists at `{shared_dir}/` for inter-agent "
+                f"communication:\n",
+                f"- `{shared_dir}/contracts/` — API schemas and interface agreements",
+                f"- `{shared_dir}/messages/` — Notes from/to other agents",
+            ]
+
+            # User-uploaded reference files
+            refs_index = os.path.join(shared_dir, "references", "_index.md")
+            if os.path.isfile(refs_index):
+                shared_lines.append(
+                    f"- `{shared_dir}/references/` — **User-uploaded reference "
+                    f"files** (documents, specs, images). Read `{refs_index}` "
+                    f"for the full manifest."
+                )
+
+            # Design prototypes
+            proto_dir = os.path.join(shared_dir, "prototypes")
+            if os.path.isdir(proto_dir) and os.listdir(proto_dir):
+                shared_lines.append(
+                    f"- `{shared_dir}/prototypes/` — **UI/UX design prototypes** "
+                    f"from the requirement phase. Review for visual guidance."
+                )
+
+            shared_lines.append(
+                f"\nIf you define APIs that other agents consume, write the schema "
+                f"to contracts/. Check this directory for schemas from other agents."
+            )
+            parts.append("\n".join(shared_lines))
+
+        # Team peers info (injected by orchestrator via env)
+        team_peers = os.environ.get("TEAM_PEERS", "")
+        if team_peers:
+            try:
+                import json as _json
+                peers = _json.loads(team_peers)
+                if peers:
+                    peer_lines = [
+                        f"- {info.get('role', aid)} ({aid})"
+                        for aid, info in peers.items()
+                    ]
+                    parts.append(
+                        "## Team Members\n\n"
+                        "Other agents working on this project:\n"
+                        + "\n".join(peer_lines)
+                    )
+            except (ValueError, AttributeError):
+                pass
+
+        parts.append(f"## Task\n\n{task_description}")
+
+        return "\n\n".join(parts)
+
+    async def _handle_stream_event(
+        self,
+        event: dict,
+        event_queue: EventQueue,
+        task: Any,
+        output_chunks: list[str],
+        usage_data: dict[str, Any],
+    ) -> None:
+        """Process a single stream-json event from Claude Code CLI."""
+        event_type = event.get("type", "")
+
+        if event_type == "assistant" and event.get("message"):
+            msg = event["message"]
+            content = msg.get("content", [])
+
+            if isinstance(content, str):
+                if content:
+                    output_chunks.append(content)
+                return
+
+            for block in content:
+                if not isinstance(block, dict):
+                    continue
+
+                if block.get("type") == "text":
+                    text = block.get("text", "")
+                    if text:
+                        output_chunks.append(text)
+                        # Stream thinking as a status update
+                        preview = text[:300].replace("\n", " ")
+                        status_msg = new_agent_text_message(
+                            f"[{self.role}] {preview}",
+                            task.context_id,
+                            task.id,
+                        )
+                        await event_queue.enqueue_event(
+                            TaskStatusUpdateEvent(
+                                task_id=task.id,
+                                context_id=task.context_id,
+                                status=TaskStatus(
+                                    state=TaskState.working,
+                                    message=status_msg,
+                                ),
+                                final=False,
+                            )
+                        )
+
+                elif block.get("type") == "tool_use":
+                    tool_name = block.get("name", "unknown")
+                    tool_input = block.get("input", {})
+                    desc = _format_tool_desc(tool_name, tool_input)
+                    status_msg = new_agent_text_message(
+                        f"[{self.role}] {desc}",
+                        task.context_id,
+                        task.id,
+                    )
+                    await event_queue.enqueue_event(
+                        TaskStatusUpdateEvent(
+                            task_id=task.id,
+                            context_id=task.context_id,
+                            status=TaskStatus(
+                                state=TaskState.working,
+                                message=status_msg,
+                            ),
+                            final=False,
+                        )
+                    )
+
+        elif event_type == "user" and event.get("message"):
+            # tool_result events — send brief completion notice
+            content = event["message"].get("content", [])
+            for block in content:
+                if isinstance(block, dict) and block.get("type") == "tool_result":
+                    is_error = block.get("is_error", False)
+                    marker = "x" if is_error else "ok"
+                    status_msg = new_agent_text_message(
+                        f"[{self.role}] Tool result: {marker}",
+                        task.context_id,
+                        task.id,
+                    )
+                    await event_queue.enqueue_event(
+                        TaskStatusUpdateEvent(
+                            task_id=task.id,
+                            context_id=task.context_id,
+                            status=TaskStatus(
+                                state=TaskState.working,
+                                message=status_msg,
+                            ),
+                            final=False,
+                        )
+                    )
+
+        elif event_type == "result":
+            # Final result with usage/cost data
+            result_text = event.get("result", "")
+            if result_text:
+                output_chunks.append(result_text)
+
+            # Extract usage data
+            if event.get("usage"):
+                usage_data.update(event["usage"])
+            total_cost = event.get("total_cost_usd") or event.get("cost_usd")
+            if total_cost is not None:
+                usage_data["total_cost_usd"] = float(total_cost)
+            duration_api = event.get("duration_api_ms")
+            if duration_api is not None:
+                usage_data["duration_api_ms"] = duration_api
+            num_turns = event.get("num_turns")
+            if num_turns is not None:
+                usage_data["num_turns"] = num_turns
+
+    # ------------------------------------------------------------------
+    # Workspace delivery
+    # ------------------------------------------------------------------
+
+    async def _deliver_workspace(self) -> bool:
+        """Sync working directory → delivery directory with git commit.
+
+        Returns:
+            True if delivery succeeded.
+        """
+        try:
+            # rsync working → delivery
+            proc = await asyncio.create_subprocess_exec(
+                "rsync", "-a", "--delete",
+                "--exclude", ".git",
+                f"{self.working_dir}/", f"{self.delivery_dir}/",
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            await proc.wait()
+            if proc.returncode != 0:
+                logger.warning("[%s] rsync failed with code %d", self.role, proc.returncode)
+                return False
+
+            # Git add + commit in delivery dir
+            for cmd in [
+                ["git", "add", "-A"],
+                ["git", "commit", "-m", f"[{self.role}] Task delivery", "--allow-empty"],
+            ]:
+                proc = await asyncio.create_subprocess_exec(
+                    *cmd,
+                    cwd=self.delivery_dir,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                )
+                await proc.wait()
+
+            logger.info("[%s] Workspace delivered successfully", self.role)
+            return True
+
+        except Exception:
+            logger.exception("[%s] Delivery failed", self.role)
+            return False
+
+    # ------------------------------------------------------------------
+    # Workspace helpers
+    # ------------------------------------------------------------------
+
+    async def _list_workspace_files(self) -> list[dict[str, str]]:
+        """List non-hidden source files in the working directory."""
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                "find", self.working_dir, "-type", "f",
+                "-not", "-path", "*/.git/*",
+                "-not", "-path", "*/node_modules/*",
+                "-not", "-path", "*/__pycache__/*",
+                "-not", "-path", "*/.venv/*",
+                "-not", "-name", "*.pyc",
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.DEVNULL,
+            )
+            stdout, _ = await proc.communicate()
+            prefix = self.working_dir.rstrip("/") + "/"
+            files = []
+            for line in stdout.decode().strip().split("\n"):
+                if line and line.startswith(prefix):
+                    files.append({"path": line[len(prefix):]})
+            return files
+        except Exception:
+            return []
+
+
+def _extract_text(message: Message | None) -> str:
+    """Pull plain text from an A2A Message."""
+    if not message or not message.parts:
+        return ""
+    parts: list[str] = []
+    for part in message.parts:
+        root = part.root if hasattr(part, "root") else part
+        if hasattr(root, "text"):
+            parts.append(root.text)
+    return "\n".join(parts)
+
+
+def _format_tool_desc(tool_name: str, tool_input: dict) -> str:
+    """Generate a short human-readable tool description."""
+    if tool_name in ("Read", "read_file"):
+        path = tool_input.get("file_path") or tool_input.get("path", "")
+        return f"Reading {path}"
+    elif tool_name in ("Write", "write_file"):
+        path = tool_input.get("file_path") or tool_input.get("path", "")
+        return f"Writing {path}"
+    elif tool_name in ("Edit", "edit_file"):
+        path = tool_input.get("file_path") or tool_input.get("path", "")
+        return f"Editing {path}"
+    elif tool_name in ("Bash", "bash"):
+        cmd = tool_input.get("command", "")[:80]
+        return f"Running: {cmd}"
+    elif tool_name in ("Glob", "glob"):
+        pattern = tool_input.get("pattern", "")
+        return f"Searching files: {pattern}"
+    elif tool_name in ("Grep", "grep"):
+        pattern = tool_input.get("pattern", "")
+        return f"Searching content: {pattern}"
+    return f"Calling {tool_name}"

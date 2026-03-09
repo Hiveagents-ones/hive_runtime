@@ -1,0 +1,8 @@
+# HiveCore Orchestrator Container dependencies
+# Includes agent deps + orchestration extras
+a2a-sdk[http-server]>=0.2.0
+uvicorn[standard]>=0.30.0
+fastapi>=0.115.0
+httpx>=0.27.0
+redis>=5.0.0
+boto3>=1.35.0

@@ -1,0 +1,319 @@
+# -*- coding: utf-8 -*-
+"""TaskBoard REST endpoints for the Agent Server.
+
+Provides HTTP endpoints so the orchestrator can manage the agent's task board
+externally — adding tasks, querying status, updating progress, and inserting
+new tasks mid-execution (e.g. when requirements change).
+
+All endpoints operate on a shared :class:`AgentTaskBoard` instance that the
+executor also reads from, enabling board-driven execution.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+from datetime import datetime, timezone
+from typing import Any
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from hivecore_core.ones.task_board import (
+    AgentTaskBoard,
+    TaskItem,
+    TaskItemStatus,
+)
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/taskboard", tags=["taskboard"])
+
+# Will be set by main.py when mounting the router
+_board: AgentTaskBoard | None = None
+
+# Shared wake signal — set whenever a task becomes PENDING (unblocked,
+# inserted, or added).  The executor's board loop awaits this event
+# instead of polling with sleep, giving zero-latency wake-up.
+_wake_event: asyncio.Event | None = None
+
+
+def set_board(board: AgentTaskBoard) -> None:
+    """Bind the shared AgentTaskBoard instance to the router."""
+    global _board
+    _board = board
+
+
+def set_wake_event(event: asyncio.Event) -> None:
+    """Bind the shared wake event for the board loop."""
+    global _wake_event
+    _wake_event = event
+
+
+def get_wake_event() -> asyncio.Event | None:
+    """Return the wake event (used by executor to await)."""
+    return _wake_event
+
+
+def _notify_wake() -> None:
+    """Signal the board loop that new work may be available."""
+    if _wake_event is not None:
+        _wake_event.set()
+
+
+def _get_board() -> AgentTaskBoard:
+    """Get the bound board or raise 503."""
+    if _board is None:
+        raise HTTPException(503, "TaskBoard not initialised")
+    return _board
+
+
+# ---------------------------------------------------------------------------
+# Pydantic schemas
+# ---------------------------------------------------------------------------
+
+class TaskItemSchema(BaseModel):
+    """Serialised representation of a TaskItem."""
+
+    task_id: str
+    description: str
+    status: str = "pending"
+    assigned_to: str | None = None
+    parent_task_id: str | None = None
+    output: str | None = None
+    error: str | None = None
+    metadata: dict[str, str] = Field(default_factory=dict)
+
+    @classmethod
+    def from_dataclass(cls, item: TaskItem) -> "TaskItemSchema":
+        """Convert a TaskItem dataclass to Pydantic schema."""
+        return cls(
+            task_id=item.task_id,
+            description=item.description,
+            status=item.status.value,
+            assigned_to=item.assigned_to,
+            parent_task_id=item.parent_task_id,
+            output=item.output,
+            error=item.error,
+            metadata=item.metadata,
+        )
+
+
+class TaskBoardResponse(BaseModel):
+    """Full board state returned by GET /taskboard."""
+
+    agent_id: str
+    agent_name: str
+    role: str
+    status: str
+    current_task_id: str | None
+    tasks: list[TaskItemSchema]
+    completion_rate: float
+
+
+class AddTasksRequest(BaseModel):
+    """Request body for POST /taskboard/tasks."""
+
+    tasks: list[TaskItemSchema]
+
+
+class UpdateTaskRequest(BaseModel):
+    """Request body for PATCH /taskboard/tasks/{task_id}.
+
+    Only the provided fields are applied.
+    """
+
+    status: str | None = None
+    output: str | None = None
+    error: str | None = None
+    metadata: dict[str, str] | None = None
+
+
+class InsertTasksRequest(BaseModel):
+    """Request body for POST /taskboard/tasks/insert.
+
+    Inserts new tasks after ``after_task_id``. If ``after_task_id`` is null
+    the tasks are appended at the end.
+    """
+
+    after_task_id: str | None = None
+    tasks: list[TaskItemSchema]
+
+
+class InsertTasksResponse(BaseModel):
+    """Response for POST /taskboard/tasks/insert."""
+
+    inserted: int
+    task_ids: list[str]
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+_STATUS_MAP: dict[str, TaskItemStatus] = {s.value: s for s in TaskItemStatus}
+
+
+def _schema_to_task_item(schema: TaskItemSchema) -> TaskItem:
+    """Convert Pydantic schema to TaskItem dataclass."""
+    return TaskItem(
+        task_id=schema.task_id,
+        description=schema.description,
+        status=_STATUS_MAP.get(schema.status, TaskItemStatus.PENDING),
+        assigned_to=schema.assigned_to,
+        parent_task_id=schema.parent_task_id,
+        output=schema.output,
+        error=schema.error,
+        metadata=schema.metadata,
+    )
+
+
+def _board_response(board: AgentTaskBoard) -> TaskBoardResponse:
+    """Snapshot the board into a response model."""
+    return TaskBoardResponse(
+        agent_id=board.agent_id,
+        agent_name=board.agent_name,
+        role=board.role,
+        status=board.status,
+        current_task_id=board.current_task_id,
+        tasks=[TaskItemSchema.from_dataclass(t) for t in board.tasks.values()],
+        completion_rate=board.completion_rate(),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Endpoints
+# ---------------------------------------------------------------------------
+
+@router.get("", response_model=TaskBoardResponse)
+async def get_taskboard():
+    """Return the full board state."""
+    return _board_response(_get_board())
+
+
+@router.post("/tasks", response_model=TaskBoardResponse)
+async def add_tasks(req: AddTasksRequest):
+    """Add one or more tasks to the board.
+
+    Tasks are appended to the board's task dict. Duplicate task_ids are
+    rejected.
+    """
+    board = _get_board()
+    for schema in req.tasks:
+        if schema.task_id in board.tasks:
+            raise HTTPException(
+                409, f"Task {schema.task_id} already exists"
+            )
+        item = _schema_to_task_item(schema)
+        board.add_task(item)
+        logger.info("Added task %s: %s", item.task_id, item.description[:80])
+
+    _notify_wake()
+    return _board_response(board)
+
+
+@router.patch("/tasks/{task_id}", response_model=TaskItemSchema)
+async def update_task(task_id: str, req: UpdateTaskRequest):
+    """Update a single task's status or output.
+
+    Valid status transitions:
+        pending → in_progress
+        in_progress → completed | failed | blocked
+        blocked → in_progress | pending
+    """
+    board = _get_board()
+    if task_id not in board.tasks:
+        raise HTTPException(404, f"Task {task_id} not found")
+
+    item = board.tasks[task_id]
+
+    if req.status is not None:
+        new_status = _STATUS_MAP.get(req.status)
+        if new_status is None:
+            raise HTTPException(
+                400, f"Invalid status: {req.status}. "
+                f"Valid: {list(_STATUS_MAP.keys())}"
+            )
+
+        if new_status == TaskItemStatus.IN_PROGRESS:
+            board.start_task(task_id)
+        elif new_status == TaskItemStatus.COMPLETED:
+            board.complete_task(task_id, output=req.output)
+        elif new_status == TaskItemStatus.FAILED:
+            board.fail_task(task_id, error=req.error)
+        elif new_status == TaskItemStatus.BLOCKED:
+            item.block(reason=req.error)
+            if board.current_task_id == task_id:
+                board.status = "blocked"
+        elif new_status == TaskItemStatus.CANCELLED:
+            item.cancel()
+        elif new_status == TaskItemStatus.PENDING:
+            item.status = TaskItemStatus.PENDING
+            item.updated_at = datetime.now(timezone.utc)
+    else:
+        # Only output/error/metadata updates
+        if req.output is not None:
+            item.output = req.output
+        if req.error is not None:
+            item.error = req.error
+        item.updated_at = datetime.now(timezone.utc)
+
+    if req.metadata is not None:
+        item.metadata.update(req.metadata)
+
+    # Wake the board loop if a task became actionable
+    if req.status in ("pending", "in_progress"):
+        _notify_wake()
+
+    return TaskItemSchema.from_dataclass(item)
+
+
+@router.post("/tasks/insert", response_model=InsertTasksResponse)
+async def insert_tasks(req: InsertTasksRequest):
+    """Insert new tasks after a specific task.
+
+    Used when requirements change mid-execution. New tasks are inserted
+    into the ordered task dict after ``after_task_id``. If ``after_task_id``
+    is null or not found, tasks are appended at the end.
+
+    Preserves existing task ordering so the agent picks up new work in
+    the correct sequence.
+    """
+    board = _get_board()
+
+    # Rebuild ordered task dict with insertion
+    new_items: list[TaskItem] = []
+    for schema in req.tasks:
+        if schema.task_id in board.tasks:
+            raise HTTPException(
+                409, f"Task {schema.task_id} already exists"
+            )
+        item = _schema_to_task_item(schema)
+        item.assigned_to = board.agent_id
+        new_items.append(item)
+
+    if not new_items:
+        return InsertTasksResponse(inserted=0, task_ids=[])
+
+    if req.after_task_id and req.after_task_id in board.tasks:
+        # Rebuild dict with insertion point
+        rebuilt: dict[str, TaskItem] = {}
+        for tid, task in board.tasks.items():
+            rebuilt[tid] = task
+            if tid == req.after_task_id:
+                for ni in new_items:
+                    rebuilt[ni.task_id] = ni
+        board.tasks = rebuilt
+    else:
+        # Append at end
+        for ni in new_items:
+            board.tasks[ni.task_id] = ni
+
+    _notify_wake()
+    inserted_ids = [ni.task_id for ni in new_items]
+    logger.info(
+        "Inserted %d tasks after %s: %s",
+        len(new_items),
+        req.after_task_id,
+        inserted_ids,
+    )
+    return InsertTasksResponse(inserted=len(new_items), task_ids=inserted_ids)
