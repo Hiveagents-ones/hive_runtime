@@ -1,11 +1,11 @@
 {
-  "family": "hivecore/orchestrator",
+  "family": "hivecore-orchestrator",
   "requiresCompatibilities": ["FARGATE"],
   "networkMode": "awsvpc",
   "cpu": "2048",
   "memory": "8192",
-  "executionRoleArn": "arn:aws:iam::role/ecsTaskExecutionRole",
-  "taskRoleArn": "arn:aws:iam::role/hivecore-ecs-task-role",
+  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/hivecore-ecs-task-role",
   "containerDefinitions": [
     {
       "name": "orchestrator",
