@@ -8,13 +8,13 @@
 # Prerequisites:
 #   - AWS CLI configured with appropriate credentials
 #   - Docker running locally
-#   - ECR repository "hivecore-orchestrator" exists
+#   - ECR repository "hivecore/orchestrator" exists
 #
 set -euo pipefail
 
 REGION="${AWS_DEFAULT_REGION:-ap-northeast-1}"
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-ECR_REPO="${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com/hivecore-orchestrator"
+ECR_REPO="${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com/hivecore/orchestrator"
 IMAGE_TAG="${1:-latest}"
 FULL_IMAGE="${ECR_REPO}:${IMAGE_TAG}"
 
@@ -32,17 +32,17 @@ aws ecr get-login-password --region "${REGION}" \
 
 # ── 2. Create ECR repo if not exists ─────────────────────
 echo "[2/5] Ensuring ECR repository exists..."
-aws ecr describe-repositories --repository-names hivecore-orchestrator --region "${REGION}" 2>/dev/null || \
-    aws ecr create-repository --repository-name hivecore-orchestrator --region "${REGION}"
+aws ecr describe-repositories --repository-names hivecore/orchestrator --region "${REGION}" 2>/dev/null || \
+    aws ecr create-repository --repository-name hivecore/orchestrator --region "${REGION}"
 
 # ── 3. Build Docker image ────────────────────────────────
 echo "[3/5] Building Docker image..."
 docker build \
-    -t hivecore-orchestrator:${IMAGE_TAG} \
+    -t hivecore/orchestrator:${IMAGE_TAG} \
     -f deploy/orchestrator/Dockerfile \
     .
 
-docker tag hivecore-orchestrator:${IMAGE_TAG} "${FULL_IMAGE}"
+docker tag hivecore/orchestrator:${IMAGE_TAG} "${FULL_IMAGE}"
 
 # ── 4. Push to ECR ───────────────────────────────────────
 echo "[4/5] Pushing image to ECR..."
@@ -53,13 +53,13 @@ echo "[5/5] Registering ECS task definition..."
 
 # Create CloudWatch log group if not exists
 aws logs create-log-group \
-    --log-group-name /ecs/hivecore-orchestrator \
+    --log-group-name /ecs/hivecore/orchestrator \
     --region "${REGION}" 2>/dev/null || true
 
 # Generate task definition with correct account/image
 TASK_DEF=$(cat deploy/orchestrator/ecs-task-definition.json \
     | sed "s|<ACCOUNT_ID>|${ACCOUNT_ID}|g" \
-    | sed "s|hivecore-orchestrator:latest|hivecore-orchestrator:${IMAGE_TAG}|g")
+    | sed "s|hivecore/orchestrator:latest|hivecore/orchestrator:${IMAGE_TAG}|g")
 
 echo "${TASK_DEF}" | aws ecs register-task-definition \
     --cli-input-json file:///dev/stdin \
@@ -69,8 +69,8 @@ echo "==========================================="
 echo "Deployment complete!"
 echo ""
 echo "  Image:           ${FULL_IMAGE}"
-echo "  Task Definition: hivecore-orchestrator"
+echo "  Task Definition: hivecore/orchestrator"
 echo ""
 echo "  Set env var on EC2:"
-echo "    export ECS_ORCHESTRATOR_TASK_DEF=hivecore-orchestrator"
+echo "    export ECS_ORCHESTRATOR_TASK_DEF=hivecore/orchestrator"
 echo "==========================================="

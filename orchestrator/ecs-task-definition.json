@@ -1,5 +1,5 @@
 {
-  "family": "hivecore-orchestrator",
+  "family": "hivecore/orchestrator",
   "requiresCompatibilities": ["FARGATE"],
   "networkMode": "awsvpc",
   "cpu": "2048",
@@ -9,14 +9,14 @@
   "containerDefinitions": [
     {
       "name": "orchestrator",
-      "image": "<ACCOUNT_ID>.dkr.ecr.ap-northeast-1.amazonaws.com/hivecore-orchestrator:latest",
+      "image": "<ACCOUNT_ID>.dkr.ecr.ap-northeast-1.amazonaws.com/hivecore/orchestrator:latest",
       "essential": true,
       "cpu": 2048,
       "memory": 8192,
       "logConfiguration": {
         "logDriver": "awslogs",
         "options": {
-          "awslogs-group": "/ecs/hivecore-orchestrator",
+          "awslogs-group": "/ecs/hivecore/orchestrator",
           "awslogs-region": "ap-northeast-1",
           "awslogs-stream-prefix": "orchestrator"
         }
