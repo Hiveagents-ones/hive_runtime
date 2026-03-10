@@ -25,7 +25,7 @@
         {"name": "NODE_ENV", "value": "production"},
         {"name": "WORKSPACE_DIR", "value": "/workspace"},
         {"name": "CLAUDE_CODE_MAX_TURNS", "value": "30"},
-        {"name": "S3_BUCKET", "value": "hivecore-artifacts"}
+        {"name": "S3_BUCKET", "value": "hivecore-media-1766251565"}
       ],
       "secrets": [],
       "mountPoints": [],
