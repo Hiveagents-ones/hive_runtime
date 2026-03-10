@@ -944,83 +944,148 @@ class HiveCoreAgentExecutor(AgentExecutor):
             ``bool``:
                 True if delivery succeeded.
         """
+        # Detect git roots (multi-repo: sub-dirs with .git)
+        git_dirs = []
+        if os.path.isdir(os.path.join(self.working_dir, ".git")):
+            git_dirs.append(self.working_dir)
+        else:
+            for item in sorted(os.listdir(self.working_dir)):
+                sub = os.path.join(self.working_dir, item)
+                if os.path.isdir(os.path.join(sub, ".git")):
+                    git_dirs.append(sub)
+
+        if not git_dirs:
+            logger.warning("[%s] No git repos found in workspace", self.role)
+            return False
+
+        all_ok = True
+        for repo_dir in git_dirs:
+            ok = await self._deliver_single_repo(repo_dir)
+            if not ok:
+                all_ok = False
+
+        if all_ok:
+            logger.info("[%s] Workspace delivered successfully", self.role)
+        return all_ok
+
+    async def _deliver_single_repo(self, repo_dir: str) -> bool:
+        """Commit and push a single git repo."""
+        repo_name = os.path.basename(repo_dir) or self.role
         try:
-            # Check for uncommitted changes
+            # Ensure .gitignore has critical entries before staging
+            await self._ensure_gitignore_in(repo_dir)
+
+            # Check for uncommitted changes (tracked files only)
             proc = await asyncio.create_subprocess_exec(
                 "git", "status", "--porcelain",
-                cwd=self.working_dir,
+                cwd=repo_dir,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
             stdout, _ = await asyncio.wait_for(
                 proc.communicate(), timeout=30,
             )
-            if stdout.decode().strip():
-                # Commit any leftover changes
+            status_lines = stdout.decode().strip()
+            if status_lines:
+                # Use 'git add -u' (tracked files only) to avoid adding
+                # node_modules or other large untracked directories.
+                # Then add any new files that are not ignored.
                 for cmd in [
-                    ["git", "add", "-A"],
+                    ["git", "add", "-u"],
+                    ["git", "add", "--ignore-errors", "."],
                     ["git", "commit", "-m",
                      f"[{self.role}] final delivery", "--allow-empty"],
                 ]:
                     p = await asyncio.create_subprocess_exec(
                         *cmd,
-                        cwd=self.working_dir,
+                        cwd=repo_dir,
                         stdout=asyncio.subprocess.PIPE,
                         stderr=asyncio.subprocess.PIPE,
                     )
-                    await asyncio.wait_for(p.wait(), timeout=60)
+                    await asyncio.wait_for(p.wait(), timeout=30)
 
             # Push (may already be pushed by Claude Code)
-            push = await asyncio.create_subprocess_exec(
-                "git", "push", "origin", "main",
-                cwd=self.working_dir,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            push_stdout, push_stderr = await asyncio.wait_for(
-                push.communicate(), timeout=60,
-            )
-            if push.returncode != 0:
-                stderr_text = push_stderr.decode(errors="replace")
-                if "non-fast-forward" in stderr_text:
-                    # Pull and retry once
-                    pull = await asyncio.create_subprocess_exec(
-                        "git", "pull", "--no-rebase", "origin", "main",
-                        cwd=self.working_dir,
-                        stdout=asyncio.subprocess.PIPE,
-                        stderr=asyncio.subprocess.PIPE,
-                    )
-                    await asyncio.wait_for(pull.wait(), timeout=60)
-                    push2 = await asyncio.create_subprocess_exec(
-                        "git", "push", "origin", "main",
-                        cwd=self.working_dir,
-                        stdout=asyncio.subprocess.PIPE,
-                        stderr=asyncio.subprocess.PIPE,
-                    )
-                    await asyncio.wait_for(push2.wait(), timeout=60)
-                    if push2.returncode != 0:
-                        logger.warning(
-                            "[%s] Push failed after pull: %s",
-                            self.role, stderr_text[:200],
-                        )
-                        return False
-                else:
-                    logger.warning(
-                        "[%s] Push failed: %s", self.role, stderr_text[:200],
-                    )
-                    return False
-
-            logger.info("[%s] Workspace delivered successfully", self.role)
-            return True
+            ok = await self._push_with_retry(repo_dir)
+            if not ok:
+                logger.warning(
+                    "[%s] Delivery push failed for %s",
+                    self.role, repo_name,
+                )
+            return ok
 
         except asyncio.TimeoutError:
             logger.warning(
-                "[%s] Delivery timed out (git push)", self.role,
+                "[%s] Delivery timed out for %s", self.role, repo_name,
             )
             return False
         except Exception:
-            logger.exception("[%s] Delivery failed", self.role)
+            logger.exception(
+                "[%s] Delivery failed for %s", self.role, repo_name,
+            )
             return False
+
+    async def _push_with_retry(self, repo_dir: str) -> bool:
+        """Push to origin, pull and retry once on non-fast-forward."""
+        push = await asyncio.create_subprocess_exec(
+            "git", "push", "origin", "main",
+            cwd=repo_dir,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        push_stdout, push_stderr = await asyncio.wait_for(
+            push.communicate(), timeout=60,
+        )
+        if push.returncode == 0:
+            return True
+
+        stderr_text = push_stderr.decode(errors="replace")
+        if "non-fast-forward" not in stderr_text:
+            logger.warning(
+                "[%s] Push failed: %s", self.role, stderr_text[:200],
+            )
+            return False
+
+        # Pull and retry once
+        pull = await asyncio.create_subprocess_exec(
+            "git", "pull", "--no-rebase", "origin", "main",
+            cwd=repo_dir,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        await asyncio.wait_for(pull.wait(), timeout=60)
+        push2 = await asyncio.create_subprocess_exec(
+            "git", "push", "origin", "main",
+            cwd=repo_dir,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        push2_stdout, push2_stderr = await asyncio.wait_for(
+            push2.communicate(), timeout=60,
+        )
+        if push2.returncode != 0:
+            logger.warning(
+                "[%s] Push failed after pull: %s",
+                self.role, push2_stderr.decode(errors="replace")[:200],
+            )
+            return False
+        return True
+
+    async def _ensure_gitignore_in(self, repo_dir: str) -> None:
+        """Ensure .gitignore in repo has critical entries."""
+        path = os.path.join(repo_dir, ".gitignore")
+        critical = {
+            "node_modules/", "__pycache__/", ".next/", "dist/", "build/",
+            "*.pyc", ".env", ".venv/", "venv/", ".cache/", ".tmp/",
+        }
+        existing = set()
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8", errors="replace") as f:
+                existing = {line.strip() for line in f if line.strip()}
+        missing = critical - existing
+        if missing:
+            with open(path, "a", encoding="utf-8") as f:
+                for entry in sorted(missing):
+                    f.write(f"{entry}\n")
 
     # ------------------------------------------------------------------
     # Workspace helpers
