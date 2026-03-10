@@ -246,22 +246,25 @@ def _add_extra_routes(app: "FastAPI", config: dict) -> None:
         from starlette.responses import StreamingResponse
 
         workspace = os.environ.get("WORKSPACE_DIR", "/workspace")
-        delivery_dir = os.path.join(workspace, "delivery")
 
-        if not os.path.isdir(delivery_dir):
+        if not os.path.isdir(workspace):
             from starlette.responses import JSONResponse
             return JSONResponse(
-                {"error": "No delivery directory"}, status_code=404
+                {"error": "No workspace directory"}, status_code=404
             )
 
         buf = io.BytesIO()
         with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-            for root, dirs, files in os.walk(delivery_dir):
-                # Skip .git directory
-                dirs[:] = [d for d in dirs if d != ".git"]
+            for root, dirs, files in os.walk(workspace):
+                # Skip .git and common non-source directories
+                dirs[:] = [
+                    d for d in dirs
+                    if d not in (".git", "node_modules", "__pycache__",
+                                 ".next", "dist", "build", ".cache")
+                ]
                 for fname in files:
                     full_path = os.path.join(root, fname)
-                    arcname = os.path.relpath(full_path, delivery_dir)
+                    arcname = os.path.relpath(full_path, workspace)
                     tar.add(full_path, arcname=arcname)
 
         buf.seek(0)

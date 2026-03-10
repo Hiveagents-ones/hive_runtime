@@ -60,14 +60,14 @@ class HiveCoreAgentExecutor(AgentExecutor):
         self.role = os.environ.get("AGENT_ROLE", "developer")
         self.system_prompt = os.environ.get("AGENT_SYSTEM_PROMPT", "")
         self.workspace = os.environ.get("WORKSPACE_DIR", "/workspace")
-        self.working_dir = os.path.join(self.workspace, "working")
-        self.delivery_dir = os.path.join(self.workspace, "delivery")
+        # Work directly in the workspace root (git worktree).
+        # No working/delivery subdirectory split — eliminates rsync.
+        self.working_dir = self.workspace
         self.max_turns = int(os.environ.get("CLAUDE_CODE_MAX_TURNS", "30"))
         self.model = os.environ.get("CLAUDE_CODE_MODEL", "")
 
-        # Ensure working/delivery directories exist
         os.makedirs(self.working_dir, exist_ok=True)
-        os.makedirs(self.delivery_dir, exist_ok=True)
+        self._ensure_gitignore()
         self._current_process: asyncio.subprocess.Process | None = None
         self.board = board  # AgentTaskBoard — shared with taskboard_routes
         self._wake_event = wake_event  # set by taskboard_routes on state change
@@ -358,11 +358,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
             else:
                 board.fail_task(tid, result.get("error", "")[:500])
 
-            # Deliver workspace after each task
-            delivery_ok = await self._deliver_workspace()
-
-            # Emit per-task artifact (orchestrator uses task_id to map to nodes)
-            files = await self._list_workspace_files()
+            # Emit per-task artifact (orchestrator uses board_task_id to
+            # update topology and unblock cross-agent dependencies).
+            # No file delivery here — commit once after all tasks complete.
             per_task_artifact = Artifact(
                 artifact_id=f"board-task-{tid}",
                 name=f"{self.role}-{tid}",
@@ -371,10 +369,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
                         data={
                             "board_task_id": tid,
                             "success": success,
-                            "delivered": delivery_ok,
+                            "delivered": False,
                             "elapsed_seconds": round(elapsed, 1),
                             "usage": result.get("usage", {}),
-                            "files_count": len(files),
                             "error": result.get("error", "")[:500],
                         }
                     )),
@@ -390,6 +387,8 @@ class HiveCoreAgentExecutor(AgentExecutor):
             )
 
         # ── Board execution finished ──────────────────────────────
+        # Single delivery: commit all work to the git worktree branch.
+        await self._deliver_workspace()
         completed = board.get_completed_tasks()
         failed = [
             t for t in board.tasks.values()
@@ -918,42 +917,50 @@ class HiveCoreAgentExecutor(AgentExecutor):
     # Workspace delivery
     # ------------------------------------------------------------------
 
+    _GITIGNORE_CONTENT = "\n".join([
+        "node_modules/", ".next/", "dist/", "build/", "__pycache__/",
+        "*.pyc", ".env", ".venv/", "venv/", ".cache/", ".tmp/",
+        "*.log", "*.lock", "package-lock.json", "yarn.lock",
+    ]) + "\n"
+
+    def _ensure_gitignore(self) -> None:
+        """Create .gitignore in the workspace if it doesn't exist."""
+        path = os.path.join(self.working_dir, ".gitignore")
+        if not os.path.exists(path):
+            try:
+                with open(path, "w") as f:
+                    f.write(self._GITIGNORE_CONTENT)
+            except OSError:
+                pass
+
     async def _deliver_workspace(self) -> bool:
-        """Sync working directory → delivery directory with git commit.
+        """Commit all files in the workspace to the git worktree branch.
+
+        No rsync needed — Claude Code writes directly in the worktree.
+        Just git add + commit with timeout protection.
 
         Returns:
             True if delivery succeeded.
         """
         try:
-            # rsync working → delivery
-            proc = await asyncio.create_subprocess_exec(
-                "rsync", "-a", "--delete",
-                "--exclude", ".git",
-                f"{self.working_dir}/", f"{self.delivery_dir}/",
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            await proc.wait()
-            if proc.returncode != 0:
-                logger.warning("[%s] rsync failed with code %d", self.role, proc.returncode)
-                return False
-
-            # Git add + commit in delivery dir
             for cmd in [
                 ["git", "add", "-A"],
-                ["git", "commit", "-m", f"[{self.role}] Task delivery", "--allow-empty"],
+                ["git", "commit", "-m", f"[{self.role}] delivery", "--allow-empty"],
             ]:
                 proc = await asyncio.create_subprocess_exec(
                     *cmd,
-                    cwd=self.delivery_dir,
+                    cwd=self.working_dir,
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE,
                 )
-                await proc.wait()
+                await asyncio.wait_for(proc.wait(), timeout=60)
 
             logger.info("[%s] Workspace delivered successfully", self.role)
             return True
 
+        except asyncio.TimeoutError:
+            logger.warning("[%s] Delivery timed out (git add/commit)", self.role)
+            return False
         except Exception:
             logger.exception("[%s] Delivery failed", self.role)
             return False
