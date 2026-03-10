@@ -34,7 +34,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         python3-pip \
         git \
         sudo \
-        rsync \
     && rm -rf /var/lib/apt/lists/* \
     && ln -sf /usr/bin/python3 /usr/bin/python
 
@@ -52,8 +51,7 @@ RUN pip3 install --no-cache-dir --break-system-packages \
 COPY deploy/agent/agent_server /opt/agent/agent_server
 
 # ── Workspace setup ────────────────────────────────────────────
-RUN mkdir -p ${WORKSPACE_DIR}/delivery ${WORKSPACE_DIR}/working \
-             ${WORKSPACE_DIR}/assets  /home/node/.claude \
+RUN mkdir -p ${WORKSPACE_DIR} /home/node/.claude \
     && chown -R node:node ${WORKSPACE_DIR} /home/node/.claude
 
 # ── Git config (for multi-agent merge) ─────────────────────────

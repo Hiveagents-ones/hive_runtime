@@ -9,24 +9,10 @@ echo "[Agent] Workspace: ${WORKSPACE_DIR:-/workspace}"
 echo "[Agent] ========================================="
 
 # ── Workspace initialisation ──────────────────────────────────
-DELIVERY_DIR="${WORKSPACE_DIR}/delivery"
-WORKING_DIR="${WORKSPACE_DIR}/working"
-
-sudo mkdir -p "$DELIVERY_DIR" "$WORKING_DIR" "${WORKSPACE_DIR}/assets"
-sudo chown -R node:node "$DELIVERY_DIR" "$WORKING_DIR" "${WORKSPACE_DIR}/assets"
-
-# Initialise git in delivery dir if not already present
-if [ ! -d "$DELIVERY_DIR/.git" ]; then
-    cd "$DELIVERY_DIR"
-    git init
-    git add -A 2>/dev/null || true
-    git commit --allow-empty -m "Initial commit" 2>/dev/null || true
-    cd "${WORKSPACE_DIR}"
-fi
-
-# Sync delivery -> working so agent starts with latest code
-rsync -a --delete "$DELIVERY_DIR/" "$WORKING_DIR/" 2>/dev/null || \
-    cp -a "$DELIVERY_DIR/." "$WORKING_DIR/" 2>/dev/null || true
+# The workspace is a git worktree created by the orchestrator.
+# Just ensure directories exist and are writable.
+sudo mkdir -p "${WORKSPACE_DIR}"
+sudo chown -R node:node "${WORKSPACE_DIR}"
 
 echo "[Agent] Workspace ready"
 
