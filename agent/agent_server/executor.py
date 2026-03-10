@@ -64,6 +64,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
         self.delivery_dir = os.path.join(self.workspace, "delivery")
         self.max_turns = int(os.environ.get("CLAUDE_CODE_MAX_TURNS", "30"))
         self.model = os.environ.get("CLAUDE_CODE_MODEL", "")
+
+        # Ensure working/delivery directories exist
+        os.makedirs(self.working_dir, exist_ok=True)
+        os.makedirs(self.delivery_dir, exist_ok=True)
         self._current_process: asyncio.subprocess.Process | None = None
         self.board = board  # AgentTaskBoard — shared with taskboard_routes
         self._wake_event = wake_event  # set by taskboard_routes on state change
@@ -626,12 +630,8 @@ class HiveCoreAgentExecutor(AgentExecutor):
         # Build the full prompt with workspace constraint
         prompt = self._build_prompt(task_description)
 
-        # Write prompt to temp file (avoids shell escaping issues)
-        prompt_file = "/tmp/a2a_prompt.txt"
-        with open(prompt_file, "w", encoding="utf-8") as f:
-            f.write(prompt)
-
-        # Build CLI command
+        # Build CLI command — use stdin piping to avoid shell expansion
+        # issues with $, backticks, and other special chars in the prompt
         cmd_parts = [
             "claude",
             "--print",
@@ -643,22 +643,35 @@ class HiveCoreAgentExecutor(AgentExecutor):
         if self.model:
             cmd_parts.extend(["--model", self.model])
 
-        # Append prompt file via shell expansion
-        shell_cmd = " ".join(cmd_parts) + f' "$(cat {prompt_file})"'
-
         env = {**os.environ, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
+
+        logger.info(
+            "[%s] Claude Code CLI: cmd=%s, cwd=%s, has_api_key=%s, "
+            "base_url=%s, model=%s, prompt_len=%d",
+            self.role, " ".join(cmd_parts), self.working_dir,
+            bool(env.get("ANTHROPIC_API_KEY")),
+            env.get("ANTHROPIC_BASE_URL", "(not set)"),
+            self.model or "(default)",
+            len(prompt),
+        )
 
         output_chunks: list[str] = []
         usage_data: dict[str, Any] = {}
 
         try:
-            self._current_process = await asyncio.create_subprocess_shell(
-                shell_cmd,
+            self._current_process = await asyncio.create_subprocess_exec(
+                *cmd_parts,
+                stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 cwd=self.working_dir,
                 env=env,
             )
+
+            # Feed prompt via stdin (avoids ARG_MAX and shell escaping)
+            self._current_process.stdin.write(prompt.encode("utf-8"))
+            await self._current_process.stdin.drain()
+            self._current_process.stdin.close()
 
             async for line in self._current_process.stdout:
                 decoded = line.decode("utf-8", errors="replace").strip()
@@ -675,16 +688,34 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
             await self._current_process.wait()
             stderr_bytes = await self._current_process.stderr.read()
+            stderr_text = stderr_bytes.decode("utf-8", errors="replace")
 
             final_output = "\n".join(output_chunks)
             success = self._current_process.returncode == 0
 
+            logger.info(
+                "[%s] Claude Code CLI finished: rc=%d, output_lines=%d, "
+                "stderr_len=%d",
+                self.role, self._current_process.returncode,
+                len(output_chunks), len(stderr_text),
+            )
+            if not success:
+                # Log output content for debugging failed runs
+                for idx, chunk in enumerate(output_chunks):
+                    logger.warning(
+                        "[%s] output_chunk[%d]: %s",
+                        self.role, idx, chunk[:300],
+                    )
+            if stderr_text:
+                logger.warning(
+                    "[%s] Claude Code stderr: %s",
+                    self.role, stderr_text[:500],
+                )
+
             return {
                 "success": success,
                 "output": final_output,
-                "error": stderr_bytes.decode("utf-8", errors="replace")
-                if not success
-                else "",
+                "error": stderr_text if not success else "",
                 "usage": usage_data,
             }
 
@@ -800,10 +831,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     text = block.get("text", "")
                     if text:
                         output_chunks.append(text)
-                        # Stream thinking as a status update
+                        # Stream thinking delta with [thinking] prefix
                         preview = text[:300].replace("\n", " ")
                         status_msg = new_agent_text_message(
-                            f"[{self.role}] {preview}",
+                            f"[{self.role}] [thinking]{preview}",
                             task.context_id,
                             task.id,
                         )
@@ -824,7 +855,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     tool_input = block.get("input", {})
                     desc = _format_tool_desc(tool_name, tool_input)
                     status_msg = new_agent_text_message(
-                        f"[{self.role}] {desc}",
+                        f"[{self.role}] [tool_call]{tool_name}|{desc}",
                         task.context_id,
                         task.id,
                     )
@@ -848,7 +879,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     is_error = block.get("is_error", False)
                     marker = "x" if is_error else "ok"
                     status_msg = new_agent_text_message(
-                        f"[{self.role}] Tool result: {marker}",
+                        f"[{self.role}] [tool_result]{marker}",
                         task.context_id,
                         task.id,
                     )
