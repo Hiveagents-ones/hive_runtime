@@ -491,8 +491,8 @@ class HiveCoreAgentExecutor(AgentExecutor):
             f"Your working directory is: {self.working_dir}\n"
             f"Create all files directly in this directory or its subdirectories.\n"
             f"Do NOT create a project-name wrapper directory.\n"
-            f"After completing your work, use `git add` and `git commit` "
-            f"to save changes."
+            f"After completing your work, commit and push to origin. "
+            f"See CLAUDE.md for git workflow."
         )
 
         # Shared directory
@@ -742,7 +742,8 @@ class HiveCoreAgentExecutor(AgentExecutor):
             f"Your working directory is: {self.working_dir}\n"
             f"Create all files directly in this directory or its subdirectories.\n"
             f"Do NOT create a project-name wrapper directory.\n"
-            f"After completing your work, use `git add` and `git commit` to save changes."
+            f"After completing your work, commit and push to origin. "
+            f"See CLAUDE.md for git workflow."
         )
 
         # Shared directory for inter-agent communication
@@ -934,32 +935,88 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 pass
 
     async def _deliver_workspace(self) -> bool:
-        """Commit all files in the workspace to the git worktree branch.
+        """Ensure all work is committed and pushed to the delivery repo.
 
-        No rsync needed — Claude Code writes directly in the worktree.
-        Just git add + commit with timeout protection.
+        Claude Code normally handles push via CLAUDE.md instructions.
+        This is a safety net for uncommitted or unpushed changes.
 
         Returns:
-            True if delivery succeeded.
+            ``bool``:
+                True if delivery succeeded.
         """
         try:
-            for cmd in [
-                ["git", "add", "-A"],
-                ["git", "commit", "-m", f"[{self.role}] delivery", "--allow-empty"],
-            ]:
-                proc = await asyncio.create_subprocess_exec(
-                    *cmd,
-                    cwd=self.working_dir,
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE,
-                )
-                await asyncio.wait_for(proc.wait(), timeout=60)
+            # Check for uncommitted changes
+            proc = await asyncio.create_subprocess_exec(
+                "git", "status", "--porcelain",
+                cwd=self.working_dir,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            stdout, _ = await asyncio.wait_for(
+                proc.communicate(), timeout=30,
+            )
+            if stdout.decode().strip():
+                # Commit any leftover changes
+                for cmd in [
+                    ["git", "add", "-A"],
+                    ["git", "commit", "-m",
+                     f"[{self.role}] final delivery", "--allow-empty"],
+                ]:
+                    p = await asyncio.create_subprocess_exec(
+                        *cmd,
+                        cwd=self.working_dir,
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE,
+                    )
+                    await asyncio.wait_for(p.wait(), timeout=60)
+
+            # Push (may already be pushed by Claude Code)
+            push = await asyncio.create_subprocess_exec(
+                "git", "push", "origin", "main",
+                cwd=self.working_dir,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            push_stdout, push_stderr = await asyncio.wait_for(
+                push.communicate(), timeout=60,
+            )
+            if push.returncode != 0:
+                stderr_text = push_stderr.decode(errors="replace")
+                if "non-fast-forward" in stderr_text:
+                    # Pull and retry once
+                    pull = await asyncio.create_subprocess_exec(
+                        "git", "pull", "--no-rebase", "origin", "main",
+                        cwd=self.working_dir,
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE,
+                    )
+                    await asyncio.wait_for(pull.wait(), timeout=60)
+                    push2 = await asyncio.create_subprocess_exec(
+                        "git", "push", "origin", "main",
+                        cwd=self.working_dir,
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE,
+                    )
+                    await asyncio.wait_for(push2.wait(), timeout=60)
+                    if push2.returncode != 0:
+                        logger.warning(
+                            "[%s] Push failed after pull: %s",
+                            self.role, stderr_text[:200],
+                        )
+                        return False
+                else:
+                    logger.warning(
+                        "[%s] Push failed: %s", self.role, stderr_text[:200],
+                    )
+                    return False
 
             logger.info("[%s] Workspace delivered successfully", self.role)
             return True
 
         except asyncio.TimeoutError:
-            logger.warning("[%s] Delivery timed out (git add/commit)", self.role)
+            logger.warning(
+                "[%s] Delivery timed out (git push)", self.role,
+            )
             return False
         except Exception:
             logger.exception("[%s] Delivery failed", self.role)

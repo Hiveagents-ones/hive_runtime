@@ -38,6 +38,7 @@ aws ecr describe-repositories --repository-names hivecore/orchestrator --region 
 # ── 3. Build Docker image ────────────────────────────────
 echo "[3/5] Building Docker image..."
 docker build \
+    --platform linux/amd64 \
     -t hivecore/orchestrator:${IMAGE_TAG} \
     -f deploy/orchestrator/Dockerfile \
     .
@@ -57,13 +58,15 @@ aws logs create-log-group \
     --region "${REGION}" 2>/dev/null || true
 
 # Generate task definition with correct account/image
-TASK_DEF=$(cat deploy/orchestrator/ecs-task-definition.json \
-    | sed "s|<ACCOUNT_ID>|${ACCOUNT_ID}|g" \
-    | sed "s|hivecore/orchestrator:latest|hivecore/orchestrator:${IMAGE_TAG}|g")
+TASK_DEF_FILE=$(mktemp)
+sed "s|<ACCOUNT_ID>|${ACCOUNT_ID}|g" deploy/orchestrator/ecs-task-definition.json \
+    | sed "s|hivecore/orchestrator:latest|hivecore/orchestrator:${IMAGE_TAG}|g" \
+    > "${TASK_DEF_FILE}"
 
-echo "${TASK_DEF}" | aws ecs register-task-definition \
-    --cli-input-json file:///dev/stdin \
+aws ecs register-task-definition \
+    --cli-input-json "file://${TASK_DEF_FILE}" \
     --region "${REGION}"
+rm -f "${TASK_DEF_FILE}"
 
 echo "==========================================="
 echo "Deployment complete!"
