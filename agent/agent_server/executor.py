@@ -656,6 +656,8 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
         output_chunks: list[str] = []
         usage_data: dict[str, Any] = {}
+        # Per-task CLI timeout: 10 minutes
+        cli_timeout = int(os.environ.get("CLAUDE_CODE_TASK_TIMEOUT", "600"))
 
         try:
             self._current_process = await asyncio.create_subprocess_exec(
@@ -672,18 +674,34 @@ class HiveCoreAgentExecutor(AgentExecutor):
             await self._current_process.stdin.drain()
             self._current_process.stdin.close()
 
-            async for line in self._current_process.stdout:
-                decoded = line.decode("utf-8", errors="replace").strip()
-                if not decoded:
-                    continue
+            async def _read_stdout() -> None:
+                async for line in self._current_process.stdout:
+                    decoded = line.decode("utf-8", errors="replace").strip()
+                    if not decoded:
+                        continue
+                    try:
+                        event = json.loads(decoded)
+                        await self._handle_stream_event(
+                            event, event_queue, task, output_chunks, usage_data
+                        )
+                    except json.JSONDecodeError:
+                        output_chunks.append(decoded)
 
-                try:
-                    event = json.loads(decoded)
-                    await self._handle_stream_event(
-                        event, event_queue, task, output_chunks, usage_data
-                    )
-                except json.JSONDecodeError:
-                    output_chunks.append(decoded)
+            try:
+                await asyncio.wait_for(_read_stdout(), timeout=cli_timeout)
+            except asyncio.TimeoutError:
+                logger.warning(
+                    "[%s] Claude Code CLI timed out after %ds, killing",
+                    self.role, cli_timeout,
+                )
+                self._current_process.kill()
+                await self._current_process.wait()
+                return {
+                    "success": False,
+                    "output": "\n".join(output_chunks),
+                    "error": f"CLI timed out after {cli_timeout}s",
+                    "usage": usage_data,
+                }
 
             await self._current_process.wait()
             stderr_bytes = await self._current_process.stderr.read()
@@ -699,7 +717,6 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 len(output_chunks), len(stderr_text),
             )
             if not success:
-                # Log output content for debugging failed runs
                 for idx, chunk in enumerate(output_chunks):
                     logger.warning(
                         "[%s] output_chunk[%d]: %s",
@@ -727,6 +744,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 "usage": usage_data,
             }
         finally:
+            # Ensure process is terminated
+            if self._current_process and self._current_process.returncode is None:
+                self._current_process.kill()
             self._current_process = None
 
     def _build_prompt(self, task_description: str) -> str:
