@@ -72,6 +72,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
         self.board = board  # AgentTaskBoard — shared with taskboard_routes
         self._wake_event = wake_event  # set by taskboard_routes on state change
 
+        # Shared project memory — all agents read/write to the same file
+        self._project_memory = self._init_project_memory()
+
     # ------------------------------------------------------------------
     # A2A interface
     # ------------------------------------------------------------------
@@ -106,6 +109,22 @@ class HiveCoreAgentExecutor(AgentExecutor):
         )
 
         task_description = _extract_text(context.message)
+
+        # ── Peer query mode (A2A inter-agent communication) ──────
+        # Another agent sent a question via standard A2A protocol.
+        # Handle it with a lightweight Claude process (read-only,
+        # short max_turns) without blocking the main board execution.
+        if _is_peer_query(context.message):
+            logger.info(
+                "[%s] Peer query from %s: %s...",
+                self.role,
+                _get_peer_query_sender(context.message),
+                task_description[:80],
+            )
+            await self._handle_peer_query(
+                task_description, event_queue, task, updater,
+            )
+            return
 
         # ── Decide execution mode ─────────────────────────────────
         # Board mode activates when the board has ANY tasks (pending or
@@ -523,6 +542,16 @@ class HiveCoreAgentExecutor(AgentExecutor):
             )
             parts.append("\n".join(shared_lines))
 
+        # Domain knowledge from skills (injected during Phase A-1)
+        skill_section = self._load_skill_knowledge()
+        if skill_section:
+            parts.append(skill_section)
+
+        # Shared project memory (cross-agent decisions)
+        memory_ctx = self._get_memory_context()
+        if memory_ctx:
+            parts.append(memory_ctx)
+
         # Team peers
         team_peers = os.environ.get("TEAM_PEERS", "")
         if team_peers:
@@ -593,6 +622,144 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
         return "\n\n".join(parts)
 
+    async def _handle_peer_query(
+        self,
+        question: str,
+        event_queue: EventQueue,
+        task: Any,
+        updater: TaskUpdater,
+    ) -> None:
+        """Handle a peer query via a lightweight Claude Code process.
+
+        Peer queries use:
+        - A read-only system prompt (no file writes)
+        - Short max_turns (5) to keep responses concise
+        - No workspace delivery (just answer the question)
+        """
+        await event_queue.enqueue_event(
+            TaskStatusUpdateEvent(
+                task_id=task.id,
+                context_id=task.context_id,
+                status=TaskStatus(state=TaskState.working),
+                final=False,
+            )
+        )
+
+        peer_prompt = (
+            f"You are {self.role}. Another agent on your team is asking "
+            f"you a question. Answer concisely based on your expertise "
+            f"and the code in your workspace ({self.working_dir}).\n\n"
+            f"**Important**: Only READ files — do NOT create, edit, or "
+            f"delete anything. Do NOT commit or push.\n\n"
+            f"## Question\n\n{question}"
+        )
+
+        result = await self._run_claude_code(
+            peer_prompt, event_queue, task, max_turns=5,
+        )
+
+        answer = result.get("output", "No answer available.")
+        msg = new_agent_text_message(answer, task.context_id, task.id)
+
+        if result.get("success"):
+            await updater.complete(msg)
+        else:
+            await updater.failed(msg)
+
+    @staticmethod
+    def _init_project_memory() -> Any:
+        """Initialize shared ProjectMemory pointing to /workspace/shared/.
+
+        All agents in the container share the same memory file for
+        recording and reading project-level decisions (tech stack,
+        architecture, API design, etc.).
+        """
+        shared_dir = "/workspace/shared"
+        if not os.path.isdir(shared_dir):
+            return None
+        try:
+            from hivecore_core.ones.memory import ProjectMemory
+            project_id = os.environ.get("PROJECT_ID", "default")
+            return ProjectMemory(
+                project_id=project_id, workspace_dir=shared_dir,
+            )
+        except ImportError:
+            return None
+
+    def _get_memory_context(self) -> str:
+        """Get formatted project memory for prompt injection.
+
+        Returns:
+            Markdown-formatted project decisions, or empty string.
+        """
+        if not self._project_memory:
+            return ""
+        try:
+            ctx = self._project_memory.get_context_for_prompt(
+                include_instructions=True,
+            )
+            # Reload from disk to pick up other agents' decisions
+            self._project_memory._load()
+            return ctx if ctx.strip() else ""
+        except Exception:
+            return ""
+
+    def _load_skill_knowledge(self) -> str:
+        """Read SKILL.md from the agent's skill directory.
+
+        During Phase A-1, the orchestrator writes SKILL.md + references/
+        under ``~/.claude/skills/{agent_id}/``.  We inject the SKILL.md
+        body directly into the prompt so the LLM always sees the domain
+        knowledge summary and reference file index.  Full article text
+        remains in ``references/`` for on-demand reading.
+
+        Returns:
+            Formatted domain knowledge section, or empty string.
+        """
+        skills_base = os.path.expanduser("~/.claude/skills")
+        if not os.path.isdir(skills_base):
+            return ""
+
+        # Find the first skill dir that has a SKILL.md (one skill per agent)
+        for name in os.listdir(skills_base):
+            skill_md = os.path.join(skills_base, name, "SKILL.md")
+            if not os.path.isfile(skill_md):
+                continue
+            try:
+                with open(skill_md, "r", encoding="utf-8") as f:
+                    raw = f.read()
+            except OSError:
+                continue
+
+            # Strip YAML frontmatter (between --- lines)
+            body = raw
+            if raw.startswith("---"):
+                end = raw.find("---", 3)
+                if end != -1:
+                    body = raw[end + 3:].strip()
+
+            if not body:
+                continue
+
+            # List available reference files
+            ref_dir = os.path.join(skills_base, name, "references")
+            ref_hint = ""
+            if os.path.isdir(ref_dir):
+                ref_files = [
+                    f for f in os.listdir(ref_dir)
+                    if f.endswith(".md")
+                ]
+                if ref_files:
+                    ref_hint = (
+                        f"\n\n> **注意**: `{ref_dir}/` 下有 "
+                        f"{len(ref_files)} 篇参考资料原文，"
+                        f"遇到需要具体数据或细节时请直接 Read 对应文件。"
+                    )
+
+            return f"## Domain Knowledge\n\n{body}{ref_hint}"
+
+        return ""
+
     async def cancel(
         self,
         context: RequestContext,
@@ -620,8 +787,13 @@ class HiveCoreAgentExecutor(AgentExecutor):
         task_description: str,
         event_queue: EventQueue,
         task: Any,
+        *,
+        max_turns: int = 0,
     ) -> dict[str, Any]:
         """Invoke Claude Code CLI and stream progress events.
+
+        Args:
+            max_turns: Override max turns (0 = use self.max_turns).
 
         Returns:
             dict with keys: success, output, error, usage.
@@ -635,12 +807,17 @@ class HiveCoreAgentExecutor(AgentExecutor):
             "claude",
             "--print",
             "--output-format", "stream-json",
-            "--max-turns", str(self.max_turns),
+            "--max-turns", str(max_turns or self.max_turns),
             "--verbose",
             "--dangerously-skip-permissions",
         ]
         if self.model:
             cmd_parts.extend(["--model", self.model])
+
+        # Per-agent MCP config: --mcp-config overrides global settings.json
+        agent_mcp = os.environ.get("AGENT_MCP_CONFIG", "")
+        if agent_mcp:
+            cmd_parts.extend(["--mcp-config", agent_mcp])
 
         env = {**os.environ, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
 
@@ -800,6 +977,11 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 f"to contracts/. Check this directory for schemas from other agents."
             )
             parts.append("\n".join(shared_lines))
+
+        # Domain knowledge from skills (injected during Phase A-1)
+        skill_section = self._load_skill_knowledge()
+        if skill_section:
+            parts.append(skill_section)
 
         # Team peers info (injected by orchestrator via env)
         team_peers = os.environ.get("TEAM_PEERS", "")
@@ -1134,6 +1316,23 @@ class HiveCoreAgentExecutor(AgentExecutor):
             return files
         except Exception:
             return []
+
+
+def _is_peer_query(message: Message | None) -> bool:
+    """Check if an A2A message is a peer query (inter-agent question).
+
+    Peer queries are identified by metadata ``{"type": "peer_query"}``.
+    """
+    if not message or not message.metadata:
+        return False
+    return message.metadata.get("type") == "peer_query"
+
+
+def _get_peer_query_sender(message: Message | None) -> str:
+    """Extract the sender agent ID from a peer query message."""
+    if not message or not message.metadata:
+        return "unknown"
+    return message.metadata.get("from_agent", "unknown")
 
 
 def _extract_text(message: Message | None) -> str:

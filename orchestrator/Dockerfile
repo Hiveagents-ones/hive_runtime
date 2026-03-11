@@ -52,6 +52,9 @@ RUN pip3 install --no-cache-dir --break-system-packages \
 # ── Agent server code (reused by spawned agent processes) ─
 COPY deploy/agent/agent_server /opt/agent/agent_server
 
+# ── Peer-comm MCP server (A2A inter-agent communication) ──
+COPY deploy/agent/peer_comm /opt/agent/peer_comm
+
 # ── HiveCore core packages (AA analysis, TaskGraph, TaskBoard) ─
 #    These are pure Python — no Django dependency.
 COPY backend/src/hivecore_core /opt/packages/hivecore_core
