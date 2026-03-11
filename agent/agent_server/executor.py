@@ -517,21 +517,6 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 shared_lines.append(
                     f"- `{shared_dir}/prototypes/` — **UI/UX design prototypes**"
                 )
-            knowledge_dir = os.path.join(shared_dir, "knowledge")
-            if os.path.isdir(knowledge_dir) and os.listdir(knowledge_dir):
-                agent_kb = os.path.join(
-                    knowledge_dir,
-                    f"{os.environ.get('AGENT_ID', self.role)}.md",
-                )
-                if os.path.isfile(agent_kb):
-                    shared_lines.append(
-                        f"- `{agent_kb}` — **你的领域知识**。"
-                        f"开始工作前请先阅读此文件。"
-                    )
-                else:
-                    shared_lines.append(
-                        f"- `{knowledge_dir}/` — **领域知识文件**"
-                    )
             shared_lines.append(
                 f"\nIf you define APIs that other agents consume, write the "
                 f"schema to contracts/."
@@ -810,22 +795,6 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 )
 
             # Domain knowledge files
-            knowledge_dir = os.path.join(shared_dir, "knowledge")
-            if os.path.isdir(knowledge_dir) and os.listdir(knowledge_dir):
-                agent_kb = os.path.join(
-                    knowledge_dir,
-                    f"{os.environ.get('AGENT_ID', self.role)}.md",
-                )
-                if os.path.isfile(agent_kb):
-                    shared_lines.append(
-                        f"- `{agent_kb}` — **你的领域知识**。"
-                        f"开始工作前请先阅读此文件。"
-                    )
-                else:
-                    shared_lines.append(
-                        f"- `{knowledge_dir}/` — **领域知识文件**"
-                    )
-
             shared_lines.append(
                 f"\nIf you define APIs that other agents consume, write the schema "
                 f"to contracts/. Check this directory for schemas from other agents."
