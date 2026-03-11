@@ -27,6 +27,9 @@ tiktoken
 # --- agentscope optional (model providers used in production) ---
 ollama>=0.5.4
 
+# --- MCP servers (available to Claude Code agents) ---
+mcp-metaso>=0.2.0
+
 # --- orchestration extras ---
 pydantic>=2.0
 tqdm>=4.60.0
