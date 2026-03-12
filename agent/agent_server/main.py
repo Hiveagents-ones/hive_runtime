@@ -28,6 +28,7 @@ from a2a.types import (
 )
 
 from .executor import HiveCoreAgentExecutor
+from .mcp_routes import router as mcp_router
 from .taskboard_routes import router as taskboard_router, set_board, set_wake_event
 
 logging.basicConfig(
@@ -224,6 +225,7 @@ def create_app():
 def _add_extra_routes(app: "FastAPI", config: dict) -> None:
     """Add custom endpoints for ECS health checks and workspace download."""
     app.include_router(taskboard_router)
+    app.include_router(mcp_router)
 
     @app.get("/health")
     async def health():

@@ -55,6 +55,9 @@ COPY deploy/agent/agent_server /opt/agent/agent_server
 # ── Peer-comm MCP server (A2A inter-agent communication) ──
 COPY deploy/agent/peer_comm /opt/agent/peer_comm
 
+# ── MCP Manager MCP server (dynamic MCP discovery/install) ─
+COPY deploy/agent/mcp_manager /opt/agent/mcp_manager
+
 # ── HiveCore core packages (AA analysis, TaskGraph, TaskBoard) ─
 #    These are pure Python — no Django dependency.
 COPY backend/src/hivecore_core /opt/packages/hivecore_core

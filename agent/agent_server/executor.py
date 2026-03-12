@@ -270,6 +270,13 @@ class HiveCoreAgentExecutor(AgentExecutor):
             )
         )
 
+        # MCP hot-reload retry tracking: when an agent requests MCP
+        # installation from the MCP Agent and includes the reload
+        # marker in its output, the task is re-queued so the next
+        # claude process can use the newly installed MCP.
+        _mcp_retry_counts: dict[str, int] = {}
+        _MCP_MAX_RETRIES = 2  # max re-queues per task due to MCP reload
+
         # Wait config
         max_idle_seconds = 600  # 10 min max wait for blocked tasks
         short_wait = 6  # seconds to wait when no blocked tasks remain
@@ -362,6 +369,48 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     total_usage[k] = v
 
             success = result["success"]
+
+            # ── MCP reload detection ──────────────────────────────
+            # If the agent asked the MCP Agent to install a new MCP
+            # server, the current claude process couldn't use it
+            # (--mcp-config is set at startup).  The agent signals
+            # this by including [MCP_RELOAD] in its output.  We
+            # re-queue the task so a fresh claude process picks up
+            # the updated AGENT_MCP_CONFIG env var.
+            output_text = result.get("output", "")
+            retries = _mcp_retry_counts.get(tid, 0)
+
+            if "[MCP_RELOAD]" in output_text and retries < _MCP_MAX_RETRIES:
+                _mcp_retry_counts[tid] = retries + 1
+                task_item.status = TaskItemStatus.PENDING
+                task_item.output = None
+                task_item.error = None
+                board.current_task_id = None
+                logger.info(
+                    "[%s] Task %s requested MCP reload "
+                    "(retry %d/%d) — re-queuing",
+                    self.role, tid, retries + 1, _MCP_MAX_RETRIES,
+                )
+                reload_msg = new_agent_text_message(
+                    f"[{self.role}] New MCP installed, "
+                    f"re-executing task with updated tools "
+                    f"(retry {retries + 1})",
+                    task.context_id,
+                    task.id,
+                )
+                await event_queue.enqueue_event(
+                    TaskStatusUpdateEvent(
+                        task_id=task.id,
+                        context_id=task.context_id,
+                        status=TaskStatus(
+                            state=TaskState.working,
+                            message=reload_msg,
+                        ),
+                        final=False,
+                    )
+                )
+                continue  # Back to while loop — picks up same task
+
             task_result = {
                 "task_id": tid,
                 "success": success,
