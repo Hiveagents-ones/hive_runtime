@@ -17,6 +17,9 @@ FROM node:22-slim
 LABEL maintainer="hivecore"
 LABEL description="HiveCore Orchestrator — single-container multi-agent execution"
 
+# ── Build-time mirror toggle (local builds only) ──────────
+ARG USE_CHINA_MIRROR=false
+
 # ── Environment defaults ───────────────────────────────────
 ENV NODE_ENV=production \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -24,9 +27,11 @@ ENV NODE_ENV=production \
     WORKSPACE_DIR=/workspace \
     CLAUDE_CODE_MAX_TURNS=30
 
-# ── Use Tsinghua mirror for faster downloads ──────────────
-RUN sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
-    sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list 2>/dev/null || true
+# ── Conditionally use Tsinghua mirror for apt ─────────────
+RUN if [ "$USE_CHINA_MIRROR" = "true" ]; then \
+        sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
+        sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list 2>/dev/null || true; \
+    fi
 
 # ── System packages ───────────────────────────────────────
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -68,7 +73,7 @@ RUN npm install -g puppeteer \
 # ── Python dependencies ──────────────────────────────────
 COPY deploy/orchestrator/requirements.txt /tmp/requirements.txt
 RUN pip3 install --no-cache-dir --break-system-packages \
-        -i https://pypi.tuna.tsinghua.edu.cn/simple \
+        $(if [ "$USE_CHINA_MIRROR" = "true" ]; then echo "-i https://pypi.tuna.tsinghua.edu.cn/simple"; fi) \
         -r /tmp/requirements.txt \
     && rm /tmp/requirements.txt
 
