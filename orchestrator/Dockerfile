@@ -36,11 +36,34 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         git \
         sudo \
         rsync \
+        # Puppeteer / Chromium dependencies (for acceptance validation)
+        libgbm1 \
+        libasound2 \
+        libatk-bridge2.0-0 \
+        libatk1.0-0 \
+        libcups2 \
+        libdbus-1-3 \
+        libdrm2 \
+        libgtk-3-0 \
+        libnspr4 \
+        libnss3 \
+        libx11-xcb1 \
+        libxcomposite1 \
+        libxdamage1 \
+        libxrandr2 \
+        fonts-noto-cjk \
+        fonts-noto-color-emoji \
     && rm -rf /var/lib/apt/lists/* \
     && ln -sf /usr/bin/python3 /usr/bin/python
 
 # ── Claude Code CLI ───────────────────────────────────────
 RUN npm install -g @anthropic-ai/claude-code
+
+# ── Puppeteer (pre-installed for acceptance validation) ───
+# Pre-install Puppeteer + Chromium so the acceptance phase
+# doesn't need to download ~300MB at runtime.
+RUN npm install -g puppeteer \
+    && npx puppeteer browsers install chromium 2>/dev/null || true
 
 # ── Python dependencies ──────────────────────────────────
 COPY deploy/orchestrator/requirements.txt /tmp/requirements.txt
