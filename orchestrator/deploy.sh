@@ -39,7 +39,7 @@ aws ecr describe-repositories --repository-names hivecore/orchestrator --region 
 echo "[3/5] Building Docker image..."
 docker build \
     --platform linux/amd64 \
-    --build-arg USE_CHINA_MIRROR=true \
+    --build-arg USE_CHINA_MIRROR=${USE_CHINA_MIRROR:-false} \
     -t hivecore/orchestrator:${IMAGE_TAG} \
     -f deploy/orchestrator/Dockerfile \
     .
