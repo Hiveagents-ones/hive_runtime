@@ -72,6 +72,7 @@ COPY backend/src/agentscope /opt/packages/agentscope
 COPY backend/orchestration/workspace_manager.py      /opt/orchestrator/orchestration/workspace_manager.py
 COPY backend/orchestration/process_launcher.py       /opt/orchestrator/orchestration/process_launcher.py
 COPY backend/orchestration/container_orchestrator.py /opt/orchestrator/orchestration/container_orchestrator.py
+COPY backend/orchestration/_acceptance.py            /opt/orchestrator/orchestration/_acceptance.py
 COPY backend/orchestration/api_client.py             /opt/orchestrator/orchestration/api_client.py
 
 # Create __init__.py so Python can import the package
