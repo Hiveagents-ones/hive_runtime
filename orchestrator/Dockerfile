@@ -101,6 +101,9 @@ RUN chmod +x /opt/orchestrator/start.sh
 # ── PYTHONPATH: orchestrator + agent + core packages ─────
 ENV PYTHONPATH="/opt/orchestrator:/opt/agent:/opt/packages"
 
+# ── NODE_PATH: allow require() of globally installed npm packages ──
+ENV NODE_PATH="/usr/local/lib/node_modules"
+
 WORKDIR ${WORKSPACE_DIR}
 USER node
 
