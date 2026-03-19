@@ -50,6 +50,11 @@ RUN npm install -g @anthropic-ai/claude-code
 # ── TypeScript language server (for LSP plugin) ──────────
 RUN npm install -g typescript typescript-language-server
 
+# ── Playwright (for acceptance validation) ────────────────
+# Install globally so it's available in any working directory.
+# Only install Chromium to save ~200MB vs all browsers.
+RUN npm install -g playwright && npx playwright install --with-deps chromium
+
 # ── Python dependencies ──────────────────────────────────
 COPY deploy/orchestrator/requirements.txt /tmp/requirements.txt
 RUN pip3 install --no-cache-dir --break-system-packages \
