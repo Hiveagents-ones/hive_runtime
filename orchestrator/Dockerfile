@@ -47,6 +47,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # ── Claude Code CLI ───────────────────────────────────────
 RUN npm install -g @anthropic-ai/claude-code
 
+# ── TypeScript language server (for LSP plugin) ──────────
+RUN npm install -g typescript typescript-language-server
+
 # ── Python dependencies ──────────────────────────────────
 COPY deploy/orchestrator/requirements.txt /tmp/requirements.txt
 RUN pip3 install --no-cache-dir --break-system-packages \
@@ -100,6 +103,12 @@ ENV PYTHONPATH="/opt/orchestrator:/opt/agent:/opt/packages"
 
 WORKDIR ${WORKSPACE_DIR}
 USER node
+
+# ── Claude Code plugins (as node user) ────────────────────
+RUN claude plugin marketplace add anthropics/claude-plugins-official \
+    && claude plugin install frontend-design@claude-plugins-official \
+    && claude plugin install typescript-lsp@claude-plugins-official \
+    && claude plugin install playground@claude-plugins-official
 
 # No EXPOSE — this container doesn't serve external traffic.
 # No HEALTHCHECK — it's a run-to-completion task, not a service.
