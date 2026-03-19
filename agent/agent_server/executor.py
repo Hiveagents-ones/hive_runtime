@@ -277,6 +277,12 @@ class HiveCoreAgentExecutor(AgentExecutor):
         _mcp_retry_counts: dict[str, int] = {}
         _MCP_MAX_RETRIES = 2  # max re-queues per task due to MCP reload
 
+        # Timeout / error retry tracking: when a task fails due to
+        # CLI timeout or transient API errors, retry up to N times
+        # before marking it as failed.
+        _error_retry_counts: dict[str, int] = {}
+        _ERROR_MAX_RETRIES = 2  # max retries per task for timeout/errors
+
         # Wait config
         max_idle_seconds = 600  # 10 min max wait for blocked tasks
         short_wait = 6  # seconds to wait when no blocked tasks remain
@@ -410,6 +416,54 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     )
                 )
                 continue  # Back to while loop — picks up same task
+
+            # ── Timeout / API error retry ────────────────────────
+            error_text = result.get("error", "")
+            is_retryable = (
+                not success
+                and (
+                    "timed out" in error_text.lower()
+                    or "timeout" in error_text.lower()
+                    or "connect" in error_text.lower()
+                    or "rate limit" in error_text.lower()
+                    or "429" in error_text
+                    or "503" in error_text
+                    or "502" in error_text
+                )
+            )
+            err_retries = _error_retry_counts.get(tid, 0)
+            if is_retryable and err_retries < _ERROR_MAX_RETRIES:
+                _error_retry_counts[tid] = err_retries + 1
+                task_item.status = TaskItemStatus.PENDING
+                task_item.output = None
+                task_item.error = None
+                board.current_task_id = None
+                logger.info(
+                    "[%s] Task %s failed with retryable error "
+                    "(%s), retry %d/%d — re-queuing",
+                    self.role, tid, error_text[:100],
+                    err_retries + 1, _ERROR_MAX_RETRIES,
+                )
+                retry_msg = new_agent_text_message(
+                    f"[{self.role}] Task {tid} failed ({error_text[:60]}), "
+                    f"retrying ({err_retries + 1}/{_ERROR_MAX_RETRIES})",
+                    task.context_id,
+                    task.id,
+                )
+                await event_queue.enqueue_event(
+                    TaskStatusUpdateEvent(
+                        task_id=task.id,
+                        context_id=task.context_id,
+                        status=TaskStatus(
+                            state=TaskState.working,
+                            message=retry_msg,
+                        ),
+                        final=False,
+                    )
+                )
+                # Brief backoff before retry
+                await asyncio.sleep(5 * (err_retries + 1))
+                continue  # Back to while loop — retries same task
 
             task_result = {
                 "task_id": tid,
