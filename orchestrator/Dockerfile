@@ -27,10 +27,11 @@ ENV NODE_ENV=production \
     WORKSPACE_DIR=/workspace \
     CLAUDE_CODE_MAX_TURNS=30
 
-# ── Conditionally use Tsinghua mirror for apt ─────────────
+# ── Conditionally use China mirrors ────────────────────────
 RUN if [ "$USE_CHINA_MIRROR" = "true" ]; then \
         sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
         sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list 2>/dev/null || true; \
+        npm config set registry https://registry.npmmirror.com; \
     fi
 
 # ── System packages ───────────────────────────────────────
@@ -43,6 +44,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         rsync \
     && rm -rf /var/lib/apt/lists/* \
     && ln -sf /usr/bin/python3 /usr/bin/python
+
+# ── Puppeteer config (use system chromium, skip download) ──
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 # ── Claude Code CLI ───────────────────────────────────────
 RUN npm install -g @anthropic-ai/claude-code
@@ -65,6 +70,9 @@ COPY deploy/agent/peer_comm /opt/agent/peer_comm
 
 # ── MCP Manager MCP server (dynamic MCP discovery/install) ─
 COPY deploy/agent/mcp_manager /opt/agent/mcp_manager
+
+# ── Reflection MCP server (self-awareness + shared memory) ─
+COPY deploy/agent/reflection /opt/agent/reflection
 
 # ── HiveCore core packages (AA analysis, TaskGraph, TaskBoard) ─
 #    These are pure Python — no Django dependency.
@@ -102,7 +110,9 @@ RUN chmod +x /opt/orchestrator/start.sh
 ENV PYTHONPATH="/opt/orchestrator:/opt/agent:/opt/packages"
 
 # ── NODE_PATH: allow require() of globally installed npm packages ──
-ENV NODE_PATH="/usr/local/lib/node_modules"
+# ── npm registry: use China mirror (ECI VPC can't reach npmjs.org) ──
+ENV NODE_PATH="/usr/local/lib/node_modules" \
+    NPM_CONFIG_REGISTRY="https://registry.npmmirror.com"
 
 WORKDIR ${WORKSPACE_DIR}
 USER node
