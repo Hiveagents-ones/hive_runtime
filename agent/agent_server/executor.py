@@ -419,13 +419,16 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
             # ── Timeout / API error retry ────────────────────────
             error_text = result.get("error", "")
+            _err_lower = error_text.lower()
             is_retryable = (
                 not success
                 and (
-                    "timed out" in error_text.lower()
-                    or "timeout" in error_text.lower()
-                    or "connect" in error_text.lower()
-                    or "rate limit" in error_text.lower()
+                    "timed out" in _err_lower
+                    or "timeout" in _err_lower
+                    or "idle" in _err_lower
+                    or "no output" in _err_lower
+                    or "connect" in _err_lower
+                    or "rate limit" in _err_lower
                     or "429" in error_text
                     or "503" in error_text
                     or "502" in error_text
@@ -936,8 +939,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
         output_chunks: list[str] = []
         usage_data: dict[str, Any] = {}
-        # Per-task CLI timeout: 10 minutes
-        cli_timeout = int(os.environ.get("CLAUDE_CODE_TASK_TIMEOUT", "600"))
+        # Idle timeout: kill only when no output for this long (seconds).
+        # Prevents stuck/looping processes while allowing long-running work.
+        idle_timeout = int(os.environ.get("CLAUDE_CODE_IDLE_TIMEOUT", "300"))
 
         # Use a local variable for the process reference so that concurrent
         # calls (e.g. peer-comm queries) cannot null out our handle.
@@ -959,32 +963,67 @@ class HiveCoreAgentExecutor(AgentExecutor):
             await proc.stdin.drain()
             proc.stdin.close()
 
-            async def _read_stdout() -> None:
-                async for line in proc.stdout:
-                    decoded = line.decode("utf-8", errors="replace").strip()
-                    if not decoded:
-                        continue
-                    try:
-                        event = json.loads(decoded)
-                        await self._handle_stream_event(
-                            event, event_queue, task, output_chunks, usage_data
-                        )
-                    except json.JSONDecodeError:
-                        output_chunks.append(decoded)
+            _last_activity = asyncio.get_event_loop().time()
 
+            async def _read_stdout() -> None:
+                nonlocal _last_activity
+                # Read in chunks instead of readline() to avoid
+                # asyncio LimitOverrunError on large JSON lines.
+                buf = b""
+                while True:
+                    chunk = await proc.stdout.read(65536)
+                    if not chunk:
+                        break
+                    buf += chunk
+                    while b"\n" in buf:
+                        raw_line, buf = buf.split(b"\n", 1)
+                        decoded = raw_line.decode("utf-8", errors="replace").strip()
+                        if not decoded:
+                            continue
+                        _last_activity = asyncio.get_event_loop().time()
+                        try:
+                            event = json.loads(decoded)
+                            await self._handle_stream_event(
+                                event, event_queue, task, output_chunks, usage_data
+                            )
+                        except json.JSONDecodeError:
+                            output_chunks.append(decoded)
+
+            async def _idle_watchdog() -> None:
+                """Kill process only if idle (no output) for too long."""
+                nonlocal _last_activity
+                while proc.returncode is None:
+                    await asyncio.sleep(30)
+                    idle = asyncio.get_event_loop().time() - _last_activity
+                    if idle >= idle_timeout:
+                        logger.warning(
+                            "[%s] Claude Code CLI idle for %ds "
+                            "(no output), killing",
+                            self.role, int(idle),
+                        )
+                        proc.kill()
+                        await proc.wait()  # Ensure EOF on stdout
+                        return
+
+            read_task = asyncio.ensure_future(_read_stdout())
+            watchdog_task = asyncio.ensure_future(_idle_watchdog())
             try:
-                await asyncio.wait_for(_read_stdout(), timeout=cli_timeout)
-            except asyncio.TimeoutError:
-                logger.warning(
-                    "[%s] Claude Code CLI timed out after %ds, killing",
-                    self.role, cli_timeout,
-                )
-                proc.kill()
+                await read_task
+            finally:
+                watchdog_task.cancel()
+                try:
+                    await watchdog_task
+                except asyncio.CancelledError:
+                    pass
+
+            if proc.returncode is not None and proc.returncode < 0:
+                # Killed by watchdog (signal)
                 await proc.wait()
+                elapsed = asyncio.get_event_loop().time() - _last_activity
                 return {
                     "success": False,
                     "output": "\n".join(output_chunks),
-                    "error": f"CLI timed out after {cli_timeout}s",
+                    "error": f"CLI idle for {int(elapsed)}s (no output), killed",
                     "usage": usage_data,
                 }
 
@@ -1338,50 +1377,75 @@ class HiveCoreAgentExecutor(AgentExecutor):
             return False
 
     async def _push_with_retry(self, repo_dir: str) -> bool:
-        """Push to origin, pull and retry once on non-fast-forward."""
-        push = await asyncio.create_subprocess_exec(
-            "git", "push", "origin", "main",
-            cwd=repo_dir,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
+        """Push to origin using a file lock to serialize concurrent pushes.
+
+        Multiple agents share the same bare repo.  Instead of
+        retrying on conflict, we acquire an exclusive file lock
+        so only one agent pushes at a time.  The lock holder
+        pulls first (to incorporate earlier pushes), then pushes.
+        """
+        import fcntl
+
+        # Lock file next to the bare repo — all agents see the same path
+        lock_path = os.path.join(
+            os.path.dirname(repo_dir), ".push.lock",
         )
-        push_stdout, push_stderr = await asyncio.wait_for(
-            push.communicate(), timeout=60,
-        )
-        if push.returncode == 0:
+
+        try:
+            lock_fd = open(lock_path, "w")
+        except OSError:
+            # Fallback: use /tmp if repo parent is not writable
+            lock_path = "/tmp/.hivecore-push.lock"
+            lock_fd = open(lock_path, "w")
+
+        try:
+            # Blocking acquire — waits for other agents to finish
+            logger.info("[%s] Acquiring push lock...", self.role)
+            await asyncio.get_event_loop().run_in_executor(
+                None, lambda: fcntl.flock(lock_fd, fcntl.LOCK_EX),
+            )
+            logger.info("[%s] Push lock acquired", self.role)
+
+            # Pull latest (another agent may have pushed while we waited)
+            pull = await asyncio.create_subprocess_exec(
+                "git", "pull", "--no-rebase", "-X", "ours",
+                "origin", "main",
+                cwd=repo_dir,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            await asyncio.wait_for(pull.wait(), timeout=60)
+
+            # Push
+            push = await asyncio.create_subprocess_exec(
+                "git", "push", "origin", "main",
+                cwd=repo_dir,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            push_out, push_err = await asyncio.wait_for(
+                push.communicate(), timeout=60,
+            )
+            if push.returncode != 0:
+                stderr_text = push_err.decode(errors="replace")
+                logger.warning(
+                    "[%s] Push failed (with lock): %s",
+                    self.role, stderr_text[:200],
+                )
+                return False
+
+            logger.info("[%s] Push succeeded", self.role)
             return True
 
-        stderr_text = push_stderr.decode(errors="replace")
-        if "non-fast-forward" not in stderr_text:
-            logger.warning(
-                "[%s] Push failed: %s", self.role, stderr_text[:200],
-            )
+        except asyncio.TimeoutError:
+            logger.warning("[%s] Push timed out", self.role)
             return False
-
-        # Pull and retry once
-        pull = await asyncio.create_subprocess_exec(
-            "git", "pull", "--no-rebase", "origin", "main",
-            cwd=repo_dir,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-        await asyncio.wait_for(pull.wait(), timeout=60)
-        push2 = await asyncio.create_subprocess_exec(
-            "git", "push", "origin", "main",
-            cwd=repo_dir,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-        push2_stdout, push2_stderr = await asyncio.wait_for(
-            push2.communicate(), timeout=60,
-        )
-        if push2.returncode != 0:
-            logger.warning(
-                "[%s] Push failed after pull: %s",
-                self.role, push2_stderr.decode(errors="replace")[:200],
-            )
+        except Exception as exc:
+            logger.warning("[%s] Push error: %s", self.role, exc)
             return False
-        return True
+        finally:
+            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+            lock_fd.close()
 
     async def _ensure_gitignore_in(self, repo_dir: str) -> None:
         """Ensure .gitignore in repo has critical entries."""
