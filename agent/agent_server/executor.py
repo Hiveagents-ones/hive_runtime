@@ -907,155 +907,69 @@ class HiveCoreAgentExecutor(AgentExecutor):
         # Build the full prompt with workspace constraint
         prompt = self._build_prompt(task_description)
 
-        # Build CLI command — use stdin piping to avoid shell expansion
-        # issues with $, backticks, and other special chars in the prompt
-        cmd_parts = [
-            "claude",
-            "--print",
-            "--output-format", "stream-json",
-            "--max-turns", str(max_turns or self.max_turns),
-            "--verbose",
-            "--dangerously-skip-permissions",
-        ]
-        if self.model:
-            cmd_parts.extend(["--model", self.model])
-
-        # Per-agent MCP config: --mcp-config overrides global settings.json
+        # Per-agent MCP config
         agent_mcp = os.environ.get("AGENT_MCP_CONFIG", "")
-        if agent_mcp:
-            cmd_parts.extend(["--mcp-config", agent_mcp])
 
-        env = {**os.environ, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
-
-        logger.info(
-            "[%s] Claude Code CLI: cmd=%s, cwd=%s, has_api_key=%s, "
-            "base_url=%s, model=%s, prompt_len=%d",
-            self.role, " ".join(cmd_parts), self.working_dir,
-            bool(env.get("ANTHROPIC_API_KEY")),
-            env.get("ANTHROPIC_BASE_URL", "(not set)"),
-            self.model or "(default)",
-            len(prompt),
-        )
-
-        output_chunks: list[str] = []
-        usage_data: dict[str, Any] = {}
-        # Idle timeout: kill only when no output for this long (seconds).
-        # Prevents stuck/looping processes while allowing long-running work.
         idle_timeout = int(os.environ.get("CLAUDE_CODE_IDLE_TIMEOUT", "300"))
+        usage_data: dict[str, Any] = {}
 
-        # Use a local variable for the process reference so that concurrent
-        # calls (e.g. peer-comm queries) cannot null out our handle.
-        # self._current_process is only kept for cancel() support.
-        proc: asyncio.subprocess.Process | None = None
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                *cmd_parts,
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                cwd=self.working_dir,
-                env=env,
+        # A2A event callback: forward tool calls to the A2A event queue
+        async def _on_tool_call(turn: int, name: str, desc: str, elapsed: float) -> None:
+            status_msg = new_agent_text_message(
+                f"[{self.role}] [tool_call]{name}|{desc[:200]}",
+                task.context_id,
+                task.id,
             )
-            self._current_process = proc
+            await event_queue.enqueue_event(
+                TaskStatusUpdateEvent(
+                    task_id=task.id,
+                    context_id=task.context_id,
+                    status=TaskStatus(
+                        state=TaskState.working,
+                        message=status_msg,
+                    ),
+                    final=False,
+                )
+            )
 
-            # Feed prompt via stdin (avoids ARG_MAX and shell escaping)
-            proc.stdin.write(prompt.encode("utf-8"))
-            await proc.stdin.drain()
-            proc.stdin.close()
+        try:
+            from claude_runner import ClaudeRunner
+            runner = ClaudeRunner()  # No SSE for agent path (uses A2A events)
+            result = await runner.run(
+                prompt,
+                cwd=self.working_dir,
+                model=self.model,
+                max_turns=max_turns or self.max_turns,
+                idle_timeout=idle_timeout,
+                api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
+                base_url=os.environ.get("ANTHROPIC_BASE_URL", ""),
+                mcp_config=agent_mcp,
+                phase=self.role,
+                on_tool_call=_on_tool_call,
+            )
+            self._current_process = None
 
-            _last_activity = asyncio.get_event_loop().time()
+            logger.info(
+                "[%s] Claude Code CLI finished: rc=%d, turns=%d, "
+                "tools=%d, %.1fs",
+                self.role, result.return_code,
+                result.turn_count, result.tool_count, result.elapsed,
+            )
 
-            async def _read_stdout() -> None:
-                nonlocal _last_activity
-                # Read in chunks instead of readline() to avoid
-                # asyncio LimitOverrunError on large JSON lines.
-                buf = b""
-                while True:
-                    chunk = await proc.stdout.read(65536)
-                    if not chunk:
-                        break
-                    buf += chunk
-                    while b"\n" in buf:
-                        raw_line, buf = buf.split(b"\n", 1)
-                        decoded = raw_line.decode("utf-8", errors="replace").strip()
-                        if not decoded:
-                            continue
-                        _last_activity = asyncio.get_event_loop().time()
-                        try:
-                            event = json.loads(decoded)
-                            await self._handle_stream_event(
-                                event, event_queue, task, output_chunks, usage_data
-                            )
-                        except json.JSONDecodeError:
-                            output_chunks.append(decoded)
-
-            async def _idle_watchdog() -> None:
-                """Kill process only if idle (no output) for too long."""
-                nonlocal _last_activity
-                while proc.returncode is None:
-                    await asyncio.sleep(30)
-                    idle = asyncio.get_event_loop().time() - _last_activity
-                    if idle >= idle_timeout:
-                        logger.warning(
-                            "[%s] Claude Code CLI idle for %ds "
-                            "(no output), killing",
-                            self.role, int(idle),
-                        )
-                        proc.kill()
-                        await proc.wait()  # Ensure EOF on stdout
-                        return
-
-            read_task = asyncio.ensure_future(_read_stdout())
-            watchdog_task = asyncio.ensure_future(_idle_watchdog())
-            try:
-                await read_task
-            finally:
-                watchdog_task.cancel()
-                try:
-                    await watchdog_task
-                except asyncio.CancelledError:
-                    pass
-
-            if proc.returncode is not None and proc.returncode < 0:
-                # Killed by watchdog (signal)
-                await proc.wait()
-                elapsed = asyncio.get_event_loop().time() - _last_activity
+            if result.loop_detected:
                 return {
                     "success": False,
-                    "output": "\n".join(output_chunks),
-                    "error": f"CLI idle for {int(elapsed)}s (no output), killed",
+                    "output": result.text,
+                    "error": f"Loop detected: {result.loop_reason}",
                     "usage": usage_data,
                 }
 
-            await proc.wait()
-            stderr_bytes = await proc.stderr.read()
-            stderr_text = stderr_bytes.decode("utf-8", errors="replace")
-
-            final_output = "\n".join(output_chunks)
-            success = proc.returncode == 0
-
-            logger.info(
-                "[%s] Claude Code CLI finished: rc=%d, output_lines=%d, "
-                "stderr_len=%d",
-                self.role, proc.returncode,
-                len(output_chunks), len(stderr_text),
-            )
-            if not success:
-                for idx, chunk in enumerate(output_chunks):
-                    logger.warning(
-                        "[%s] output_chunk[%d]: %s",
-                        self.role, idx, chunk[:300],
-                    )
-            if stderr_text:
-                logger.warning(
-                    "[%s] Claude Code stderr: %s",
-                    self.role, stderr_text[:500],
-                )
-
             return {
-                "success": success,
-                "output": final_output,
-                "error": stderr_text if not success else "",
+                "success": result.success,
+                "output": result.text,
+                "error": "" if result.success else (
+                    f"CLI exited with rc={result.return_code}"
+                ),
                 "usage": usage_data,
             }
 
@@ -1063,7 +977,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
             logger.exception("[%s] Claude Code execution error", self.role)
             return {
                 "success": False,
-                "output": "\n".join(output_chunks),
+                "output": "",
                 "error": str(exc),
                 "usage": usage_data,
             }

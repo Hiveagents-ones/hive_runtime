@@ -1,0 +1,532 @@
+# -*- coding: utf-8 -*-
+"""Unified Claude Code CLI runner with observability and circuit breaker.
+
+Single entry point for ALL Claude Code CLI invocations inside the
+container — agent tasks, self-test, and acceptance validation.
+
+Features:
+    - Stream-json parsing with per-tool-call logging
+    - Real-time SSE event emission (cli_activity)
+    - Circuit breaker: detects repeated commands, polling loops,
+      install/remove cycles → kills process, returns context
+    - Idle watchdog: kills process when no stdout for too long
+    - Reflection MCP auto-attachment
+
+Usage::
+
+    from claude_runner import ClaudeRunner, RunResult
+
+    runner = ClaudeRunner(sse=sse_bridge)
+    result = await runner.run(
+        prompt="...",
+        cwd="/workspace/repo",
+        model="qwen3-coder-next",
+        api_key="sk-...",
+        base_url="https://dashscope.aliyuncs.com/apps/anthropic",
+        phase="agent-sub-1",
+    )
+    if result.loop_detected:
+        # retry with corrective context
+        ...
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import time
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+logger = logging.getLogger(__name__)
+
+# ── Circuit breaker constants ────────────────────────────────────────
+_LOOP_WINDOW = 10       # sliding window size
+_LOOP_THRESHOLD = 3     # same pattern N times = loop
+_LOOP_RC = -2           # return code for loop kills
+
+
+# ── Protocols ────────────────────────────────────────────────────────
+
+class SSEBridge(Protocol):
+    """Minimal interface for SSE event emission."""
+
+    def on_progress(
+        self, phase: str = "", *, message: str = "", **kwargs: Any,
+    ) -> None: ...
+
+
+class _NullSSE:
+    """No-op SSE bridge when none is provided."""
+
+    def on_progress(self, phase: str = "", **kwargs: Any) -> None:
+        pass
+
+
+# ── Result dataclass ─────────────────────────────────────────────────
+
+@dataclass
+class RunResult:
+    """Structured result from a Claude Code CLI run."""
+
+    text: str = ""
+    return_code: int = 0
+    turn_count: int = 0
+    tool_count: int = 0
+    elapsed: float = 0.0
+    loop_reason: str = ""
+    tool_history: list[dict] = field(default_factory=list)
+
+    @property
+    def success(self) -> bool:
+        return self.return_code == 0
+
+    @property
+    def loop_detected(self) -> bool:
+        return self.return_code == _LOOP_RC
+
+    @property
+    def idle_timeout(self) -> bool:
+        return self.return_code == -1
+
+
+# ── Helpers ──────────────────────────────────────────────────────────
+
+def _format_tool_desc(tool_name: str, tool_input: dict[str, Any]) -> str:
+    """Build a short human-readable description for a tool call."""
+    if tool_name in ("Bash", "bash"):
+        cmd = tool_input.get("command", "")
+        return cmd[:300] if cmd else "执行命令"
+    if tool_name in ("Read", "read"):
+        return tool_input.get("file_path", "读取文件")[:200]
+    if tool_name in ("Edit", "Write"):
+        return tool_input.get("file_path", "编辑文件")[:200]
+    if tool_name in ("Grep", "grep"):
+        pattern = tool_input.get("pattern", "")
+        return f"搜索: {pattern[:100]}" if pattern else "搜索文件"
+    if tool_name in ("Glob",):
+        return tool_input.get("pattern", "glob")[:200]
+    if "TaskOutput" in tool_name:
+        return tool_input.get("task_id", "poll")[:100]
+    if "TaskStop" in tool_name:
+        return tool_input.get("task_id", "stop")[:100]
+    for v in tool_input.values():
+        s = str(v)[:200]
+        if s:
+            return s
+    return tool_name
+
+
+def _detect_loop(recent: list[dict]) -> tuple[bool, str]:
+    """Detect repetitive patterns in a sliding window of tool calls.
+
+    Returns:
+        (is_loop, description) tuple.
+    """
+    if len(recent) < _LOOP_THRESHOLD:
+        return False, ""
+
+    descs = [t["desc"][:100] for t in recent]
+
+    # Pattern 1: Same command repeated N times
+    counts = Counter(descs)
+    for desc, count in counts.most_common(3):
+        if count >= _LOOP_THRESHOLD:
+            return True, f"repeated {count}x: {desc}"
+
+    # Pattern 2: TaskOutput polling same task 3+ times
+    polls = [t for t in recent if "TaskOutput" in t["name"]]
+    if len(polls) >= _LOOP_THRESHOLD:
+        targets = [t["desc"] for t in polls]
+        if len(set(targets)) == 1:
+            return True, f"polling same task {len(polls)}x: {targets[0]}"
+
+    # Pattern 3: install → check → remove → install cycle
+    cycle_kw = (
+        "npm install", "rm -rf", "yarn install", "yarn add",
+        "npm cache clean", "pnpm install",
+    )
+    cycle_hits = sum(
+        1 for d in descs
+        if any(k in d.lower() for k in cycle_kw)
+    )
+    if cycle_hits >= 4:
+        return True, "install/remove cycle detected"
+
+    return False, ""
+
+
+def _extract_text_from_stream_json(raw_output: str) -> str:
+    """Extract text content from raw stream-json output."""
+    texts: list[str] = []
+    for line in raw_output.split("\n"):
+        try:
+            evt = json.loads(line)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if evt.get("type") == "assistant" and "message" in evt:
+            for block in evt["message"].get("content", []):
+                if isinstance(block, dict) and block.get("type") == "text":
+                    t = block.get("text", "")
+                    if t:
+                        texts.append(t)
+    return "\n".join(texts)
+
+
+# ── Main runner ──────────────────────────────────────────────────────
+
+class ClaudeRunner:
+    """Unified Claude Code CLI runner.
+
+    All Claude Code invocations in the container should go through this
+    class to get consistent observability, circuit breaking, and idle
+    watchdog behaviour.
+
+    Args:
+        sse: Optional SSE bridge for real-time event emission.
+    """
+
+    def __init__(self, *, sse: SSEBridge | None = None) -> None:
+        self._sse: SSEBridge = sse or _NullSSE()
+
+    def _build_mcp_config(
+        self,
+        phase: str,
+        extra_mcp: str = "",
+        shared_dir: str = "/workspace/shared",
+    ) -> str:
+        """Build MCP config JSON with reflection server.
+
+        Merges:
+        1. Global MCP servers from ``MCP_CONFIG`` env var
+        2. Extra per-caller MCP servers (e.g. peer-comm, metaso)
+        3. Reflection MCP server (always attached)
+
+        Args:
+            phase: Identifier for the reflection server (e.g. "acceptance").
+            extra_mcp: JSON string of additional ``{"mcpServers": {...}}``.
+            shared_dir: Shared directory for learnings.
+
+        Returns:
+            JSON string for ``--mcp-config``.
+        """
+        servers: dict[str, Any] = {}
+
+        # 1. Global MCP servers (from container MCP_CONFIG env)
+        global_mcp = os.environ.get("MCP_CONFIG", "")
+        if global_mcp:
+            try:
+                cfg = json.loads(global_mcp)
+                servers.update(cfg.get("mcpServers", {}))
+            except (json.JSONDecodeError, TypeError):
+                pass
+
+        # 2. Extra per-caller MCP servers
+        if extra_mcp:
+            try:
+                cfg = json.loads(extra_mcp)
+                servers.update(cfg.get("mcpServers", {}))
+            except (json.JSONDecodeError, TypeError):
+                pass
+
+        # 3. Reflection MCP (always present, may be overridden by extra)
+        servers.setdefault("reflection", {
+            "command": "python3",
+            "args": ["-m", "reflection.server"],
+            "env": {
+                "AGENT_ID": phase,
+                "SHARED_DIR": shared_dir,
+                "TASK_START_TIME": str(time.time()),
+            },
+        })
+
+        return json.dumps({"mcpServers": servers}, ensure_ascii=False)
+
+    async def run(
+        self,
+        prompt: str,
+        *,
+        cwd: str,
+        model: str = "",
+        max_turns: int = 30,
+        idle_timeout: int = 300,
+        api_key: str = "",
+        base_url: str = "",
+        mcp_config: str = "",
+        phase: str = "",
+        env: dict[str, str] | None = None,
+        disable_thinking: bool = False,
+        on_tool_call: Any = None,
+    ) -> RunResult:
+        """Run Claude Code CLI and return structured result.
+
+        Args:
+            prompt: The prompt text (fed via stdin).
+            cwd: Working directory for the CLI process.
+            model: Model name (e.g. "qwen3-coder-next").
+            max_turns: Maximum agentic turns.
+            idle_timeout: Kill if no stdout for this many seconds.
+            api_key: Anthropic API key.
+            base_url: Anthropic base URL.
+            mcp_config: Pre-built MCP config JSON. If empty, builds
+                one with reflection MCP only.
+            phase: Identifier for SSE events and reflection server.
+            env: Extra environment variable overrides.
+            disable_thinking: Set CLAUDE_CODE_DISABLE_THINKING=1.
+            on_tool_call: Optional async callback(turn, name, desc, elapsed)
+                called for each tool call (for A2A event emission etc).
+
+        Returns:
+            RunResult with text, return code, and diagnostics.
+        """
+        # ── Build command ────────────────────────────────────────
+        cmd_parts = [
+            "claude",
+            "--print",
+            "--verbose",
+            "--output-format", "stream-json",
+            "--max-turns", str(max_turns),
+            "--dangerously-skip-permissions",
+        ]
+        if model:
+            cmd_parts.extend(["--model", model])
+
+        # MCP config: use provided or build with reflection
+        if not mcp_config:
+            mcp_config = self._build_mcp_config(phase=phase or "cli")
+        cmd_parts.extend(["--mcp-config", mcp_config])
+
+        # ── Build environment ────────────────────────────────────
+        proc_env = {**os.environ}
+        if api_key:
+            proc_env["ANTHROPIC_API_KEY"] = api_key
+        if base_url:
+            proc_env["ANTHROPIC_BASE_URL"] = base_url
+        if disable_thinking:
+            proc_env["CLAUDE_CODE_DISABLE_THINKING"] = "1"
+        proc_env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"
+        if env:
+            proc_env.update(env)
+
+        logger.info(
+            "ClaudeRunner: phase=%s, model=%s, max_turns=%d, "
+            "idle_timeout=%d, cwd=%s, prompt_len=%d",
+            phase, model, max_turns, idle_timeout, cwd, len(prompt),
+        )
+
+        # ── Launch process ───────────────────────────────────────
+        proc = await asyncio.create_subprocess_exec(
+            *cmd_parts,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            cwd=cwd,
+            env=proc_env,
+        )
+        proc.stdin.write(prompt.encode("utf-8"))
+        await proc.stdin.drain()
+        proc.stdin.close()
+
+        # ── State tracking ───────────────────────────────────────
+        output_lines: list[str] = []
+        text_chunks: list[str] = []
+        tool_history: list[dict] = []
+        _recent_window: list[dict] = []
+        _start = asyncio.get_event_loop().time()
+        _last_activity = _start
+        _turn_count = 0
+        _tool_count = 0
+        _loop_reason = ""
+
+        # ── Stream reader ────────────────────────────────────────
+        async def _read_stream() -> None:
+            nonlocal _last_activity, _turn_count, _tool_count, _loop_reason
+
+            buf = b""
+            while True:
+                chunk = await proc.stdout.read(65536)
+                if not chunk:
+                    break
+                _last_activity = asyncio.get_event_loop().time()
+                buf += chunk
+                while b"\n" in buf:
+                    raw_line, buf = buf.split(b"\n", 1)
+                    decoded = raw_line.decode("utf-8", errors="replace").rstrip()
+                    if not decoded:
+                        continue
+                    output_lines.append(decoded)
+
+                    try:
+                        evt = json.loads(decoded)
+                    except (json.JSONDecodeError, ValueError):
+                        continue
+
+                    etype = evt.get("type", "")
+                    if etype == "assistant" and "message" in evt:
+                        msg = evt["message"]
+                        for block in msg.get("content", []):
+                            if not isinstance(block, dict):
+                                continue
+
+                            if block.get("type") == "tool_use":
+                                _tool_count += 1
+                                _turn_count += 1
+                                name = block.get("name", "?")
+                                desc = _format_tool_desc(
+                                    name, block.get("input", {}),
+                                )
+                                elapsed = _last_activity - _start
+
+                                # ── Log ──
+                                logger.info(
+                                    "[%s turn %d] %s → %s (%.0fs)",
+                                    phase, _turn_count,
+                                    name, desc[:120], elapsed,
+                                )
+
+                                # ── Tool history ──
+                                entry = {
+                                    "turn": _turn_count,
+                                    "name": name,
+                                    "desc": desc[:200],
+                                    "elapsed": round(elapsed, 1),
+                                }
+                                tool_history.append(entry)
+
+                                # ── SSE: real-time monitoring ──
+                                self._sse.on_progress(
+                                    phase="cli_activity",
+                                    message=(
+                                        f"[{phase} #{_turn_count}] "
+                                        f"{name} → {desc[:80]} "
+                                        f"({elapsed:.0f}s)"
+                                    ),
+                                )
+
+                                # ── Callback (for A2A events) ──
+                                if on_tool_call is not None:
+                                    try:
+                                        await on_tool_call(
+                                            _turn_count, name,
+                                            desc, elapsed,
+                                        )
+                                    except Exception:
+                                        pass
+
+                                # ── Circuit breaker ──
+                                _recent_window.append({
+                                    "name": name, "desc": desc,
+                                })
+                                if len(_recent_window) > _LOOP_WINDOW:
+                                    _recent_window.pop(0)
+                                is_loop, reason = _detect_loop(
+                                    _recent_window,
+                                )
+                                if is_loop:
+                                    _loop_reason = reason
+                                    logger.warning(
+                                        "[%s] Circuit breaker: %s "
+                                        "(turn %d, %.0fs)",
+                                        phase, reason,
+                                        _turn_count, elapsed,
+                                    )
+                                    self._sse.on_progress(
+                                        phase="cli_activity",
+                                        message=(
+                                            f"⚠️ [{phase}] 循环检测: "
+                                            f"{reason}，中断..."
+                                        ),
+                                    )
+                                    proc.kill()
+                                    await proc.wait()
+                                    return
+
+                            elif block.get("type") == "text":
+                                text_chunks.append(block["text"])
+
+        # ── Idle watchdog ────────────────────────────────────────
+        async def _idle_watchdog() -> None:
+            nonlocal _last_activity
+            check_count = 0
+            while proc.returncode is None:
+                await asyncio.sleep(30)
+                idle = asyncio.get_event_loop().time() - _last_activity
+                check_count += 1
+                if check_count % 4 == 0:
+                    elapsed = asyncio.get_event_loop().time() - _start
+                    logger.info(
+                        "[%s heartbeat] %.0fs elapsed, %d turns, "
+                        "%d tools, idle=%ds/%ds",
+                        phase, elapsed, _turn_count, _tool_count,
+                        int(idle), idle_timeout,
+                    )
+                if idle >= idle_timeout:
+                    elapsed = asyncio.get_event_loop().time() - _start
+                    logger.warning(
+                        "[%s] Idle for %ds, killing. "
+                        "%.0fs elapsed, %d turns, %d tools",
+                        phase, int(idle), elapsed,
+                        _turn_count, _tool_count,
+                    )
+                    proc.kill()
+                    await proc.wait()
+                    return
+
+        # ── Run both tasks ───────────────────────────────────────
+        read_task = asyncio.create_task(_read_stream())
+        watchdog_task = asyncio.create_task(_idle_watchdog())
+
+        try:
+            done, pending = await asyncio.wait(
+                {read_task, watchdog_task},
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            for t in pending:
+                t.cancel()
+                try:
+                    await t
+                except (asyncio.CancelledError, Exception):
+                    pass
+        except Exception:
+            proc.kill()
+            await proc.wait()
+
+        # ── Ensure process is finished ───────────────────────────
+        if proc.returncode is None:
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=5)
+            except asyncio.TimeoutError:
+                proc.kill()
+                await proc.wait()
+
+        elapsed = asyncio.get_event_loop().time() - _start
+        text = "\n".join(text_chunks)
+        if not text.strip():
+            text = _extract_text_from_stream_json("\n".join(output_lines))
+
+        logger.info(
+            "ClaudeRunner done: phase=%s, rc=%s, %.1fs, "
+            "%d turns, %d tools, %d text_chunks",
+            phase, proc.returncode, elapsed,
+            _turn_count, _tool_count, len(text_chunks),
+        )
+
+        # ── Determine return code ────────────────────────────────
+        if _loop_reason:
+            rc = _LOOP_RC
+        elif watchdog_task in done:
+            rc = -1
+        else:
+            rc = proc.returncode or 0
+
+        return RunResult(
+            text=text,
+            return_code=rc,
+            turn_count=_turn_count,
+            tool_count=_tool_count,
+            elapsed=elapsed,
+            loop_reason=_loop_reason,
+            tool_history=tool_history,
+        )
