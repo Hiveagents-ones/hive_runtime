@@ -982,12 +982,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 "usage": usage_data,
             }
         finally:
-            # Ensure process is terminated
-            if proc and proc.returncode is None:
-                proc.kill()
-            # Only clear the shared reference if it still points to our process
-            if self._current_process is proc:
-                self._current_process = None
+            self._current_process = None
 
     def _build_prompt(self, task_description: str) -> str:
         """Compose the full prompt with system prompt + workspace constraint."""
