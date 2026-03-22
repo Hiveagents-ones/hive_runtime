@@ -59,19 +59,15 @@ RUN npm install -g typescript typescript-language-server
 # Pre-installed to avoid 10+ min download in China VPC at runtime.
 # Browsers stored in /opt/playwright-browsers (accessible by all users).
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers
-# Step 1: System deps for Chromium
+# Step 1: Playwright npm package
+RUN npm install -g playwright \
+    && mkdir -p /opt/playwright-browsers
+# Step 2: Chromium binary + ALL system deps (via playwright install-deps)
 RUN sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
         sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list 2>/dev/null || true \
-    && apt-get update && apt-get install -y --no-install-recommends \
-        libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
-        libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 \
-        libpango-1.0-0 libasound2 libxshmfence1 \
+    && npx playwright install --with-deps chromium \
+    && chmod -R 755 /opt/playwright-browsers \
     && rm -rf /var/lib/apt/lists/*
-# Step 2: Playwright npm + Chromium binary (shared path)
-RUN npm install -g playwright \
-    && mkdir -p /opt/playwright-browsers \
-    && npx playwright install chromium \
-    && chmod -R 755 /opt/playwright-browsers
 
 # ── Python dependencies ──────────────────────────────────
 COPY deploy/orchestrator/requirements.txt /tmp/requirements.txt

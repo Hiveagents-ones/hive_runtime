@@ -135,7 +135,10 @@ def _detect_loop(recent: list[dict]) -> tuple[bool, str]:
     #   Read: read-edit-read-verify is normal dev workflow
     #   TodoWrite: progress tracking updates
     #   Glob/Grep: searching is exploratory, not looping
-    _BENIGN_TOOLS = ("TodoWrite", "Read", "read", "Glob", "Grep", "grep")
+    _BENIGN_TOOLS = (
+        "TodoWrite", "Read", "read", "Glob", "Grep", "grep",
+        "Write", "Edit",  # editing same file multiple times is normal
+    )
     actionable = [t for t in recent if t["name"] not in _BENIGN_TOOLS]
     if actionable:
         act_descs = [t["desc"][:100] for t in actionable]
