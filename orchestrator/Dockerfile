@@ -110,9 +110,14 @@ RUN chmod +x /opt/orchestrator/start.sh
 ENV PYTHONPATH="/opt/orchestrator:/opt/agent:/opt/packages"
 
 # ── NODE_PATH: allow require() of globally installed npm packages ──
-# ── npm registry: use China mirror (ECI VPC can't reach npmjs.org) ──
+# ── China VPC mirrors: npm registry + binary download CDNs ──
 ENV NODE_PATH="/usr/local/lib/node_modules" \
-    NPM_CONFIG_REGISTRY="https://registry.npmmirror.com"
+    NPM_CONFIG_REGISTRY="https://registry.npmmirror.com" \
+    PLAYWRIGHT_DOWNLOAD_HOST="https://cdn.npmmirror.com/binaries/playwright" \
+    PUPPETEER_DOWNLOAD_BASE_URL="https://cdn.npmmirror.com/binaries/chrome-for-testing" \
+    ELECTRON_MIRROR="https://cdn.npmmirror.com/binaries/electron/" \
+    SASS_BINARY_SITE="https://cdn.npmmirror.com/binaries/node-sass" \
+    PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
 
 WORKDIR ${WORKSPACE_DIR}
 USER node
