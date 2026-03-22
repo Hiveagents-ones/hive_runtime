@@ -131,10 +131,19 @@ def _detect_loop(recent: list[dict]) -> tuple[bool, str]:
     descs = [t["desc"][:100] for t in recent]
 
     # Pattern 1: Same command repeated N times
-    counts = Counter(descs)
-    for desc, count in counts.most_common(3):
-        if count >= _LOOP_THRESHOLD:
-            return True, f"repeated {count}x: {desc}"
+    # Exclude progress-tracking tools (TodoWrite updates are normal)
+    non_progress = [t for t in recent if t["name"] not in ("TodoWrite",)]
+    if non_progress:
+        np_descs = [t["desc"][:100] for t in non_progress]
+        counts = Counter(np_descs)
+        for desc, count in counts.most_common(3):
+            if count >= _LOOP_THRESHOLD:
+                return True, f"repeated {count}x: {desc}"
+    else:
+        counts = Counter(descs)
+        for desc, count in counts.most_common(3):
+            if count >= _LOOP_THRESHOLD:
+                return True, f"repeated {count}x: {desc}"
 
     # Pattern 2: TaskOutput polling same task 3+ times
     polls = [t for t in recent if "TaskOutput" in t["name"]]
