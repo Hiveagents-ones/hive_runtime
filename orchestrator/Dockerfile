@@ -63,6 +63,7 @@ RUN pip3 install --no-cache-dir --break-system-packages \
     && rm /tmp/requirements.txt
 
 # ── Agent server code (reused by spawned agent processes) ─
+COPY deploy/agent/claude_runner.py /opt/agent/claude_runner.py
 COPY deploy/agent/agent_server /opt/agent/agent_server
 
 # ── Peer-comm MCP server (A2A inter-agent communication) ──
