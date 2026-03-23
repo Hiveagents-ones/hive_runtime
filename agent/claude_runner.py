@@ -154,16 +154,19 @@ def _detect_loop(recent: list[dict]) -> tuple[bool, str]:
         if len(set(targets)) == 1:
             return True, f"polling same task {len(polls)}x: {targets[0]}"
 
-    # Pattern 3: install → check → remove → install cycle
-    cycle_kw = (
-        "npm install", "rm -rf", "yarn install", "yarn add",
-        "npm cache clean", "pnpm install",
+    # Pattern 3: install → remove → install cycle
+    # Only triggers when BOTH install AND remove commands appear,
+    # indicating a genuine retry loop (not just installing packages).
+    install_kw = ("npm install", "yarn install", "yarn add", "pnpm install")
+    remove_kw = ("rm -rf", "npm cache clean", "rm -f node_modules",
+                 "rm -rf node_modules")
+    install_hits = sum(
+        1 for d in descs if any(k in d.lower() for k in install_kw)
     )
-    cycle_hits = sum(
-        1 for d in descs
-        if any(k in d.lower() for k in cycle_kw)
+    remove_hits = sum(
+        1 for d in descs if any(k in d.lower() for k in remove_kw)
     )
-    if cycle_hits >= 4:
+    if install_hits >= 2 and remove_hits >= 2:
         return True, "install/remove cycle detected"
 
     return False, ""
