@@ -59,8 +59,8 @@ RUN npm install -g typescript typescript-language-server
 # Pre-installed to avoid 10+ min download in China VPC at runtime.
 # Browsers stored in /opt/playwright-browsers (accessible by all users).
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers
-# Step 1: Playwright npm package
-RUN npm install -g playwright \
+# Step 1: Playwright npm packages (core + test runner)
+RUN npm install -g playwright @playwright/test \
     && mkdir -p /opt/playwright-browsers
 # Step 2: Chromium binary + ALL system deps (via playwright install-deps)
 RUN sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
