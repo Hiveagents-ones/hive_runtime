@@ -21,7 +21,7 @@ LABEL description="HiveCore Orchestrator — single-container multi-agent execut
 ARG USE_CHINA_MIRROR=false
 
 # ── Environment defaults ───────────────────────────────────
-ENV NODE_ENV=production \
+ENV NODE_ENV=development \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     WORKSPACE_DIR=/workspace \
