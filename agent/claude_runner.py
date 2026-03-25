@@ -78,6 +78,7 @@ class RunResult:
     elapsed: float = 0.0
     loop_reason: str = ""
     tool_history: list[dict] = field(default_factory=list)
+    usage: dict[str, Any] = field(default_factory=dict)
 
     @property
     def success(self) -> bool:
@@ -139,9 +140,20 @@ def _detect_loop(recent: list[dict]) -> tuple[bool, str]:
         "TodoWrite", "Read", "read", "Glob", "Grep", "grep",
         "Write", "Edit",  # editing same file multiple times is normal
     )
-    actionable = [t for t in recent if t["name"] not in _BENIGN_TOOLS]
-    if actionable:
-        act_descs = [t["desc"][:100] for t in actionable]
+    # Edit-aware: only count actionable tools AFTER the last Edit/Write.
+    # If the agent edits code between repeated builds, those builds are
+    # fix-verify cycles — not loops.
+    _EDIT_TOOLS = {"Write", "Edit"}
+    last_edit_idx = -1
+    for i, t in enumerate(recent):
+        if t["name"] in _EDIT_TOOLS:
+            last_edit_idx = i
+    actionable_after_edit = [
+        t for i, t in enumerate(recent)
+        if t["name"] not in _BENIGN_TOOLS and i > last_edit_idx
+    ]
+    if actionable_after_edit:
+        act_descs = [t["desc"][:100] for t in actionable_after_edit]
         counts = Counter(act_descs)
         for desc, count in counts.most_common(3):
             if count >= _LOOP_THRESHOLD:
@@ -353,10 +365,11 @@ class ClaudeRunner:
         _turn_count = 0
         _tool_count = 0
         _loop_reason = ""
+        _usage: dict[str, Any] = {}
 
         # ── Stream reader ────────────────────────────────────────
         async def _read_stream() -> None:
-            nonlocal _last_activity, _turn_count, _tool_count, _loop_reason
+            nonlocal _last_activity, _turn_count, _tool_count, _loop_reason, _usage
 
             buf = b""
             while True:
@@ -460,6 +473,18 @@ class ClaudeRunner:
                             elif block.get("type") == "text":
                                 text_chunks.append(block["text"])
 
+                    elif etype == "result":
+                        # Extract token usage from the result event
+                        result_usage = evt.get("usage")
+                        if isinstance(result_usage, dict):
+                            _usage.update(result_usage)
+                            logger.info(
+                                "[%s] Token usage: input=%d, output=%d",
+                                phase,
+                                result_usage.get("input_tokens", 0),
+                                result_usage.get("output_tokens", 0),
+                            )
+
         # ── Idle watchdog ────────────────────────────────────────
         async def _idle_watchdog() -> None:
             nonlocal _last_activity
@@ -543,4 +568,5 @@ class ClaudeRunner:
             elapsed=elapsed,
             loop_reason=_loop_reason,
             tool_history=tool_history,
+            usage=_usage,
         )

@@ -283,9 +283,11 @@ class HiveCoreAgentExecutor(AgentExecutor):
         _error_retry_counts: dict[str, int] = {}
         _ERROR_MAX_RETRIES = 2  # max retries per task for timeout/errors
 
-        # Wait config
-        max_idle_seconds = 600  # 10 min max wait for blocked tasks
-        short_wait = 6  # seconds to wait when no blocked tasks remain
+        # Wait config — in continuous-roundtable mode the orchestrator
+        # sets AGENT_IDLE_TIMEOUT to a large value (e.g. 600) so the
+        # agent stays alive between coding and fix rounds.
+        short_wait = int(os.environ.get("AGENT_IDLE_TIMEOUT", "6"))
+        max_idle_seconds = max(short_wait, 600)  # blocked-task ceiling
         idle_since: float | None = None
 
         while True:
@@ -911,7 +913,6 @@ class HiveCoreAgentExecutor(AgentExecutor):
         agent_mcp = os.environ.get("AGENT_MCP_CONFIG", "")
 
         idle_timeout = int(os.environ.get("CLAUDE_CODE_IDLE_TIMEOUT", "300"))
-        usage_data: dict[str, Any] = {}
 
         # A2A event callback: forward tool calls to the A2A event queue
         async def _on_tool_call(turn: int, name: str, desc: str, elapsed: float) -> None:
@@ -949,11 +950,13 @@ class HiveCoreAgentExecutor(AgentExecutor):
             )
             self._current_process = None
 
+            usage_data = result.usage
             logger.info(
                 "[%s] Claude Code CLI finished: rc=%d, turns=%d, "
-                "tools=%d, %.1fs",
+                "tools=%d, %.1fs, usage=%s",
                 self.role, result.return_code,
                 result.turn_count, result.tool_count, result.elapsed,
+                {k: usage_data.get(k, 0) for k in ("input_tokens", "output_tokens")} if usage_data else "empty",
             )
 
             if result.loop_detected:
@@ -979,7 +982,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 "success": False,
                 "output": "",
                 "error": str(exc),
-                "usage": usage_data,
+                "usage": {},
             }
         finally:
             self._current_process = None
