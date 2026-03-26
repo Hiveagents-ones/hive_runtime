@@ -476,6 +476,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 "elapsed_seconds": round(elapsed, 1),
                 "output": result["output"][:10_000],
                 "error": result.get("error", ""),
+                "usage": result.get("usage", {}),
             }
             task_results.append(task_result)
 
