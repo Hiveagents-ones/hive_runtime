@@ -148,6 +148,7 @@ def build_agent_card(config: dict) -> AgentCard:
     role = config["role"]
     description = config["description"] or f"HiveCore {role} agent"
 
+    # A2A SDK uses camelCase field names (Pydantic aliases)
     return AgentCard(
         name=f"HiveCore-{role}",
         description=description,
@@ -158,8 +159,8 @@ def build_agent_card(config: dict) -> AgentCard:
             push_notifications=False,
         ),
         skills=_parse_skills(config["skills_json"], role),
-        default_input_modes=["text/plain", "application/json"],
-        default_output_modes=["text/plain", "application/json"],
+        defaultInputModes=["text/plain", "application/json"],
+        defaultOutputModes=["text/plain", "application/json"],
     )
 
 
