@@ -112,6 +112,13 @@ CLAUDE_EOF
 
 echo "[Orchestrator] Global CLAUDE.md installed"
 
+# ── Install Claude Code skills ───────────────────────────────
+if [ -d /opt/skills ]; then
+    mkdir -p /home/node/.claude/skills
+    cp -r /opt/skills/* /home/node/.claude/skills/
+    echo "[Orchestrator] Skills installed: $(ls /home/node/.claude/skills | tr '\n' ' ')"
+fi
+
 # ── Hot-code update from OSS bundle ─────────────────────────
 # CODE_BUNDLE_URL is injected by the backend when launching ECI.
 # This allows pure-code changes without rebuilding the Docker image.
