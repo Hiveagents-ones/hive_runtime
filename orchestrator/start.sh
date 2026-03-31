@@ -15,12 +15,65 @@ git config --global user.email "agent@hivecore.local"
 git config --global user.name "HiveCore Agent"
 git config --global init.defaultBranch main
 
-# ── MCP config injection ─────────────────────────────────
-if [ -n "$MCP_CONFIG" ]; then
-    echo "[Orchestrator] Installing MCP config..."
-    mkdir -p /home/node/.claude
-    echo "$MCP_CONFIG" > /home/node/.claude/settings.json
-fi
+# ── MCP config + Hooks injection ──────────────────────────
+mkdir -p /home/node/.claude/hooks
+
+# Hook script: log MCP tool results to stderr (appears in container logs)
+cat > /home/node/.claude/hooks/log-mcp-result.sh << 'HOOKEOF'
+#!/bin/bash
+# PostToolUse hook: log MCP tool name + result summary to stderr
+INPUT=$(cat)
+TOOL=$(echo "$INPUT" | python3 -c "import sys,json; print(json.load(sys.stdin).get('tool_name',''))" 2>/dev/null)
+# Only log MCP tools (mcp__*) to avoid noise
+case "$TOOL" in mcp__*)
+    RESULT=$(echo "$INPUT" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+r=d.get('tool_response','')
+if isinstance(r, dict): r=json.dumps(r,ensure_ascii=False)
+print(str(r)[:500])
+" 2>/dev/null)
+    echo "[MCP-Hook] $TOOL → $RESULT" >&2
+    ;;
+esac
+exit 0
+HOOKEOF
+chmod +x /home/node/.claude/hooks/log-mcp-result.sh
+
+# Build settings.json with MCP config + hooks
+python3 -c "
+import json, sys, os
+
+settings = {}
+
+# Merge MCP config if provided
+mcp_raw = os.environ.get('MCP_CONFIG', '')
+if mcp_raw:
+    try:
+        mcp = json.loads(mcp_raw)
+        settings.update(mcp)
+    except: pass
+
+# Add PostToolUse hook for MCP tool result logging
+settings['hooks'] = {
+    'PostToolUse': [
+        {
+            'matcher': 'mcp__.*',
+            'hooks': [
+                {
+                    'type': 'command',
+                    'command': '/home/node/.claude/hooks/log-mcp-result.sh',
+                    'timeout': 5
+                }
+            ]
+        }
+    ]
+}
+
+with open('/home/node/.claude/settings.json', 'w') as f:
+    json.dump(settings, f, ensure_ascii=False, indent=2)
+"
+echo "[Orchestrator] Settings with MCP hooks installed"
 
 # ── Global CLAUDE.md — applies to ALL Claude Code CLI runs ──
 # Agents, self-test, and acceptance all inherit these instructions.
@@ -58,6 +111,23 @@ If a download hangs, check that you are using the correct mirror.
 CLAUDE_EOF
 
 echo "[Orchestrator] Global CLAUDE.md installed"
+
+# ── Hot-code update from OSS bundle ─────────────────────────
+# CODE_BUNDLE_URL is injected by the backend when launching ECI.
+# This allows pure-code changes without rebuilding the Docker image.
+if [ -n "$CODE_BUNDLE_URL" ]; then
+    echo "[Orchestrator] Hot-code update: $CODE_BUNDLE_URL"
+    BUNDLE_TMP="/tmp/_code_bundle.tar.gz"
+    if curl -sfL -o "$BUNDLE_TMP" "$CODE_BUNDLE_URL"; then
+        sudo tar xzf "$BUNDLE_TMP" -C /opt
+        sudo chmod -R a+rX /opt/orchestrator /opt/packages 2>/dev/null || true
+        rm -f "$BUNDLE_TMP"
+        echo "[Orchestrator] Code bundle applied successfully"
+    else
+        echo "[Orchestrator] WARNING: code bundle download failed"
+    fi
+fi
+
 echo "[Orchestrator] Workspace ready, launching orchestrator..."
 
 # ── Launch container orchestrator ─────────────────────────

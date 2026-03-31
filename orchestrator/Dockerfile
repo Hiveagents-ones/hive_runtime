@@ -27,12 +27,10 @@ ENV NODE_ENV=development \
     WORKSPACE_DIR=/workspace \
     CLAUDE_CODE_MAX_TURNS=30
 
-# ── Conditionally use China mirrors ────────────────────────
-RUN if [ "$USE_CHINA_MIRROR" = "true" ]; then \
-        sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
-        sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list 2>/dev/null || true; \
-        npm config set registry https://registry.npmmirror.com; \
-    fi
+# ── China mirrors (always — builds happen on Aliyun ECS) ───
+RUN sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
+    sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list 2>/dev/null || true \
+    && npm config set registry https://registry.npmmirror.com
 
 # ── System packages ───────────────────────────────────────
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -57,7 +55,6 @@ RUN npm install -g typescript typescript-language-server
 
 # ── Playwright + Chromium (acceptance browser testing) ────
 # Pre-installed to avoid 10+ min download in China VPC at runtime.
-# Browsers stored in /opt/playwright-browsers (accessible by all users).
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers
 # Step 1: Playwright npm packages (core + test runner + MCP server)
 RUN npm install -g playwright @playwright/test @playwright/mcp \

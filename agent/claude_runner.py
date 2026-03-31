@@ -472,6 +472,13 @@ class ClaudeRunner:
 
                             elif block.get("type") == "text":
                                 text_chunks.append(block["text"])
+                                # Log agent reasoning (truncated)
+                                _txt = block["text"].strip()
+                                if _txt and len(_txt) > 10:
+                                    logger.info(
+                                        "[%s] 💭 %s",
+                                        phase, _txt[:300],
+                                    )
 
                     elif etype == "result":
                         # Extract token usage from the result event

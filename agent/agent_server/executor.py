@@ -619,6 +619,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
             f"Your working directory is: {self.working_dir}\n"
             f"Create all files directly in this directory or its subdirectories.\n"
             f"Do NOT create a project-name wrapper directory.\n"
+            f"**NEVER `cd` to or modify files in `/workspace/delivery/`** — "
+            f"that directory is managed by the orchestrator. All your edits "
+            f"MUST stay within `{self.working_dir}`.\n"
             f"After completing your work, commit and push to origin. "
             f"See CLAUDE.md for git workflow."
         )
@@ -650,6 +653,39 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 f"schema to contracts/."
             )
             parts.append("\n".join(shared_lines))
+
+            # ── Inject all contract files so agents see the full spec ──
+            contracts_dir = os.path.join(shared_dir, "contracts")
+            if os.path.isdir(contracts_dir):
+                contract_parts = []
+                try:
+                    for fname in sorted(os.listdir(contracts_dir)):
+                        fpath = os.path.join(contracts_dir, fname)
+                        if not os.path.isfile(fpath):
+                            continue
+                        if fname.startswith("_"):
+                            continue
+                        with open(fpath, encoding="utf-8") as _cf:
+                            content = _cf.read().strip()
+                        if content:
+                            ext = os.path.splitext(fname)[1]
+                            lang = "json" if ext == ".json" else "markdown"
+                            contract_parts.append(
+                                f"### {fname}\n```{lang}\n"
+                                f"{content[:3000]}\n```"
+                            )
+                except Exception:
+                    pass
+                if contract_parts:
+                    parts.append(
+                        "## API Contracts (Team Consensus — MANDATORY)\n\n"
+                        "The following API contracts were agreed upon during "
+                        "team consensus. You **MUST** follow these exactly.\n"
+                        "If you need endpoints NOT listed here, implement them "
+                        "AND write the spec to `/workspace/shared/contracts/` "
+                        "so other agents and acceptance can see it.\n\n"
+                        + "\n\n".join(contract_parts)
+                    )
 
         # Domain knowledge from skills (injected during Phase A-1)
         skill_section = self._load_skill_knowledge()
@@ -1001,6 +1037,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
             f"Your working directory is: {self.working_dir}\n"
             f"Create all files directly in this directory or its subdirectories.\n"
             f"Do NOT create a project-name wrapper directory.\n"
+            f"**NEVER `cd` to or modify files in `/workspace/delivery/`** — "
+            f"that directory is managed by the orchestrator. All your edits "
+            f"MUST stay within `{self.working_dir}`.\n"
             f"After completing your work, commit and push to origin. "
             f"See CLAUDE.md for git workflow."
         )
