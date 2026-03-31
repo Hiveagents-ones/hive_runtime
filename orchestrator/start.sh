@@ -44,7 +44,7 @@ chmod +x /home/node/.claude/hooks/log-mcp-result.sh
 python3 -c "
 import json, sys, os
 
-settings = {}
+settings = {'language': '中文'}
 
 # Merge MCP config if provided
 mcp_raw = os.environ.get('MCP_CONFIG', '')
