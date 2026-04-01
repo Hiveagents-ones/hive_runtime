@@ -44,7 +44,8 @@ logger = logging.getLogger(__name__)
 
 # ── Circuit breaker constants ────────────────────────────────────────
 _LOOP_WINDOW = 10       # sliding window size
-_LOOP_THRESHOLD = 3     # same pattern N times = loop
+_LOOP_WARN_THRESHOLD = 3  # same pattern N times = soft warning
+_LOOP_KILL_THRESHOLD = 4  # same pattern N times = hard kill
 _LOOP_RC = -2           # return code for loop kills
 
 
@@ -120,14 +121,17 @@ def _format_tool_desc(tool_name: str, tool_input: dict[str, Any]) -> str:
     return tool_name
 
 
-def _detect_loop(recent: list[dict]) -> tuple[bool, str]:
+def _detect_loop(recent: list[dict]) -> tuple[str, str]:
     """Detect repetitive patterns in a sliding window of tool calls.
 
     Returns:
-        (is_loop, description) tuple.
+        (severity, description) tuple where severity is one of:
+        - "" (no loop)
+        - "warn" (approaching loop, agent should reflect)
+        - "kill" (confirmed loop, process should be terminated)
     """
-    if len(recent) < _LOOP_THRESHOLD:
-        return False, ""
+    if len(recent) < _LOOP_WARN_THRESHOLD:
+        return "", ""
 
     descs = [t["desc"][:100] for t in recent]
 
@@ -156,15 +160,21 @@ def _detect_loop(recent: list[dict]) -> tuple[bool, str]:
         act_descs = [t["desc"][:100] for t in actionable_after_edit]
         counts = Counter(act_descs)
         for desc, count in counts.most_common(3):
-            if count >= _LOOP_THRESHOLD:
-                return True, f"repeated {count}x: {desc}"
+            if count >= _LOOP_KILL_THRESHOLD:
+                return "kill", f"repeated {count}x: {desc}"
+            if count >= _LOOP_WARN_THRESHOLD:
+                return "warn", f"repeated {count}x: {desc}"
 
-    # Pattern 2: TaskOutput polling same task 3+ times
+    # Pattern 2: TaskOutput polling same task
     polls = [t for t in recent if "TaskOutput" in t["name"]]
-    if len(polls) >= _LOOP_THRESHOLD:
+    if len(polls) >= _LOOP_KILL_THRESHOLD:
         targets = [t["desc"] for t in polls]
         if len(set(targets)) == 1:
-            return True, f"polling same task {len(polls)}x: {targets[0]}"
+            return "kill", f"polling same task {len(polls)}x: {targets[0]}"
+    elif len(polls) >= _LOOP_WARN_THRESHOLD:
+        targets = [t["desc"] for t in polls]
+        if len(set(targets)) == 1:
+            return "warn", f"polling same task {len(polls)}x: {targets[0]}"
 
     # Pattern 3: install → remove → install cycle
     # Only triggers when BOTH install AND remove commands appear,
@@ -179,9 +189,9 @@ def _detect_loop(recent: list[dict]) -> tuple[bool, str]:
         1 for d in descs if any(k in d.lower() for k in remove_kw)
     )
     if install_hits >= 2 and remove_hits >= 2:
-        return True, "install/remove cycle detected"
+        return "kill", "install/remove cycle detected"
 
-    return False, ""
+    return "", ""
 
 
 def _extract_text_from_stream_json(raw_output: str) -> str:
@@ -365,11 +375,12 @@ class ClaudeRunner:
         _turn_count = 0
         _tool_count = 0
         _loop_reason = ""
+        _warned = False
         _usage: dict[str, Any] = {}
 
         # ── Stream reader ────────────────────────────────────────
         async def _read_stream() -> None:
-            nonlocal _last_activity, _turn_count, _tool_count, _loop_reason, _usage
+            nonlocal _last_activity, _turn_count, _tool_count, _loop_reason, _warned, _usage
 
             buf = b""
             while True:
@@ -448,13 +459,30 @@ class ClaudeRunner:
                                 })
                                 if len(_recent_window) > _LOOP_WINDOW:
                                     _recent_window.pop(0)
-                                is_loop, reason = _detect_loop(
+                                severity, reason = _detect_loop(
                                     _recent_window,
                                 )
-                                if is_loop:
+                                if severity == "warn" and not _warned:
+                                    _warned = True
+                                    logger.warning(
+                                        "[%s] Circuit breaker WARNING: %s "
+                                        "(turn %d, %.0fs) — "
+                                        "agent has one more chance",
+                                        phase, reason,
+                                        _turn_count, elapsed,
+                                    )
+                                    self._sse.on_progress(
+                                        phase="cli_activity",
+                                        message=(
+                                            f"⚠️ [{phase}] 循环预警: "
+                                            f"{reason}，"
+                                            f"请修改后再重试"
+                                        ),
+                                    )
+                                elif severity == "kill":
                                     _loop_reason = reason
                                     logger.warning(
-                                        "[%s] Circuit breaker: %s "
+                                        "[%s] Circuit breaker KILL: %s "
                                         "(turn %d, %.0fs)",
                                         phase, reason,
                                         _turn_count, elapsed,
@@ -462,8 +490,8 @@ class ClaudeRunner:
                                     self._sse.on_progress(
                                         phase="cli_activity",
                                         message=(
-                                            f"⚠️ [{phase}] 循环检测: "
-                                            f"{reason}，中断..."
+                                            f"🛑 [{phase}] 循环确认: "
+                                            f"{reason}，终止进程"
                                         ),
                                     )
                                     proc.kill()

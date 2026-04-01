@@ -283,6 +283,12 @@ class HiveCoreAgentExecutor(AgentExecutor):
         _error_retry_counts: dict[str, int] = {}
         _ERROR_MAX_RETRIES = 2  # max retries per task for timeout/errors
 
+        # Loop (circuit-breaker) retry tracking: when a task triggers
+        # the circuit breaker, retry ONCE with a reflective prompt that
+        # tells the agent what went wrong and asks for a different approach.
+        _loop_retry_counts: dict[str, int] = {}
+        _LOOP_MAX_RETRIES = 1  # one reflection retry per task
+
         # Wait config — in continuous-roundtable mode the orchestrator
         # sets AGENT_IDLE_TIMEOUT to a large value (e.g. 600) so the
         # agent stays alive between coding and fix rounds.
@@ -469,6 +475,60 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 # Brief backoff before retry
                 await asyncio.sleep(5 * (err_retries + 1))
                 continue  # Back to while loop — retries same task
+
+            # ── Loop (circuit-breaker) reflection retry ────────
+            is_loop = (
+                not success
+                and "loop detected" in error_text.lower()
+            )
+            loop_retries = _loop_retry_counts.get(tid, 0)
+            if is_loop and loop_retries < _LOOP_MAX_RETRIES:
+                _loop_retry_counts[tid] = loop_retries + 1
+                task_item.status = TaskItemStatus.PENDING
+                task_item.output = None
+                task_item.error = None
+                board.current_task_id = None
+
+                # Inject reflection context so the next run knows
+                # what went wrong and must take a different approach.
+                loop_detail = error_text.replace("Loop detected: ", "")
+                task_item.description = (
+                    f"⚠️ 反思重试：你上一次执行此任务时触发了循环熔断 "
+                    f"({loop_detail})。\n"
+                    f"请分析失败原因，采用完全不同的方法完成任务。\n"
+                    f"如果某个验证步骤确实无法通过，跳过它并在说明中"
+                    f"标注原因，不要重复尝试同一命令。\n\n"
+                    f"--- 原始任务 ---\n"
+                    f"{task_item.description}"
+                )
+
+                logger.info(
+                    "[%s] Task %s hit circuit breaker (%s), "
+                    "reflection retry %d/%d — re-queuing with "
+                    "reflective prompt",
+                    self.role, tid, loop_detail[:80],
+                    loop_retries + 1, _LOOP_MAX_RETRIES,
+                )
+                reflect_msg = new_agent_text_message(
+                    f"[{self.role}] Task {tid} 循环熔断 "
+                    f"({loop_detail[:60]}), "
+                    f"反思重试 ({loop_retries + 1}/{_LOOP_MAX_RETRIES})",
+                    task.context_id,
+                    task.id,
+                )
+                await event_queue.enqueue_event(
+                    TaskStatusUpdateEvent(
+                        task_id=task.id,
+                        context_id=task.context_id,
+                        status=TaskStatus(
+                            state=TaskState.working,
+                            message=reflect_msg,
+                        ),
+                        final=False,
+                    )
+                )
+                await asyncio.sleep(3)
+                continue  # Back to while loop — retries with reflection
 
             task_result = {
                 "task_id": tid,
