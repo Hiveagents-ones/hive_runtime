@@ -194,20 +194,48 @@ async def get_taskboard():
 async def add_tasks(req: AddTasksRequest):
     """Add one or more tasks to the board.
 
-    Tasks are appended to the board's task dict. Duplicate task_ids are
-    rejected.
+    If a task_id already exists, it is replaced (upsert semantics) so that
+    fix rounds can reuse requirement-based task IDs without conflicts.
     """
     board = _get_board()
     for schema in req.tasks:
-        if schema.task_id in board.tasks:
-            raise HTTPException(
-                409, f"Task {schema.task_id} already exists"
-            )
         item = _schema_to_task_item(schema)
-        board.add_task(item)
+        if schema.task_id in board.tasks:
+            logger.info(
+                "Replacing existing task %s (was %s)",
+                item.task_id, board.tasks[schema.task_id].status.value,
+            )
+            board.tasks[schema.task_id] = item
+        else:
+            board.add_task(item)
         logger.info("Added task %s: %s", item.task_id, item.description[:80])
 
     _notify_wake()
+    return _board_response(board)
+
+
+@router.delete("/tasks", response_model=TaskBoardResponse)
+async def clear_completed_tasks():
+    """Remove all completed/failed/cancelled tasks from the board.
+
+    Called by the orchestrator before pushing new fix-round tasks so that
+    stale entries from previous rounds do not cause ID conflicts or confuse
+    the board execution loop.
+    """
+    board = _get_board()
+    removable = [
+        tid for tid, t in board.tasks.items()
+        if t.status in (
+            TaskItemStatus.COMPLETED,
+            TaskItemStatus.FAILED,
+            TaskItemStatus.CANCELLED,
+        )
+    ]
+    for tid in removable:
+        del board.tasks[tid]
+    if board.current_task_id in removable:
+        board.current_task_id = None
+    logger.info("Cleared %d completed/failed tasks from board", len(removable))
     return _board_response(board)
 
 
@@ -280,15 +308,16 @@ async def insert_tasks(req: InsertTasksRequest):
     """
     board = _get_board()
 
-    # Rebuild ordered task dict with insertion
+    # Rebuild ordered task dict with insertion (upsert: replace if exists)
     new_items: list[TaskItem] = []
     for schema in req.tasks:
-        if schema.task_id in board.tasks:
-            raise HTTPException(
-                409, f"Task {schema.task_id} already exists"
-            )
         item = _schema_to_task_item(schema)
         item.assigned_to = board.agent_id
+        if schema.task_id in board.tasks:
+            logger.info(
+                "Insert replacing existing task %s", schema.task_id,
+            )
+            del board.tasks[schema.task_id]
         new_items.append(item)
 
     if not new_items:
