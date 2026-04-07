@@ -63,7 +63,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
         # Work directly in the workspace root (git worktree).
         # No working/delivery subdirectory split — eliminates rsync.
         self.working_dir = self.workspace
-        self.max_turns = int(os.environ.get("CLAUDE_CODE_MAX_TURNS", "30"))
+        # No artificial turn limit — let agents work until done.
+        # Loop prevention relies on idle_timeout (300s) and Claude
+        # Code's built-in loop detection, not turn count.
+        self.max_turns = int(os.environ.get("CLAUDE_CODE_MAX_TURNS", "0"))
         self.model = os.environ.get("CLAUDE_CODE_MODEL", "")
 
         os.makedirs(self.working_dir, exist_ok=True)
@@ -311,15 +314,23 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 if blocked:
                     # Blocked tasks exist — wait for orchestrator to PATCH
                     # them to pending.  The wake event fires instantly when
-                    # that PATCH arrives; timeout is a safety net.
+                    # that PATCH arrives.  No timeout: blocking dependencies
+                    # declared by the team must be honoured — if the
+                    # upstream agent takes 2 hours, we wait 2 hours.
+                    elapsed = (
+                        time.monotonic() - idle_since
+                        if idle_since else 0
+                    )
                     if idle_since is None:
                         idle_since = time.monotonic()
-                    elif time.monotonic() - idle_since > max_idle_seconds:
-                        logger.warning(
-                            "[%s] Timed out waiting for %d blocked task(s)",
-                            self.role, len(blocked),
+                    # Log progress every 5 minutes so it's clear we're
+                    # alive and waiting, not stuck.
+                    if elapsed > 0 and int(elapsed) % 300 < 31:
+                        logger.info(
+                            "[%s] Waiting for %d blocked task(s) "
+                            "(%.0fs elapsed)",
+                            self.role, len(blocked), elapsed,
                         )
-                        break
                     await self._wait_for_wake(timeout=30)
                     continue
                 # No pending AND no blocked — brief wait for late inserts
@@ -834,12 +845,11 @@ class HiveCoreAgentExecutor(AgentExecutor):
         task: Any,
         updater: TaskUpdater,
     ) -> None:
-        """Handle a peer query via a lightweight Claude Code process.
+        """Handle a peer message (question or fix request).
 
-        Peer queries use:
-        - A read-only system prompt (no file writes)
-        - Short max_turns (5) to keep responses concise
-        - No workspace delivery (just answer the question)
+        The receiving agent has full capability to read, edit, build,
+        and push code.  Execution is bounded by idle_timeout (not
+        max_turns) so the agent naturally stops when done.
         """
         await event_queue.enqueue_event(
             TaskStatusUpdateEvent(
@@ -850,18 +860,30 @@ class HiveCoreAgentExecutor(AgentExecutor):
             )
         )
 
+        sender = _get_peer_query_sender(
+            task.history[-1] if task.history else None,
+        )
+
         peer_prompt = (
-            f"You are {self.role}. Another agent on your team is asking "
-            f"you a question. Answer concisely based on your expertise "
-            f"and the code in your workspace ({self.working_dir}).\n\n"
-            f"**Important**: Only READ files — do NOT create, edit, or "
-            f"delete anything. Do NOT commit or push.\n\n"
-            f"## Question\n\n{question}"
+            f"你是 {self.role}，工作目录是 {self.working_dir}。\n"
+            f"队友 {sender} 发来了一条消息。\n\n"
+            f"## 消息内容\n\n{question}\n\n"
+            f"## 你的行动\n\n"
+            f"根据消息内容判断需要做什么：\n"
+            f"- 如果是**提问**：阅读相关代码，简洁回答\n"
+            f"- 如果是**修复请求**：\n"
+            f"  1. 定位问题文件\n"
+            f"  2. 修改代码\n"
+            f"  3. 验证修改（build/test）\n"
+            f"  4. `git add + git commit + git push origin main`\n"
+            f"  5. 回复修复结果摘要\n"
+            f"- 如果是**通知**：确认收到，必要时调整自己的代码\n\n"
+            f"完成后简要回复处理结果。"
         )
 
         result = await self._run_claude_code(
-            peer_prompt, event_queue, task, max_turns=5,
-        )
+            peer_prompt, event_queue, task,
+        )  # max_turns=0 → uses self.max_turns, bounded by idle_timeout
 
         answer = result.get("output", "No answer available.")
         msg = new_agent_text_message(answer, task.context_id, task.id)
@@ -1395,6 +1417,11 @@ class HiveCoreAgentExecutor(AgentExecutor):
         retrying on conflict, we acquire an exclusive file lock
         so only one agent pushes at a time.  The lock holder
         pulls first (to incorporate earlier pushes), then pushes.
+
+        If pull encounters merge conflicts, a short Claude Code CLI
+        session is spawned to intelligently resolve them — reading
+        both sides and producing a merged version that preserves
+        the best of both agents' work.
         """
         import fcntl
 
@@ -1406,48 +1433,135 @@ class HiveCoreAgentExecutor(AgentExecutor):
         try:
             lock_fd = open(lock_path, "w")
         except OSError:
-            # Fallback: use /tmp if repo parent is not writable
             lock_path = "/tmp/.hivecore-push.lock"
             lock_fd = open(lock_path, "w")
 
         try:
-            # Blocking acquire — waits for other agents to finish
             logger.info("[%s] Acquiring push lock...", self.role)
             await asyncio.get_event_loop().run_in_executor(
                 None, lambda: fcntl.flock(lock_fd, fcntl.LOCK_EX),
             )
             logger.info("[%s] Push lock acquired", self.role)
 
-            # Pull latest (another agent may have pushed while we waited)
-            pull = await asyncio.create_subprocess_exec(
-                "git", "pull", "--no-rebase", "-X", "ours",
-                "origin", "main",
-                cwd=repo_dir,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            await asyncio.wait_for(pull.wait(), timeout=60)
+            for attempt in range(3):
+                # Clean up any leftover merge/rebase state
+                for cleanup_cmd in [
+                    ["git", "merge", "--abort"],
+                    ["git", "rebase", "--abort"],
+                ]:
+                    p = await asyncio.create_subprocess_exec(
+                        *cleanup_cmd, cwd=repo_dir,
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE,
+                    )
+                    await asyncio.wait_for(p.wait(), timeout=10)
 
-            # Push
-            push = await asyncio.create_subprocess_exec(
-                "git", "push", "origin", "main",
-                cwd=repo_dir,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            push_out, push_err = await asyncio.wait_for(
-                push.communicate(), timeout=60,
-            )
-            if push.returncode != 0:
-                stderr_text = push_err.decode(errors="replace")
-                logger.warning(
-                    "[%s] Push failed (with lock): %s",
-                    self.role, stderr_text[:200],
+                # Try direct push first
+                push = await asyncio.create_subprocess_exec(
+                    "git", "push", "origin", "main",
+                    cwd=repo_dir,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
                 )
-                return False
+                _, push_err = await asyncio.wait_for(
+                    push.communicate(), timeout=60,
+                )
+                if push.returncode == 0:
+                    logger.info("[%s] Push succeeded", self.role)
+                    return True
 
-            logger.info("[%s] Push succeeded", self.role)
-            return True
+                logger.info(
+                    "[%s] Push non-fast-forward (attempt %d/3), "
+                    "pulling and resolving...",
+                    self.role, attempt + 1,
+                )
+
+                # Pull without auto-resolve — let conflicts stay
+                # as markers so Claude Code can resolve them.
+                pull = await asyncio.create_subprocess_exec(
+                    "git", "pull", "--no-rebase", "--no-edit",
+                    "origin", "main",
+                    "--allow-unrelated-histories",
+                    cwd=repo_dir,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                )
+                pull_out, pull_err = await asyncio.wait_for(
+                    pull.communicate(), timeout=60,
+                )
+
+                if pull.returncode == 0:
+                    # Pull succeeded (auto-merge, no conflicts)
+                    continue  # retry push
+
+                # Pull left conflict markers — check if there are
+                # unresolved conflicts that need Agent resolution.
+                check = await asyncio.create_subprocess_exec(
+                    "git", "diff", "--name-only", "--diff-filter=U",
+                    cwd=repo_dir,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                )
+                check_out, _ = await asyncio.wait_for(
+                    check.communicate(), timeout=10,
+                )
+                conflict_files = check_out.decode().strip()
+
+                if conflict_files:
+                    # Conflicts exist — let Claude Code resolve them
+                    logger.info(
+                        "[%s] Merge conflicts in: %s — "
+                        "spawning Claude Code to resolve",
+                        self.role, conflict_files[:200],
+                    )
+                    resolved = await self._resolve_conflicts_with_cli(
+                        repo_dir, conflict_files,
+                    )
+                    if resolved:
+                        logger.info(
+                            "[%s] Conflicts resolved by Claude Code",
+                            self.role,
+                        )
+                        continue  # retry push
+                    else:
+                        # Claude Code couldn't resolve — fallback
+                        # to -X ours as last resort
+                        logger.warning(
+                            "[%s] Claude Code failed to resolve, "
+                            "falling back to -X ours",
+                            self.role,
+                        )
+                        p = await asyncio.create_subprocess_exec(
+                            "git", "merge", "--abort", cwd=repo_dir,
+                            stdout=asyncio.subprocess.PIPE,
+                            stderr=asyncio.subprocess.PIPE,
+                        )
+                        await asyncio.wait_for(p.wait(), timeout=10)
+                        p = await asyncio.create_subprocess_exec(
+                            "git", "pull", "--no-rebase", "--no-edit",
+                            "-X", "ours", "origin", "main",
+                            "--allow-unrelated-histories",
+                            cwd=repo_dir,
+                            stdout=asyncio.subprocess.PIPE,
+                            stderr=asyncio.subprocess.PIPE,
+                        )
+                        await asyncio.wait_for(p.wait(), timeout=60)
+                        continue  # retry push
+                else:
+                    # No conflict files but pull failed — abort
+                    # and retry
+                    p = await asyncio.create_subprocess_exec(
+                        "git", "merge", "--abort", cwd=repo_dir,
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE,
+                    )
+                    await asyncio.wait_for(p.wait(), timeout=10)
+                    continue
+
+            logger.warning(
+                "[%s] Push failed after 3 attempts", self.role,
+            )
+            return False
 
         except asyncio.TimeoutError:
             logger.warning("[%s] Push timed out", self.role)
@@ -1457,6 +1571,113 @@ class HiveCoreAgentExecutor(AgentExecutor):
             return False
         finally:
             fcntl.flock(lock_fd, fcntl.LOCK_UN)
+
+    async def _resolve_conflicts_with_cli(
+        self, repo_dir: str, conflict_files: str,
+    ) -> bool:
+        """Spawn a short Claude Code CLI to resolve merge conflicts.
+
+        The repo is in a merge-conflict state with ``<<<<<<<`` markers.
+        Claude Code reads the conflicting files, understands both sides,
+        and writes a resolved version that preserves both agents' work.
+
+        Args:
+            repo_dir: Git working directory with conflicts.
+            conflict_files: Newline-separated list of conflicting files.
+
+        Returns:
+            True if all conflicts were resolved and committed.
+        """
+        prompt = (
+            "The git repository has merge conflicts from pulling "
+            "another agent's work.  Resolve ALL conflicts:\n\n"
+            f"Conflicting files:\n{conflict_files}\n\n"
+            "For each file:\n"
+            "1. Read the file — it has <<<<<<< ======= >>>>>>> markers\n"
+            "2. Understand BOTH sides (HEAD = your work, incoming = "
+            "teammate's work)\n"
+            "3. Write a version that COMBINES both — keep all features "
+            "from both sides\n"
+            "4. Remove ALL conflict markers\n"
+            "5. Run `git add <file>`\n\n"
+            "After resolving ALL files:\n"
+            "- Run `git commit --no-edit` to complete the merge\n"
+            "- Do NOT run git push\n\n"
+            "IMPORTANT: Do NOT delete either side's code. Merge them "
+            "together. If both sides define the same function differently, "
+            "keep the more complete version."
+        )
+
+        import shutil
+        claude_bin = shutil.which("claude")
+        if not claude_bin:
+            logger.warning("[%s] Claude CLI not found", self.role)
+            return False
+
+        cmd = [
+            claude_bin, "--print",
+            "--output-format", "text",
+            "--dangerously-skip-permissions",
+        ]
+
+        model = os.environ.get(
+            "SANDBOX_CLAUDE_CODE_MODEL",
+            os.environ.get("CLAUDE_CODE_MODEL", ""),
+        )
+        if model:
+            cmd.extend(["--model", model])
+
+        env = {**os.environ}
+
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                *cmd,
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                cwd=repo_dir,
+                env=env,
+            )
+            proc.stdin.write(prompt.encode("utf-8"))
+            await proc.stdin.drain()
+            proc.stdin.close()
+            # No max_turns limit — rely on idle timeout (same as
+            # normal Agent tasks) to prevent loops.  Claude Code
+            # CLI has its own built-in loop detection.
+            _, stderr = await asyncio.wait_for(
+                proc.communicate(), timeout=600,
+            )
+
+            # Check if conflicts are resolved
+            check = await asyncio.create_subprocess_exec(
+                "git", "diff", "--name-only", "--diff-filter=U",
+                cwd=repo_dir,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            check_out, _ = await asyncio.wait_for(
+                check.communicate(), timeout=10,
+            )
+            remaining = check_out.decode().strip()
+            if not remaining:
+                return True
+
+            logger.warning(
+                "[%s] Unresolved after CLI: %s",
+                self.role, remaining[:200],
+            )
+            return False
+
+        except asyncio.TimeoutError:
+            logger.warning(
+                "[%s] Conflict resolution CLI timed out", self.role,
+            )
+            return False
+        except Exception as exc:
+            logger.warning(
+                "[%s] Conflict resolution error: %s", self.role, exc,
+            )
+            return False
             lock_fd.close()
 
     async def _ensure_gitignore_in(self, repo_dir: str) -> None:

@@ -63,19 +63,29 @@ def create_server() -> FastMCP:
         return "\n".join(lines)
 
     @mcp.tool()
-    async def ask_peer(agent_id: str, question: str) -> str:
-        """Ask another agent a question via A2A protocol.
+    async def ask_peer(agent_id: str, message: str) -> str:
+        """Send a message to another agent via A2A protocol.
 
-        Use this when you need information from a team member, such as:
-        - API schemas or interface definitions
-        - Design decisions or architecture details
-        - Status of their work or file locations
+        Use this to communicate with team members. Common scenarios:
 
-        The target agent will answer based on their expertise and workspace.
+        **Asking questions:**
+        - "你的 API 认证接口的请求格式是什么？"
+        - "你的后端服务跑在哪个端口？"
+
+        **Requesting fixes (the other agent will modify code and push):**
+        - "验收发现 JWT_SECRET 使用了默认值，请修复并 git push"
+        - "前端调用 /api/tracking/event 返回 400，请检查 event_type 字段格式"
+
+        **Notifying about changes:**
+        - "我已经修改了 API 请求格式，从 camelCase 改为 snake_case"
+
+        The target agent will process your message in their own workspace.
+        If you request a fix, they have full capability to edit files,
+        rebuild, and git push.
 
         Args:
-            agent_id: The ID of the agent to ask (from list_peers).
-            question: Your question in natural language.
+            agent_id: The ID of the agent (from list_peers).
+            message: Your question, fix request, or notification.
 
         Returns:
             The agent's response text.
@@ -93,7 +103,7 @@ def create_server() -> FastMCP:
             return f"No URL configured for agent '{agent_id}'."
 
         try:
-            return await _send_a2a_query(target_url, agent_id, question)
+            return await _send_a2a_query(target_url, agent_id, message)
         except Exception as exc:
             logger.warning("ask_peer failed for %s: %s", agent_id, exc)
             return f"Failed to reach agent '{agent_id}': {exc}"
@@ -139,7 +149,7 @@ async def _send_a2a_query(
         ),
     )
 
-    async with httpx.AsyncClient(timeout=90) as http_client:
+    async with httpx.AsyncClient(timeout=600) as http_client:
         client = A2AClient(httpx_client=http_client, url=target_url)
         response = await client.send_message(request)
 
