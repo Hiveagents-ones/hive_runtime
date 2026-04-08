@@ -9,19 +9,43 @@ echo "[Agent] Workspace: ${WORKSPACE_DIR:-/workspace}"
 echo "[Agent] ========================================="
 
 # ── Workspace initialisation ──────────────────────────────────
-# The workspace is a git worktree created by the orchestrator.
-# Just ensure directories exist and are writable.
+# The workspace may be a volume mount pre-populated by the orchestrator
+# (sidecar mode) or an empty dir to be populated later (process mode).
 sudo mkdir -p "${WORKSPACE_DIR}"
 sudo chown -R node:node "${WORKSPACE_DIR}"
+
+# In sidecar mode, /home/node/.claude may be a volume mount
+# pre-populated by the orchestrator with skills and CLAUDE.md.
+if [ -d /home/node/.claude ]; then
+    sudo chown -R node:node /home/node/.claude
+fi
 
 echo "[Agent] Workspace ready"
 
 # ── MCP config injection ──────────────────────────────────────
-# If MCP_CONFIG env var is set (JSON), write it to ~/.claude/settings.json
+# In sidecar mode, orchestrator writes settings.json to the home volume.
+# MCP_CONFIG env var (if set) merges into / overrides the existing file.
 if [ -n "$MCP_CONFIG" ]; then
     echo "[Agent] Installing MCP config..."
     mkdir -p /home/node/.claude
-    echo "$MCP_CONFIG" > /home/node/.claude/settings.json
+    if [ -f /home/node/.claude/settings.json ]; then
+        # Merge: orchestrator's settings + env override
+        python3 -c "
+import json, os
+existing = {}
+try:
+    with open('/home/node/.claude/settings.json') as f:
+        existing = json.load(f)
+except Exception:
+    pass
+override = json.loads(os.environ.get('MCP_CONFIG', '{}'))
+existing.update(override)
+with open('/home/node/.claude/settings.json', 'w') as f:
+    json.dump(existing, f, indent=2)
+"
+    else
+        echo "$MCP_CONFIG" > /home/node/.claude/settings.json
+    fi
     echo "[Agent] MCP config installed"
 fi
 
