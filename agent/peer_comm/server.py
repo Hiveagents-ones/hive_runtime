@@ -32,12 +32,28 @@ logger = logging.getLogger(__name__)
 
 
 def _load_peers() -> dict[str, dict]:
-    """Parse TEAM_PEERS env var into a dict."""
-    raw = os.environ.get("TEAM_PEERS", "{}")
-    try:
-        return json.loads(raw)
-    except (json.JSONDecodeError, TypeError):
-        return {}
+    """Load peers from env var or fallback file.
+
+    In sidecar mode the orchestrator writes team_peers.json to the agent's
+    home volume (~/.claude/team_peers.json) instead of passing TEAM_PEERS as
+    an env var.  We try the env var first for backwards compatibility with
+    ProcessLauncher mode.
+    """
+    raw = os.environ.get("TEAM_PEERS", "")
+    if raw:
+        try:
+            return json.loads(raw)
+        except (json.JSONDecodeError, TypeError):
+            return {}
+    # Fallback: read from file written by orchestrator (sidecar mode)
+    peers_file = os.path.expanduser("~/.claude/team_peers.json")
+    if os.path.isfile(peers_file):
+        try:
+            with open(peers_file) as f:
+                return json.load(f)
+        except (OSError, json.JSONDecodeError):
+            return {}
+    return {}
 
 
 def create_server() -> FastMCP:
