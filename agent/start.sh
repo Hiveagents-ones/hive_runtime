@@ -31,6 +31,13 @@ fi
 sudo mkdir -p "${WORKSPACE_DIR}"
 sudo chown -R node:node "${WORKSPACE_DIR}"
 
+# In sidecar mode, shared volume is mounted at /shared (not /workspace/shared)
+# to avoid ECI nested-mount issue. Create symlink for code compatibility.
+if [ -d /shared ] && [ ! -e "${WORKSPACE_DIR}/shared" ]; then
+    ln -sf /shared "${WORKSPACE_DIR}/shared"
+    echo "[Agent] Symlinked /workspace/shared → /shared"
+fi
+
 # In sidecar mode, /home/node/.claude may be a volume mount
 # pre-populated by the orchestrator with skills and CLAUDE.md.
 if [ -d /home/node/.claude ]; then
