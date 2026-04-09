@@ -51,8 +51,21 @@ fi
 
 # ── Launch A2A server ─────────────────────────────────────────
 echo "[Agent] Starting A2A server on port ${A2A_PORT:-8000}..."
-exec python3 -m uvicorn agent_server.main:app \
-    --host 0.0.0.0 \
-    --port "${A2A_PORT:-8000}" \
-    --log-level info \
-    --app-dir /opt/agent
+
+# If /logs/ exists (shared log volume in sidecar mode), tee stdout
+# so orchestrator can collect and upload agent logs to OSS.
+LOG_DIR="/logs"
+if [ -d "$LOG_DIR" ]; then
+    LOG_FILE="${LOG_DIR}/agent-${AGENT_ID:-${AGENT_ROLE:-unknown}}.log"
+    exec python3 -m uvicorn agent_server.main:app \
+        --host 0.0.0.0 \
+        --port "${A2A_PORT:-8000}" \
+        --log-level info \
+        --app-dir /opt/agent 2>&1 | tee "$LOG_FILE"
+else
+    exec python3 -m uvicorn agent_server.main:app \
+        --host 0.0.0.0 \
+        --port "${A2A_PORT:-8000}" \
+        --log-level info \
+        --app-dir /opt/agent
+fi
