@@ -255,10 +255,9 @@ async def update_task(task_id: str, req: UpdateTaskRequest):
         # unblock arrived.  Return a synthetic completed item so the
         # caller treats this as a no-op success (idempotent).
         logger.info("PATCH task %s: not found, returning synthetic OK", task_id)
-        from hivecore_core.ones.task_board import TaskItem, TaskItemStatus
         return TaskItemSchema(
             task_id=task_id,
-            title="(completed)",
+            description="(completed — task already executed)",
             status="completed",
         )
 
