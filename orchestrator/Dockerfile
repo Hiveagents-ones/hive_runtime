@@ -61,8 +61,7 @@ RUN npm install -g typescript typescript-language-server
 
 # ── Playwright + Chromium (acceptance browser testing) ────
 # Pre-installed to avoid 10+ min download in China VPC at runtime.
-ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers \
-    PLAYWRIGHT_DOWNLOAD_HOST="https://cdn.npmmirror.com/binaries/playwright"
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers
 # Step 1: Playwright npm packages (core + test runner + MCP server)
 RUN npm install -g playwright @playwright/test @playwright/mcp \
     && mkdir -p /opt/playwright-browsers
