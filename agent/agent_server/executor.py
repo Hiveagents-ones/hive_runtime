@@ -72,12 +72,17 @@ class HiveCoreAgentExecutor(AgentExecutor):
         os.makedirs(self.working_dir, exist_ok=True)
         # Sidecar mode: shared volume is at /shared, create symlink
         # so code referencing /workspace/shared/ still works.
-        shared_link = os.path.join(self.workspace, "shared")
-        if os.path.isdir("/shared") and not os.path.exists(shared_link):
-            try:
-                os.symlink("/shared", shared_link)
-            except OSError:
-                pass
+        # Sidecar volumes are at /shared and /repos to avoid nested mounts.
+        # Create symlinks so paths like /workspace/shared/ and
+        # /workspace/repos/X.git (git remote URLs) still work.
+        for vol_name in ("shared", "repos"):
+            src = f"/{vol_name}"
+            dst = os.path.join(self.workspace, vol_name)
+            if os.path.isdir(src) and not os.path.exists(dst):
+                try:
+                    os.symlink(src, dst)
+                except OSError:
+                    pass
         self._ensure_gitignore()
         self._current_process: asyncio.subprocess.Process | None = None
         self.board = board  # AgentTaskBoard — shared with taskboard_routes
