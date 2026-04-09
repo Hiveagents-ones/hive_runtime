@@ -106,6 +106,7 @@ COPY backend/orchestration/_acceptance.py            /opt/orchestrator/orchestra
 COPY backend/orchestration/api_client.py             /opt/orchestrator/orchestration/api_client.py
 COPY backend/orchestration/multi_container.py        /opt/orchestrator/orchestration/multi_container.py
 COPY backend/orchestration/eci_launcher.py           /opt/orchestrator/orchestration/eci_launcher.py
+COPY backend/orchestration/search_providers          /opt/orchestrator/orchestration/search_providers
 
 # Create __init__.py so Python can import the package
 RUN echo "" > /opt/orchestrator/orchestration/__init__.py
