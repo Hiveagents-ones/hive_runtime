@@ -70,6 +70,14 @@ class HiveCoreAgentExecutor(AgentExecutor):
         self.model = os.environ.get("CLAUDE_CODE_MODEL", "")
 
         os.makedirs(self.working_dir, exist_ok=True)
+        # Sidecar mode: shared volume is at /shared, create symlink
+        # so code referencing /workspace/shared/ still works.
+        shared_link = os.path.join(self.workspace, "shared")
+        if os.path.isdir("/shared") and not os.path.exists(shared_link):
+            try:
+                os.symlink("/shared", shared_link)
+            except OSError:
+                pass
         self._ensure_gitignore()
         self._current_process: asyncio.subprocess.Process | None = None
         self.board = board  # AgentTaskBoard — shared with taskboard_routes
