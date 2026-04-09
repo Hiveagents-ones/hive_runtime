@@ -8,6 +8,23 @@ echo "[Agent] Port:      ${A2A_PORT:-8000}"
 echo "[Agent] Workspace: ${WORKSPACE_DIR:-/workspace}"
 echo "[Agent] ========================================="
 
+# ── Hot code update ───────────────────────────────────────────
+# Same CODE_BUNDLE_URL as orchestrator — update /opt/agent/ code
+# before starting the server. This ensures agent code matches
+# orchestrator code version even when using the same base image.
+if [ -n "$CODE_BUNDLE_URL" ]; then
+    BUNDLE_TMP="/tmp/_code_bundle.tar.gz"
+    echo "[Agent] Downloading code bundle..."
+    if curl -sfL -o "$BUNDLE_TMP" "$CODE_BUNDLE_URL"; then
+        sudo tar xzf "$BUNDLE_TMP" -C /opt 2>/dev/null || true
+        sudo chmod -R a+rX /opt/agent /opt/packages 2>/dev/null || true
+        rm -f "$BUNDLE_TMP"
+        echo "[Agent] Code bundle applied"
+    else
+        echo "[Agent] WARNING: Failed to download code bundle, using image defaults"
+    fi
+fi
+
 # ── Workspace initialisation ──────────────────────────────────
 # The workspace may be a volume mount pre-populated by the orchestrator
 # (sidecar mode) or an empty dir to be populated later (process mode).
