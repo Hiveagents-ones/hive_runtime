@@ -28,8 +28,8 @@ ENV NODE_ENV=development \
     CLAUDE_CODE_MAX_TURNS=30
 
 # ── China mirrors (always — builds happen on Aliyun ECS) ───
-RUN sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
-    sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list 2>/dev/null || true \
+RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
+    sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list 2>/dev/null || true \
     && npm config set registry https://registry.npmmirror.com
 
 # ── System packages ───────────────────────────────────────
@@ -61,13 +61,15 @@ RUN npm install -g typescript typescript-language-server
 
 # ── Playwright + Chromium (acceptance browser testing) ────
 # Pre-installed to avoid 10+ min download in China VPC at runtime.
-ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers \
+    PLAYWRIGHT_DOWNLOAD_HOST="https://cdn.npmmirror.com/binaries/playwright"
 # Step 1: Playwright npm packages (core + test runner + MCP server)
 RUN npm install -g playwright @playwright/test @playwright/mcp \
     && mkdir -p /opt/playwright-browsers
 # Step 2: Chromium binary + ALL system deps (via playwright install-deps)
-RUN sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
-        sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list 2>/dev/null || true \
+# PLAYWRIGHT_DOWNLOAD_HOST is set above so chromium downloads from China CDN.
+RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
+        sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list 2>/dev/null || true \
     && npx playwright install --with-deps chromium \
     && chmod -R 755 /opt/playwright-browsers \
     && rm -rf /var/lib/apt/lists/*
@@ -75,7 +77,7 @@ RUN sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.li
 # ── Python dependencies ──────────────────────────────────
 COPY deploy/orchestrator/requirements.txt /tmp/requirements.txt
 RUN pip3 install --no-cache-dir --break-system-packages \
-        $(if [ "$USE_CHINA_MIRROR" = "true" ]; then echo "-i https://pypi.tuna.tsinghua.edu.cn/simple"; fi) \
+        $(if [ "$USE_CHINA_MIRROR" = "true" ]; then echo "-i https://mirrors.aliyun.com/pypi/simple"; fi) \
         -r /tmp/requirements.txt \
     && rm /tmp/requirements.txt
 
@@ -138,7 +140,7 @@ ENV NODE_PATH="/usr/local/lib/node_modules" \
     PUPPETEER_DOWNLOAD_BASE_URL="https://cdn.npmmirror.com/binaries/chrome-for-testing" \
     ELECTRON_MIRROR="https://cdn.npmmirror.com/binaries/electron/" \
     SASS_BINARY_SITE="https://cdn.npmmirror.com/binaries/node-sass" \
-    PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
+    PIP_INDEX_URL="https://mirrors.aliyun.com/pypi/simple"
 
 WORKDIR ${WORKSPACE_DIR}
 USER node
