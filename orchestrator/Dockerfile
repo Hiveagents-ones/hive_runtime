@@ -40,8 +40,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         git \
         sudo \
         rsync \
+        socat \
     && rm -rf /var/lib/apt/lists/* \
     && ln -sf /usr/bin/python3 /usr/bin/python
+
+# ── Caddy (reverse proxy for preview) ────────────────────
+RUN curl -fsSL https://caddyserver.com/api/download?os=linux\&arch=amd64 -o /usr/local/bin/caddy \
+    && chmod +x /usr/local/bin/caddy \
+    || echo "Caddy download failed (non-fatal)"
 
 # ── Puppeteer config (use system chromium, skip download) ──
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
@@ -97,6 +103,8 @@ COPY backend/orchestration/process_launcher.py       /opt/orchestrator/orchestra
 COPY backend/orchestration/container_orchestrator.py /opt/orchestrator/orchestration/container_orchestrator.py
 COPY backend/orchestration/_acceptance.py            /opt/orchestrator/orchestration/_acceptance.py
 COPY backend/orchestration/api_client.py             /opt/orchestrator/orchestration/api_client.py
+COPY backend/orchestration/multi_container.py        /opt/orchestrator/orchestration/multi_container.py
+COPY backend/orchestration/eci_launcher.py           /opt/orchestrator/orchestration/eci_launcher.py
 
 # Create __init__.py so Python can import the package
 RUN echo "" > /opt/orchestrator/orchestration/__init__.py
@@ -114,9 +122,10 @@ RUN git config --global user.email "agent@hivecore.local" \
 RUN echo "node ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/node-all \
     && chmod 440 /etc/sudoers.d/node-all
 
-# ── Start script ─────────────────────────────────────────
+# ── Start scripts ────────────────────────────────────────
 COPY deploy/orchestrator/start.sh /opt/orchestrator/start.sh
-RUN chmod +x /opt/orchestrator/start.sh
+COPY deploy/agent/start.sh        /opt/agent/start.sh
+RUN chmod +x /opt/orchestrator/start.sh /opt/agent/start.sh
 
 # ── PYTHONPATH: orchestrator + agent + core packages ─────
 ENV PYTHONPATH="/opt/orchestrator:/opt/agent:/opt/packages"
