@@ -239,7 +239,7 @@ async def clear_completed_tasks():
     return _board_response(board)
 
 
-@router.patch("/tasks/{task_id}", response_model=TaskItemSchema)
+@router.patch("/tasks/{task_id:path}", response_model=TaskItemSchema)
 async def update_task(task_id: str, req: UpdateTaskRequest):
     """Update a single task's status or output.
 
@@ -250,7 +250,17 @@ async def update_task(task_id: str, req: UpdateTaskRequest):
     """
     board = _get_board()
     if task_id not in board.tasks:
-        raise HTTPException(404, f"Task {task_id} not found")
+        # Task may have been completed and cleared between rounds,
+        # or the agent already executed it before the orchestrator's
+        # unblock arrived.  Return a synthetic completed item so the
+        # caller treats this as a no-op success (idempotent).
+        logger.info("PATCH task %s: not found, returning synthetic OK", task_id)
+        from hivecore_core.ones.task_board import TaskItem, TaskItemStatus
+        return TaskItemSchema(
+            task_id=task_id,
+            title="(completed)",
+            status="completed",
+        )
 
     item = board.tasks[task_id]
 
