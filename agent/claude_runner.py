@@ -121,6 +121,37 @@ def _format_tool_desc(tool_name: str, tool_input: dict[str, Any]) -> str:
     return tool_name
 
 
+def _normalize_bash_desc(desc: str) -> str:
+    """Normalize a Bash command for loop detection.
+
+    Strips common prefixes and formatting so that commands testing
+    *different* API endpoints or parameters are not mistakenly
+    flagged as identical.
+    """
+    import re
+    # Remove leading "export VAR=VALUE && " or "export VAR=VALUE; "
+    desc = re.sub(
+        r'^(export\s+\w+=\S+\s*[;&]+\s*)+', '', desc,
+    ).strip()
+    # Remove leading "VAR=$(cmd) && " (subshell assignment)
+    desc = re.sub(
+        r'^\w+=\$\([^)]+\)\s*[;&]+\s*', '', desc,
+    ).strip()
+    # Remove curl -w "..." (output format strings that pad commands)
+    desc = re.sub(
+        r'\s+-w\s+"[^"]*"', '', desc,
+    ).strip()
+    desc = re.sub(
+        r"\s+-w\s+'[^']*'", '', desc,
+    ).strip()
+    # Collapse inline JWT tokens (long base64 strings)
+    desc = re.sub(
+        r'eyJ[A-Za-z0-9_-]{20,}[.][A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?',
+        '<TOKEN>', desc,
+    )
+    return desc
+
+
 def _detect_loop(recent: list[dict]) -> tuple[str, str]:
     """Detect repetitive patterns in a sliding window of tool calls.
 
@@ -133,7 +164,12 @@ def _detect_loop(recent: list[dict]) -> tuple[str, str]:
     if len(recent) < _LOOP_WARN_THRESHOLD:
         return "", ""
 
-    descs = [t["desc"][:100] for t in recent]
+    descs = []
+    for t in recent:
+        d = t["desc"][:400]
+        if t["name"] in ("Bash", "bash"):
+            d = _normalize_bash_desc(d)
+        descs.append(d[:200])
 
     # Pattern 1: Same command repeated N times
     # Exclude non-mutating/progress tools — these repeat naturally:
@@ -143,6 +179,13 @@ def _detect_loop(recent: list[dict]) -> tuple[str, str]:
     _BENIGN_TOOLS = (
         "TodoWrite", "Read", "read", "Glob", "Grep", "grep",
         "Write", "Edit",  # editing same file multiple times is normal
+        # Playwright MCP tools: repeated calls across different pages
+        # (navigate→snapshot→screenshot→console per page) are normal
+        # UX validation workflow, not loops.
+        "mcp__playwright__browser_console_messages",
+        "mcp__playwright__browser_snapshot",
+        "mcp__playwright__browser_take_screenshot",
+        "mcp__playwright__browser_resize",
     )
     # Edit-aware: only count actionable tools AFTER the last Edit/Write.
     # If the agent edits code between repeated builds, those builds are
@@ -157,7 +200,12 @@ def _detect_loop(recent: list[dict]) -> tuple[str, str]:
         if t["name"] not in _BENIGN_TOOLS and i > last_edit_idx
     ]
     if actionable_after_edit:
-        act_descs = [t["desc"][:100] for t in actionable_after_edit]
+        act_descs = []
+        for t in actionable_after_edit:
+            d = t["desc"][:400]
+            if t["name"] in ("Bash", "bash"):
+                d = _normalize_bash_desc(d)
+            act_descs.append(d[:200])
         counts = Counter(act_descs)
         for desc, count in counts.most_common(3):
             if count >= _LOOP_KILL_THRESHOLD:
@@ -295,6 +343,8 @@ class ClaudeRunner:
         env: dict[str, str] | None = None,
         disable_thinking: bool = False,
         on_tool_call: Any = None,
+        disallowed_tools: list[str] | None = None,
+        _claude_cmd: str = "",
     ) -> RunResult:
         """Run Claude Code CLI and return structured result.
 
@@ -313,26 +363,37 @@ class ClaudeRunner:
             disable_thinking: Set CLAUDE_CODE_DISABLE_THINKING=1.
             on_tool_call: Optional async callback(turn, name, desc, elapsed)
                 called for each tool call (for A2A event emission etc).
+            _claude_cmd: Internal testing override — replace the entire
+                command with a custom executable (skips all flag building).
 
         Returns:
             RunResult with text, return code, and diagnostics.
         """
         # ── Build command ────────────────────────────────────────
-        cmd_parts = [
-            "claude",
-            "--print",
-            "--verbose",
-            "--output-format", "stream-json",
-            "--max-turns", str(max_turns),
-            "--dangerously-skip-permissions",
-        ]
-        if model:
-            cmd_parts.extend(["--model", model])
+        if _claude_cmd:
+            # Testing override: use custom command, skip all flag building
+            cmd_parts = [_claude_cmd]
+        else:
+            cmd_parts = [
+                "claude",
+                "--print",
+                "--verbose",
+                "--output-format", "stream-json",
+                *(["--max-turns", str(max_turns)] if max_turns > 0 else []),
+                "--dangerously-skip-permissions",
+            ]
+            if model:
+                cmd_parts.extend(["--model", model])
+            if disallowed_tools:
+                cmd_parts.extend([
+                    "--disallowed-tools",
+                    ",".join(disallowed_tools),
+                ])
 
-        # MCP config: use provided or build with reflection
-        if not mcp_config:
-            mcp_config = self._build_mcp_config(phase=phase or "cli")
-        cmd_parts.extend(["--mcp-config", mcp_config])
+            # MCP config: use provided or build with reflection
+            if not mcp_config:
+                mcp_config = self._build_mcp_config(phase=phase or "cli")
+            cmd_parts.extend(["--mcp-config", mcp_config])
 
         # ── Build environment ────────────────────────────────────
         proc_env = {**os.environ}
@@ -521,8 +582,10 @@ class ClaudeRunner:
                             )
 
         # ── Idle watchdog ────────────────────────────────────────
+        _watchdog_killed = False  # Flag: True only if watchdog actually killed proc
+
         async def _idle_watchdog() -> None:
-            nonlocal _last_activity
+            nonlocal _last_activity, _watchdog_killed
             check_count = 0
             while proc.returncode is None:
                 await asyncio.sleep(30)
@@ -544,6 +607,7 @@ class ClaudeRunner:
                         phase, int(idle), elapsed,
                         _turn_count, _tool_count,
                     )
+                    _watchdog_killed = True
                     proc.kill()
                     await proc.wait()
                     return
@@ -590,10 +654,14 @@ class ClaudeRunner:
         # ── Determine return code ────────────────────────────────
         if _loop_reason:
             rc = _LOOP_RC
-        elif watchdog_task in done:
+        elif _watchdog_killed:
             rc = -1
         else:
             rc = proc.returncode or 0
+
+        # Enrich usage with turn/tool counts so orchestrator can track them
+        _usage["num_turns"] = _turn_count
+        _usage["num_tools"] = _tool_count
 
         return RunResult(
             text=text,
