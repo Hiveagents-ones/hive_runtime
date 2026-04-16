@@ -59,6 +59,9 @@ RUN npm install -g @anthropic-ai/claude-code
 # ── TypeScript language server (for LSP plugin) ──────────
 RUN npm install -g typescript typescript-language-server
 
+# ── Port management (safe service restart) ───────────────
+RUN npm install -g port-whisperer
+
 # ── Playwright + Chromium (acceptance browser testing) ────
 # Pre-installed to avoid 10+ min download in China VPC at runtime.
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers
@@ -123,6 +126,9 @@ RUN git config --global user.email "agent@hivecore.local" \
 # ── Grant node user sudo ─────────────────────────────────
 RUN echo "node ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/node-all \
     && chmod 440 /etc/sudoers.d/node-all
+
+# ── Agent config (CLAUDE.md, hooks, bashrc — hot-updatable) ─
+COPY deploy/orchestrator/agent-config /opt/orchestrator/agent-config
 
 # ── Start scripts ────────────────────────────────────────
 COPY deploy/orchestrator/start.sh /opt/orchestrator/start.sh
