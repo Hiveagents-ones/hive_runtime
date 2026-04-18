@@ -24,34 +24,47 @@ You have a `peer-comm` MCP tool set. You are NOT alone — you work in a team.
 - Cross-workspace reads are OK (for reference), but writes are NOT.
 
 ### Service Management (CRITICAL)
-Background processes started with `&` will die when the shell exits.
-**Always use `nohup` to start services:**
+**Do NOT use raw `&` or `nohup` to start services.** Use the `service-manager` skill:
 ```bash
-# CORRECT: service survives shell exit
-nohup node dist/server.js > /tmp/svc-backend.log 2>&1 &
-sleep 3
-curl -sf http://localhost:8000/health && echo "OK"
-
-# WRONG: service dies immediately
-node dist/server.js &
+/service-manager   # 查看使用方法
 ```
-**Kill + restart pattern:**
-```bash
-fuser -k 8000/tcp 2>/dev/null || true; sleep 1
-nohup node dist/server.js > /tmp/svc-backend.log 2>&1 &
-sleep 3 && curl -sf http://localhost:8000/health
-```
-**If curl returns 404 on a new route:**
-1. Do NOT assume "old server still running" — your kill worked
-2. Print registered routes: `node -e "import app from './dist/server.js'; console.log(app._router.stack.map(r=>r.route?.path).filter(Boolean))"`
-3. Check route mount order: your route must be BEFORE the 404 catch-all handler
-4. Check the error log: `cat /tmp/svc-backend.log`
+If curl returns 404 after restart,问题在代码不在进程——查路由注册。
 
 ### Anti-Debug-Loop Rules
-- If `curl` fails 3 times after restart, **read the log file** (`/tmp/svc-*.log`) before trying again
-- If same 404 persists after kill+restart, the problem is CODE not the process — check route registration
+- If same operation fails **3 times**, call `reflect()` and read the log file before retrying
+- If same 404 persists after restart, the problem is CODE not the process
 - Call `reflect()` before the 4th retry of any operation
 
 ### Network Environment
 You are in a **China VPC**. All downloads MUST use China mirrors.
 Mirror env vars are pre-configured (npm, pip, Playwright, etc.).
+
+## Commit-gate Protocol (MANDATORY, before every `git push`)
+
+After `git commit` and BEFORE `git push`, run both gates.  Fail
+either and you MUST fix and re-commit — do NOT push broken code.
+
+### A. Build gate
+Pick the right command for the repo and run it in the repo root:
+- `package.json` with `"build"` script → `npm run build`
+- `tsconfig.json` without build script → `npx tsc --noEmit`
+- Python with `setup.py` / `pyproject.toml` → `python -m compileall .`
+- Other → attempt the project's documented build command
+
+If it exits non-zero, **fix the error and re-commit**.  Never push
+a commit that fails build.
+
+### B. Smoke test
+For the primary service(s) you own (see `/workspace/shared/services.json`):
+- Backend: `curl -sf http://localhost:<port><health> | head`
+  must return 200 with a non-empty body.
+- Frontend: `curl -sf http://localhost:<port>/ | grep -qE '(<html|<!doctype)'`
+  must find html markers (a bare `OK` or blank body means the real
+  app isn't running, e.g. Vite crashed into an error overlay).
+
+If smoke fails, **do NOT push** — restart the service, investigate
+the log, fix the code, re-commit, re-smoke.
+
+Why: acceptance only runs at end-of-round.  A broken commit that
+leaks past commit-gate becomes somebody else's regression.  The
+fastest team is the one that doesn't have to un-break itself.
