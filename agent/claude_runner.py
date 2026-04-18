@@ -133,6 +133,13 @@ def _normalize_bash_desc(desc: str) -> str:
     desc = re.sub(
         r'^(export\s+\w+=\S+\s*[;&]+\s*)+', '', desc,
     ).strip()
+    # Remove leading inline assignments like TOKEN="..." && or PORT=xxx;
+    desc = re.sub(
+        r'^(\w+="[^"]*"\s*[;&]+\s*)+', '', desc,
+    ).strip()
+    desc = re.sub(
+        r'^(\w+=\S+\s*[;&]+\s*)+', '', desc,
+    ).strip()
     # Remove leading "VAR=$(cmd) && " (subshell assignment)
     desc = re.sub(
         r'^\w+=\$\([^)]+\)\s*[;&]+\s*', '', desc,
@@ -149,7 +156,59 @@ def _normalize_bash_desc(desc: str) -> str:
         r'eyJ[A-Za-z0-9_-]{20,}[.][A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?',
         '<TOKEN>', desc,
     )
+    # For curl commands, build a signature that preserves endpoint
+    # AND HTTP method AND body content — otherwise CRUD tests
+    # (POST /api/x with different bodies) collapse into one signature
+    # and trigger circuit breaker after 4x. This was the root cause of
+    # api-validation rc=-9 in round 5915128b R3.
+    if 'curl' in desc[:20]:
+        m = re.search(r'https?://[^\s\'"]+', desc)
+        if m:
+            url = m.group(0).split('?')[0]
+            method_m = re.search(r'-X\s+(\w+)', desc)
+            method = method_m.group(1) if method_m else "GET"
+            # Match -d 'content' or -d "content" with matching quotes
+            # so JSON bodies with inner quotes are captured fully
+            body_m = re.search(
+                r"-d\s+(['\"])((?:\\.|(?!\1).)*)\1", desc,
+                re.DOTALL,
+            )
+            body_sig = ""
+            if body_m:
+                import hashlib
+                body_sig = ":" + hashlib.md5(
+                    body_m.group(2).encode(
+                        "utf-8", errors="replace"),
+                ).hexdigest()[:8]
+            desc = f"curl -X{method} {url}{body_sig}"
     return desc
+
+
+# Commands that are safe to repeat — never trigger circuit breaker.
+# These are legitimate parts of agent workflow (multi-subtask push, etc.)
+_CIRCUIT_BREAKER_WHITELIST = (
+    "git push",       # per-subtask push
+    "git pull",
+    "git fetch",
+    "git commit",
+    "git status",     # commonly run before/after edits
+    "git log",
+    "git diff",
+    "git add",
+    "git remote",
+    "npm install",    # different packages over iterations
+    "pip install",
+    "apt install",
+    "apt-get install",
+    "mvn ",           # maven commands vary by flags
+    "gradle ",
+)
+
+
+def _is_whitelisted_cmd(desc: str) -> bool:
+    """Return True if command is safe to repeat (never flag as loop)."""
+    low = desc.lower().strip()
+    return any(low.startswith(w) for w in _CIRCUIT_BREAKER_WHITELIST)
 
 
 def _detect_loop(recent: list[dict]) -> tuple[str, str]:
@@ -208,6 +267,9 @@ def _detect_loop(recent: list[dict]) -> tuple[str, str]:
             act_descs.append(d[:200])
         counts = Counter(act_descs)
         for desc, count in counts.most_common(3):
+            # Skip whitelisted commands (git push/npm install/etc.)
+            if _is_whitelisted_cmd(desc):
+                continue
             if count >= _LOOP_KILL_THRESHOLD:
                 return "kill", f"repeated {count}x: {desc}"
             if count >= _LOOP_WARN_THRESHOLD:
