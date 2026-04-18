@@ -4,14 +4,11 @@ set -e
 echo "[Agent] ========================================="
 echo "[Agent] HiveCore A2A Agent starting"
 echo "[Agent] Role:      ${AGENT_ROLE:-developer}"
-echo "[Agent] Port:      ${A2A_PORT:-8000}"
+echo "[Agent] Port:      ${A2A_PORT:-48001}"
 echo "[Agent] Workspace: ${WORKSPACE_DIR:-/workspace}"
 echo "[Agent] ========================================="
 
 # ── Hot code update ───────────────────────────────────────────
-# Same CODE_BUNDLE_URL as orchestrator — update /opt/agent/ code
-# before starting the server. This ensures agent code matches
-# orchestrator code version even when using the same base image.
 if [ -n "$CODE_BUNDLE_URL" ]; then
     BUNDLE_TMP="/tmp/_code_bundle.tar.gz"
     echo "[Agent] Downloading code bundle..."
@@ -26,34 +23,68 @@ if [ -n "$CODE_BUNDLE_URL" ]; then
 fi
 
 # ── Workspace initialisation ──────────────────────────────────
-# The workspace may be a volume mount pre-populated by the orchestrator
-# (sidecar mode) or an empty dir to be populated later (process mode).
 sudo mkdir -p "${WORKSPACE_DIR}"
 sudo chown -R node:node "${WORKSPACE_DIR}"
 
-# In sidecar mode, shared volume is mounted at /shared (not /workspace/shared)
-# to avoid ECI nested-mount issue. Create symlink for code compatibility.
 if [ -d /shared ] && [ ! -e "${WORKSPACE_DIR}/shared" ]; then
     ln -sf /shared "${WORKSPACE_DIR}/shared"
     echo "[Agent] Symlinked /workspace/shared → /shared"
 fi
 
-# In sidecar mode, /home/node/.claude may be a volume mount
-# pre-populated by the orchestrator with skills and CLAUDE.md.
 if [ -d /home/node/.claude ]; then
     sudo chown -R node:node /home/node/.claude
 fi
 
 echo "[Agent] Workspace ready"
 
+# ── D4: Export consensus-agreed service ports ─────────────────
+# Read /shared/services.json (written by orchestrator from consensus)
+# and export <SVC>_PORT env vars so agents can use $MY_SERVICE_PORT
+# rather than hardcoded defaults (express 8000 / nest 3000 / etc.)
+# when starting their service.
+_SVC_JSON="${WORKSPACE_DIR}/shared/services.json"
+if [ -f "$_SVC_JSON" ]; then
+    _AID="${AGENT_ID:-${AGENT_ROLE:-}}"
+    _PORTS=$(python3 - "$_SVC_JSON" "$_AID" <<'PYEOF'
+import json, sys
+path, aid = sys.argv[1], sys.argv[2]
+try:
+    with open(path) as f:
+        d = json.load(f)
+except Exception:
+    sys.exit(0)
+out = []
+primary = None
+for name, svc in (d.get("services") or {}).items():
+    if not isinstance(svc, dict):
+        continue
+    agents = svc.get("agents") or []
+    port = svc.get("port")
+    if not port:
+        continue
+    up = name.upper().replace("-", "_")
+    out.append(f"{up}_PORT={port}")
+    if aid and aid in agents and primary is None:
+        primary = port
+if primary:
+    out.append(f"MY_SERVICE_PORT={primary}")
+print("\n".join(out))
+PYEOF
+)
+    if [ -n "$_PORTS" ]; then
+        while IFS='=' read -r _k _v; do
+            [ -z "$_k" ] && continue
+            export "$_k=$_v"
+            echo "[Agent] env: $_k=$_v"
+        done <<< "$_PORTS"
+    fi
+fi
+
 # ── MCP config injection ──────────────────────────────────────
-# In sidecar mode, orchestrator writes settings.json to the home volume.
-# MCP_CONFIG env var (if set) merges into / overrides the existing file.
 if [ -n "$MCP_CONFIG" ]; then
     echo "[Agent] Installing MCP config..."
     mkdir -p /home/node/.claude
     if [ -f /home/node/.claude/settings.json ]; then
-        # Merge: orchestrator's settings + env override
         python3 -c "
 import json, os
 existing = {}
@@ -70,26 +101,35 @@ with open('/home/node/.claude/settings.json', 'w') as f:
     else
         echo "$MCP_CONFIG" > /home/node/.claude/settings.json
     fi
+    sudo chown -R node:node /home/node/.claude
     echo "[Agent] MCP config installed"
 fi
 
-# ── Launch A2A server ─────────────────────────────────────────
-echo "[Agent] Starting A2A server on port ${A2A_PORT:-8000}..."
+# ── Launch A2A server with auto-restart ───────────────────────
+# This script runs as ROOT (Dockerfile USER root).
+# The while-loop is a root process — node user cannot kill it.
+# uvicorn runs as node (via su) so file operations use correct
+# ownership. If agent's pkill kills uvicorn, the root loop
+# restarts it in 2 seconds. Combined with high port (48001+),
+# the A2A server is effectively unkillable by agent code.
+echo "[Agent] Starting A2A server on port ${A2A_PORT:-48001} (root loop + node uvicorn)..."
 
-# If /logs/ exists (shared log volume in sidecar mode), tee stdout
-# so orchestrator can collect and upload agent logs to OSS.
 LOG_DIR="/logs"
+LOG_FILE=""
 if [ -d "$LOG_DIR" ]; then
     LOG_FILE="${LOG_DIR}/agent-${AGENT_ID:-${AGENT_ROLE:-unknown}}.log"
-    exec python3 -m uvicorn agent_server.main:app \
-        --host 0.0.0.0 \
-        --port "${A2A_PORT:-8000}" \
-        --log-level info \
-        --app-dir /opt/agent 2>&1 | tee "$LOG_FILE"
-else
-    exec python3 -m uvicorn agent_server.main:app \
-        --host 0.0.0.0 \
-        --port "${A2A_PORT:-8000}" \
-        --log-level info \
-        --app-dir /opt/agent
 fi
+
+# Use programmatic launcher (a2a_serve.py) instead of `python3 -m uvicorn`
+# so that killall/pkill -f uvicorn does NOT match the A2A process.
+# Process cmdline: "python3 /opt/agent/a2a_serve.py" — no "uvicorn" in it.
+while true; do
+    if [ -n "$LOG_FILE" ]; then
+        python3 /opt/agent/a2a_serve.py 2>&1 | tee -a "$LOG_FILE"
+    else
+        python3 /opt/agent/a2a_serve.py
+    fi
+    EXIT_CODE=$?
+    echo "[Agent] A2A server exited (rc=$EXIT_CODE), restarting in 2s..."
+    sleep 2
+done

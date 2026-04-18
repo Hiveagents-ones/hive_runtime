@@ -87,3 +87,14 @@ Applies to any framework (generic keyword scan, language-agnostic).
 If build succeeded but the page surface shows these patterns, it's
 a runtime bug — fix the code (commonly: add the missing import),
 re-commit, re-run A → B → C.
+
+### Service Ports (consensus-agreed)
+Your sidecar inherits these env vars from `/workspace/shared/services.json`:
+- `MY_SERVICE_PORT` — primary port for the service you own
+- `<SVC_NAME>_PORT` — per-service port (e.g. `BACKEND_PORT`, `FRONTEND_PORT`)
+
+Use `$MY_SERVICE_PORT` in your `start` command. **Do NOT hardcode**
+default ports (8000 for express, 3000 for nest, 5173 for vite, etc.) —
+they'll drift from the consensus agreement and break
+the integration. If `$MY_SERVICE_PORT` is empty, read
+`/workspace/shared/services.json` at startup.
