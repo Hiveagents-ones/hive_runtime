@@ -567,8 +567,22 @@ class HiveCoreAgentExecutor(AgentExecutor):
             # Update board
             if success:
                 board.complete_task(tid, result["output"][:500])
+            elif result.get("error_type") in ("loop", "idle_timeout"):
+                board.fail_task(
+                    tid,
+                    f"[{result['error_type']}] retries exhausted: "
+                    f"{result.get('output', '')[:400]}",
+                )
+                logger.warning(
+                    "[%s] Task %s: %s — marked failed (retries "
+                    "exhausted)",
+                    self.role, tid, result["error_type"],
+                )
             else:
                 board.fail_task(tid, result.get("error", "")[:500])
+
+            # Clean up orphan background servers before next task
+            await self._cleanup_between_tasks()
 
             # Emit per-task artifact (orchestrator uses board_task_id to
             # update topology and unblock cross-agent dependencies).
@@ -588,6 +602,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
                         }
                     )),
                 ],
+            )
+            logger.info(
+                "[%s] EMIT board-task-%s success=%s",
+                self.role, tid, success,
             )
             await event_queue.enqueue_event(
                 TaskArtifactUpdateEvent(
@@ -610,6 +628,12 @@ class HiveCoreAgentExecutor(AgentExecutor):
             t for t in board.tasks.values()
             if t.status == TaskItemStatus.CANCELLED
         ]
+        # Board succeeds if no task EXPLICITLY failed.
+        # Tasks that were never reached (still pending/blocked at
+        # board exit due to idle timeout or dep stall) are NOT
+        # failures — they just didn't run.  Treating them as
+        # failures causes misleading agent_error SSE events for
+        # runs where every actually-attempted task succeeded.
         all_success = len(failed) == 0 and len(completed) > 0
         files = await self._list_workspace_files()
 
@@ -656,6 +680,32 @@ class HiveCoreAgentExecutor(AgentExecutor):
             await updater.complete(msg)
         else:
             await updater.failed(msg)
+
+    async def _cleanup_between_tasks(self) -> None:
+        """Kill orphan background servers between board tasks.
+
+        Claude Code runs may leave background servers (nohup uvicorn,
+        npm run dev, etc.) that occupy ports needed by the next task.
+        """
+        import subprocess
+
+        for port in [3000, 3050, 5173, 8000, 8080, 9000]:
+            try:
+                subprocess.run(
+                    ["fuser", "-k", f"{port}/tcp"],
+                    capture_output=True, timeout=5,
+                )
+            except (subprocess.TimeoutExpired, FileNotFoundError):
+                pass
+        for pattern in ["app.main:app", "app/main.py", "next dev", "npm run dev"]:
+            try:
+                subprocess.run(
+                    ["pkill", "-f", pattern],
+                    capture_output=True, timeout=5,
+                )
+            except (subprocess.TimeoutExpired, FileNotFoundError):
+                pass
+        logger.info("[%s] Cleanup: killed orphan processes on dev ports", self.role)
 
     async def _wait_for_wake(self, timeout: float) -> None:
         """Wait for the wake event or timeout.
@@ -1097,6 +1147,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     "output": result.text,
                     "error": f"Loop detected: {result.loop_reason}",
                     "usage": usage_data,
+                    "error_type": "loop",
                 }
 
             return {
@@ -1106,6 +1157,11 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     f"CLI exited with rc={result.return_code}"
                 ),
                 "usage": usage_data,
+                "error_type": (
+                    None if result.success
+                    else "idle_timeout" if result.idle_timeout
+                    else "exit_error"
+                ),
             }
 
         except Exception as exc:
@@ -1115,6 +1171,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 "output": "",
                 "error": str(exc),
                 "usage": {},
+                "error_type": "exception",
             }
         finally:
             self._current_process = None
