@@ -68,3 +68,22 @@ the log, fix the code, re-commit, re-smoke.
 Why: acceptance only runs at end-of-round.  A broken commit that
 leaks past commit-gate becomes somebody else's regression.  The
 fastest team is the one that doesn't have to un-break itself.
+
+### C. Runtime error keyword scan
+After Smoke (B), also check the rendered page body / console log
+for fatal runtime keywords — `npm run build` may succeed while
+the running page throws `ReferenceError: X is not defined`
+(e.g. missing `import React` in JSX) that only manifests at runtime:
+
+```
+curl -sf http://localhost:<port>/ -o /tmp/body.html
+if grep -qE 'ReferenceError|is not defined|Cannot read prop|TypeError' /tmp/body.html; then
+  echo "Runtime error in page body — fix before push"
+  exit 1
+fi
+```
+
+Applies to any framework (generic keyword scan, language-agnostic).
+If build succeeded but the page surface shows these patterns, it's
+a runtime bug — fix the code (commonly: add the missing import),
+re-commit, re-run A → B → C.
