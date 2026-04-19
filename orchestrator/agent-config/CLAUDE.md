@@ -183,3 +183,20 @@ UX 验收会在 playwright 交互后调 `browser_network_requests` 抓真实
 请求并匹配 contract。没有真实网络请求 → UX 封顶 20%；请求全是
 `/mock/*` → UX 封顶 30%。**做了一个漂亮的 Mock UI 在验收里一分都
 不如**——验收看的是"是否真的前后端对接"。
+
+### 服务端口约束 — services.json 是合同（v105 T1，硬约束）
+
+`/workspace/shared/services.json` 里每个 service 的 `port` 字段是 **consensus-agreed 硬合同**。启动服务时必须：
+
+1. **命令里显式传 port 参数**：
+   - Node/Express：`node server.js --port $MY_SERVICE_PORT`
+   - Vite：`vite --port $MY_SERVICE_PORT --host 0.0.0.0`
+   - uvicorn：`uvicorn app:main --port $MY_SERVICE_PORT`
+   - mvn/SpringBoot：`mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=$MY_SERVICE_PORT`
+2. **启动后 curl 自己的端口验证**：`curl -sf http://localhost:$MY_SERVICE_PORT/`（一次性验证，非 loop）
+3. **绝对禁止**：
+   - `npm run dev` 不带 `-- --port $MY_SERVICE_PORT` 参数（Vite 会降级到默认 5173）
+   - `mvn spring-boot:run` 不带 port 参数（降级到 8080）
+   - 依赖 framework 默认端口
+
+**如果 svc-start 拒绝你的命令（exit 1）**，说明命令没带 port 参数。修改命令再 svc-start，不要绕过。v102 之前只 WARN，agent 经常忽略；v105 起硬性拒绝启动。
