@@ -84,6 +84,18 @@ svc-start() {
         sleep 0.3
     fi
 
+    # v102 P3.10: warn if command does not reference the port env.
+    # Agents that write `npm run dev` or `mvn spring-boot:run` without
+    # --port $MY_SERVICE_PORT will bind to the framework default
+    # (3000/5173/8080) and drift away from services.json's
+    # consensus-agreed port.
+    if ! echo "$cmd" | grep -qE '(\$port|\$MY_SERVICE_PORT|--port|-p[[:space:]])'; then
+        echo "[svc] WARN: command does not reference \$port/\$MY_SERVICE_PORT/--port/-p" >&2
+        echo "[svc]   command: $cmd" >&2
+        echo "[svc]   service: $name (expected port $port)" >&2
+        echo "[svc]   if the service binds to a different port, it will drift from services.json" >&2
+    fi
+
     cat > "/tmp/supervisor/conf.d/${name}.conf" <<CONF
 [program:${name}]
 command=${cmd}
