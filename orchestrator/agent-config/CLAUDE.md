@@ -232,6 +232,46 @@ export default {
 
 **SpringBoot** `application.properties`：`server.port=${MY_SERVICE_PORT:8000}`；启动时 `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=$MY_SERVICE_PORT`。
 
+### v107 · ⛔ 禁止任何形式的 `/proc` 扫描 + kill（保护自己）
+
+**你运行在一个轻量容器内**——不是宿主机。容器里 pid 1 是 `start.sh`，A2A 通信依赖 `python3 /opt/agent/a2a_serve.py`。如果你把它们 kill 掉，容器会整体 `Terminated`，你的工作会被 cut short。
+
+**绝对禁止的命令模式**：
+```bash
+# ❌ 扫整个 /proc 然后 kill —— 会误杀 pid 1 和 A2A server
+for pid in $(find /proc -maxdepth 1 -name '[0-9]*' | cut -d/ -f3); do
+    grep -q "vite" /proc/$pid/cmdline && kill -9 $pid
+done
+
+# ❌ killall / pkill 宽泛匹配 —— cmdline 过宽会命中 A2A
+killall -9 node
+pkill -9 -f node
+pkill -9 python
+
+# ❌ 无条件 kill 循环 —— 即便 grep 失败也 kill
+for pid in $(...); do grep -q vite ...; kill -9 $pid; done   # 分号破坏了短路
+```
+
+**允许并推荐的替代**：
+```bash
+# ✅ svc-stop 走 supervisord，只影响你注册的服务
+svc-stop frontend
+
+# ✅ fuser 按端口 kill 精确占用进程（不扫 /proc）
+fuser -k 5173/tcp
+
+# ✅ 如果必须 pkill，要非常窄的模式
+pkill -f "vite --port 5173"      # 带完整 --port 参数的才命中
+pkill -f "npm run dev"            # 只匹配 npm run dev
+
+# ✅ 只杀你记下的 PID
+kill $NPM_DEV_PID
+```
+
+**为什么 cmdline scan 会误杀 A2A**：Claude Code CLI 的进程 cmdline 可能因为 cwd 或当前 task 内容含关键字而被模糊匹配命中。宁可精确到具体服务命令，不要"扫进程名含某字"。
+
+容器已配 `RestartPolicy: OnFailure`，即使意外被杀会自动重启——但重启要 30-60s，期间你的任务被打断，下轮 round 要重做。**请先不要杀容器**。
+
 ### v106 T3 · 所有 HTTP handler 必须做 payload-shape 校验
 
 **为什么**：PreCheck/验收发现的 500 错误如果只写 `INTERNAL_ERROR`，`_build_action_items` 无法归类到 `shared_contract` 精确 owner，最后进 fullstack bucket 被吞。加一层 schema validate 能让错误带字段名（`INVALID_PARAMS: field 'user_id' expected int got str`），action_items 就能精确 route。
