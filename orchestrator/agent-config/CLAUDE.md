@@ -200,3 +200,34 @@ UX 验收会在 playwright 交互后调 `browser_network_requests` 抓真实
    - 依赖 framework 默认端口
 
 **如果 svc-start 拒绝你的命令（exit 1）**，说明命令没带 port 参数。修改命令再 svc-start，不要绕过。v102 之前只 WARN，agent 经常忽略；v105 起硬性拒绝启动。
+
+### v106 T1a · PreToolUse 禁止裸 service-start 命令（硬拦截）
+
+Claude Code 的 `PreToolUse` hook 会拒绝（exit 2）以下 Bash 命令：
+- `nohup ... vite|next|uvicorn|gunicorn|node server|tsx ... &`
+- `mvn spring-boot:run`（无 svc-start 包装）
+- `npm run dev` / `npm run start` / `pnpm dev` / `yarn dev`
+- `npx vite` / `rails server` / `python manage.py runserver`
+
+**必须改写为** `svc-start <name> $MY_SERVICE_PORT <cwd> <command... --port $MY_SERVICE_PORT>`。
+
+### v106 T1b · Vite / Express / FastAPI 必须设置"严格端口"（strictPort）
+
+Framework 默认端口被占时会**静默 fallback**（Vite 5173→5186, Express EADDRINUSE crash, FastAPI 取决于 uvicorn）。这会破坏 `services.json` 合同 —— Supervisor 检测到端口不通会持续告警。
+
+**Vite** `vite.config.js`：
+```js
+export default {
+  server: {
+    port: Number(process.env.MY_SERVICE_PORT) || 5173,
+    strictPort: true,  // 端口被占则报错，不自动漂移
+    host: '0.0.0.0',
+  },
+};
+```
+
+**Express**（Node）：端口被占时 `server.listen` 会抛 `EADDRINUSE`——不要捕获吞掉，让进程 crash 由 svc-start 重启。
+
+**FastAPI/uvicorn**：`uvicorn app:main --host 0.0.0.0 --port $MY_SERVICE_PORT`；不要传 `--reload` 否则热加载与 svc-start 重启冲突。
+
+**SpringBoot** `application.properties`：`server.port=${MY_SERVICE_PORT:8000}`；启动时 `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=$MY_SERVICE_PORT`。
