@@ -66,6 +66,50 @@ OBSERVATIONAL_TOOLS: frozenset[str] = frozenset({
 })
 
 
+# ── v102 P1.4 Layer 2: per-phase wall-clock ──────────────────
+# Hard upper bound for "no real progress" time per phase.  Does
+# NOT include progress time (Edit/Write/distinct Bash) — those
+# reset the stall counter.  Defaults tuned from v97-v101 round
+# observations.
+PHASE_WALL_CLOCK: dict[str, int] = {
+    # Acceptance phases (typically finite work)
+    "acceptance-prep":       10 * 60,
+    "code-validation":       15 * 60,
+    "api-validation":        20 * 60,
+    "ux-validation":         20 * 60,
+    "cross-diagnosis":        5 * 60,
+    "scoring":                3 * 60,
+    # Consensus phases
+    "consensus":             10 * 60,
+    "roundtable-peer-query":  5 * 60,
+    # Subtask execution (phase name is agent role in Chinese)
+    "后端开发":               30 * 60,
+    "前端开发":               30 * 60,
+    "UI 设计师":              30 * 60,
+}
+_DEFAULT_WALL_CLOCK = 60 * 60
+
+
+def _phase_limit(phase: str) -> int:
+    """Return wall-clock limit for a phase (default 60 min)."""
+    return PHASE_WALL_CLOCK.get(phase, _DEFAULT_WALL_CLOCK)
+
+
+# Tools representing real progress — reset the stall counter.
+CHANGING_TOOLS: frozenset[str] = frozenset({
+    "Edit", "Write", "NotebookEdit",
+    "TodoWrite",
+    "mcp__playwright__browser_click",
+    "mcp__playwright__browser_type",
+    "mcp__playwright__browser_navigate",
+    "mcp__playwright__browser_fill_form",
+    "mcp__playwright__browser_select_option",
+    "mcp__playwright__browser_press_key",
+    "mcp__playwright__browser_drag",
+    "mcp__playwright__browser_file_upload",
+})
+
+
 # ── Protocols ────────────────────────────────────────────────────────
 
 class SSEBridge(Protocol):
@@ -518,9 +562,14 @@ class ClaudeRunner:
         _warned = False
         _usage: dict[str, Any] = {}
 
+        # v102 P1.4 L2: wall-clock stall counter
+        _stall_start = _start
+        _recent_bash: list[str] = []   # recent bash commands for loop detection
+        _BASH_REPEAT_TRIGGER = 3
+
         # ── Stream reader ────────────────────────────────────────
         async def _read_stream() -> None:
-            nonlocal _last_activity, _turn_count, _tool_count, _loop_reason, _warned, _usage
+            nonlocal _last_activity, _turn_count, _tool_count, _loop_reason, _warned, _usage, _stall_start
 
             buf = b""
             while True:
@@ -567,6 +616,30 @@ class ClaudeRunner:
                                         asyncio.get_event_loop().time()
                                     )
                                 elapsed = _last_activity - _start
+
+                                # v102 P1.4 L2: reset stall on
+                                # real progress.
+                                is_progress = False
+                                if name in CHANGING_TOOLS:
+                                    is_progress = True
+                                elif name == "Bash":
+                                    cmd = str(
+                                        block.get("input", {})
+                                        .get("command", "")
+                                    )[:200]
+                                    _recent_bash.append(cmd)
+                                    if len(_recent_bash) > _BASH_REPEAT_TRIGGER:
+                                        _recent_bash.pop(0)
+                                    # If last 3 bash commands identical → loop
+                                    if not (
+                                        len(_recent_bash) >= _BASH_REPEAT_TRIGGER
+                                        and len(set(_recent_bash)) == 1
+                                    ):
+                                        is_progress = True
+                                if is_progress:
+                                    _stall_start = (
+                                        asyncio.get_event_loop().time()
+                                    )
 
                                 # ── Log ──
                                 logger.info(
@@ -682,26 +755,40 @@ class ClaudeRunner:
         _watchdog_killed = False  # Flag: True only if watchdog actually killed proc
 
         async def _idle_watchdog() -> None:
-            nonlocal _last_activity, _watchdog_killed
+            nonlocal _last_activity, _watchdog_killed, _stall_start
             check_count = 0
+            wall_limit = _phase_limit(phase)
             while proc.returncode is None:
                 await asyncio.sleep(30)
-                idle = asyncio.get_event_loop().time() - _last_activity
+                now = asyncio.get_event_loop().time()
+                idle = now - _last_activity
+                stall = now - _stall_start
+                elapsed = now - _start
                 check_count += 1
                 if check_count % 4 == 0:
-                    elapsed = asyncio.get_event_loop().time() - _start
                     logger.info(
                         "[%s heartbeat] %.0fs elapsed, %d turns, "
-                        "%d tools, idle=%ds/%ds",
+                        "%d tools, idle=%ds/%ds, stall=%ds/%ds",
                         phase, elapsed, _turn_count, _tool_count,
                         int(idle), idle_timeout,
+                        int(stall), wall_limit,
                     )
                 if idle >= idle_timeout:
-                    elapsed = asyncio.get_event_loop().time() - _start
                     logger.warning(
-                        "[%s] Idle for %ds, killing. "
+                        "[%s] Idle for %ds (L1), killing. "
                         "%.0fs elapsed, %d turns, %d tools",
                         phase, int(idle), elapsed,
+                        _turn_count, _tool_count,
+                    )
+                    _watchdog_killed = True
+                    proc.kill()
+                    await proc.wait()
+                    return
+                if stall >= wall_limit:
+                    logger.warning(
+                        "[%s] Stall for %ds >= wall-clock %ds (L2), "
+                        "killing. %.0fs elapsed, %d turns, %d tools",
+                        phase, int(stall), wall_limit, elapsed,
                         _turn_count, _tool_count,
                     )
                     _watchdog_killed = True

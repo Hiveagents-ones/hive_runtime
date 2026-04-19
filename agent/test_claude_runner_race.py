@@ -389,5 +389,114 @@ class TestObservationalToolsWhitelist:
         )
 
 
+# ─── v102 P1.4 Layer 2: per-phase wall-clock watchdog ────────────
+
+
+def test_wallclock_kills_endless_loop(tmp_path):
+    """
+    Agent does endless Read calls (observational per L1 whitelist).
+    Wall-clock stall counter accumulates in full because no changing
+    tool ever fires.  With PHASE_WALL_CLOCK forced to 1s, kill should
+    happen within ~60s (30s first check + ~0-30s sleep).  Legacy idle
+    watchdog is disabled via huge idle_timeout, so this test
+    exercises ONLY the new wall-clock arm.
+    """
+    script_path = tmp_path / "fake_claude"
+    script_path.write_text(textwrap.dedent("""\
+        #!/usr/bin/env python3
+        import json, sys, time
+        i = 0
+        while True:
+            print(json.dumps({
+                "type": "assistant",
+                "message": {"content": [{
+                    "type": "tool_use",
+                    "name": "Read",
+                    "input": {"file_path": f"/x/{i}.py"},
+                }]},
+            }), flush=True)
+            i += 1
+            time.sleep(0.3)
+    """))
+    script_path.chmod(0o755)
+
+    runner = ClaudeRunner(sse=FakeSSE())
+    import claude_runner as cr
+    orig = dict(cr.PHASE_WALL_CLOCK)
+    cr.PHASE_WALL_CLOCK["test-wall"] = 1
+    try:
+        result = asyncio.run(asyncio.wait_for(
+            runner.run(
+                prompt="test",
+                cwd=str(tmp_path),
+                _claude_cmd=str(script_path),
+                idle_timeout=9999,   # disable L1
+                phase="test-wall",
+                max_turns=0,
+            ),
+            timeout=90,
+        ))
+    finally:
+        cr.PHASE_WALL_CLOCK = orig
+    # Wall-clock kill is a NEW kind of watchdog kill; reuse the
+    # return_code / idle_timeout convention.  If your Layer 2
+    # implementation uses the same return_code convention, this
+    # assertion passes.  If you add a distinct wall_clock_timeout
+    # property, use THAT — but document it in the implementation.
+    assert result.return_code is not None and result.return_code < 0, (
+        f"expected kill (negative rc), got {result.return_code}"
+    )
+
+
+def test_wallclock_does_not_kill_real_progress(tmp_path):
+    """
+    Agent alternates Edit + Bash (distinct commands) — each is
+    progress, so stall counter resets.  Wall-clock must NOT kill
+    even if elapsed > limit.  Script exits after 6 rounds (~7s
+    total), past the 1s wall-clock limit; normal rc=0 is expected.
+    """
+    script_path = tmp_path / "fake_claude"
+    script_path.write_text(textwrap.dedent("""\
+        #!/usr/bin/env python3
+        import json, sys, time
+        for i in range(6):
+            for (tool, inp) in [
+                ("Edit", {"file_path": f"/x/{i}.py",
+                          "old_string": "a", "new_string": "b"}),
+                ("Bash", {"command": f"ls /tmp/{i}"}),
+            ]:
+                print(json.dumps({
+                    "type": "assistant",
+                    "message": {"content": [{
+                        "type": "tool_use", "name": tool, "input": inp,
+                    }]},
+                }), flush=True)
+                time.sleep(0.2)
+        print(json.dumps({"type": "result", "usage": {}}), flush=True)
+    """))
+    script_path.chmod(0o755)
+
+    runner = ClaudeRunner(sse=FakeSSE())
+    import claude_runner as cr
+    orig = dict(cr.PHASE_WALL_CLOCK)
+    cr.PHASE_WALL_CLOCK["test-progress"] = 1
+    try:
+        result = asyncio.run(asyncio.wait_for(
+            runner.run(
+                prompt="test", cwd=str(tmp_path),
+                _claude_cmd=str(script_path),
+                idle_timeout=9999, phase="test-progress", max_turns=0,
+            ),
+            timeout=90,
+        ))
+    finally:
+        cr.PHASE_WALL_CLOCK = orig
+
+    assert result.return_code == 0, (
+        f"progress tools (Edit + distinct Bash) must NOT trigger "
+        f"wall-clock kill.  rc={result.return_code}"
+    )
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v", "--tb=short"])
