@@ -16,6 +16,8 @@
 
 5. **只改自己 workspace 的文件**（`/workspace/agent-{your_id}/`）。跨 workspace 写文件禁止，要别人改就 `ask_peer` 请求。
 
+6. **写任何 `fetch('/api/xxx')` / `axios.get('/api/xxx')` 前，必须已经在 `/workspace/shared/contracts/api_spec.json` 的 `paths` 列表里声明该路径。** 未声明就 fetch → PreCheck scanner 会 flag，下轮 feedback 要求修复。要加新 endpoint：先 edit api_spec.json 声明 → 再写代码。
+
 ---
 
 ## Self-Awareness（reflection MCP）
