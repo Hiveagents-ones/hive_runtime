@@ -86,9 +86,12 @@ def install_agent_hooks() -> None:
 
     svc_guard = target_dir / "pretool-service-guard.sh"
     if svc_guard.is_file():
+        # v106.1 — matcher ".*" so the hook sees every tool call.  The
+        # script itself filters by tool_name == "Bash" and exits 0 for
+        # anything else, avoiding Claude-Code tool-name casing traps.
         hooks["PreToolUse"] = [
             {
-                "matcher": "Bash",
+                "matcher": ".*",
                 "hooks": [
                     {
                         "type": "command",

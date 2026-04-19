@@ -23,9 +23,10 @@ except Exception:
     print('')
 " 2>/dev/null)
 
-if [ "$TOOL" != "Bash" ]; then
-    exit 0
-fi
+case "$TOOL" in
+    Bash|bash|BashTool|bash_tool) ;;
+    *) exit 0 ;;
+esac
 
 CMD=$(echo "$INPUT" | python3 -c "
 import sys, json

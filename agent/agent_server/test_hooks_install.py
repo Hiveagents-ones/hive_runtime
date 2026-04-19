@@ -34,7 +34,7 @@ def test_copies_hooks_and_registers_both(tmp_path):
     data = json.loads(settings.read_text())
     pre = data["hooks"]["PreToolUse"][0]
     post = data["hooks"]["PostToolUse"][0]
-    assert pre["matcher"] == "Bash"
+    assert pre["matcher"] == ".*"
     assert "pretool-service-guard.sh" in pre["hooks"][0]["command"]
     assert post["matcher"] == "mcp__.*"
     assert "log-mcp-result.sh" in post["hooks"][0]["command"]
