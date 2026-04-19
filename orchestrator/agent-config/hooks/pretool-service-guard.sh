@@ -23,6 +23,11 @@ except Exception:
     print('')
 " 2>/dev/null)
 
+# v106.3 — unconditional diagnostic so we can tell from agent logs
+# whether the hook fired at all.  This line goes to every invocation
+# regardless of tool type and exit decision.
+echo "[service-guard] fired tool=${TOOL:-<none>}" >&2
+
 case "$TOOL" in
     Bash|bash|BashTool|bash_tool) ;;
     *) exit 0 ;;

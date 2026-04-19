@@ -26,6 +26,12 @@ logger = logging.getLogger(__name__)
 BUNDLE_HOOKS_DIR = "/opt/orchestrator/agent-config/hooks"
 AGENT_HOOKS_DIR = os.path.expanduser("~/.claude/hooks")
 SETTINGS_PATH = os.path.expanduser("~/.claude/settings.json")
+# v106.3 Level-1 — also write workspace-level settings so
+# project/local scopes (higher precedence than ~/.claude/) cannot
+# clobber the PreToolUse registration.  Claude Code merges matchers
+# within the same file, but does NOT merge across precedence levels
+# — project-level wins wholesale.
+WORKSPACE_DIR = os.environ.get("WORKSPACE_DIR", "/workspace")
 
 
 def install_agent_hooks() -> None:
@@ -110,3 +116,36 @@ def install_agent_hooks() -> None:
     settings_path.write_text(
         json.dumps(settings, ensure_ascii=False, indent=2),
     )
+
+    # Level-1 — also write to workspace-level .claude/settings.json so
+    # it wins the precedence fight.  We reuse the same ``settings``
+    # dict so any language/MCP config is preserved; only the hooks
+    # key matters for our purposes.
+    try:
+        ws_settings_dir = Path(WORKSPACE_DIR) / ".claude"
+        ws_settings_dir.mkdir(parents=True, exist_ok=True)
+        ws_settings_path = ws_settings_dir / "settings.json"
+        # Preserve anything the workspace had (e.g. project-specific
+        # rules) by merging hooks on top of the existing file.
+        ws_settings: dict = {}
+        if ws_settings_path.is_file():
+            try:
+                ws_settings = json.loads(
+                    ws_settings_path.read_text() or "{}",
+                )
+            except Exception:
+                ws_settings = {}
+        ws_hooks = ws_settings.setdefault("hooks", {})
+        ws_hooks["PreToolUse"] = settings["hooks"].get("PreToolUse", [])
+        ws_hooks["PostToolUse"] = settings["hooks"].get("PostToolUse", [])
+        ws_settings_path.write_text(
+            json.dumps(ws_settings, ensure_ascii=False, indent=2),
+        )
+        logger.info(
+            "[hooks] workspace-level mirror written to %s",
+            ws_settings_path,
+        )
+    except Exception as exc:
+        logger.warning(
+            "[hooks] workspace-level mirror failed: %s", exc,
+        )
