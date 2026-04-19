@@ -176,7 +176,7 @@ remain available for short probes but don't track crashes.
 - 每一个在 consensus contract 里声明的 endpoint，前端必须通过
   `fetch`/`axios` 真实调用，URL 以 `/api/` 开头（或 consensus 里
   声明的其它前缀）
-- 在开发期可用 MSW 或后端 seed data 充当数据源——但 **网络层必须
+- 在开发期可用 MSW（Mock Service Worker）或后端 seed data 充当数据源——但 **网络层必须
   真实打到 `$MY_SERVICE_PORT`**
 
 UX 验收会在 playwright 交互后调 `browser_network_requests` 抓真实
