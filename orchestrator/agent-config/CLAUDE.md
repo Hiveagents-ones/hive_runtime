@@ -165,3 +165,21 @@ Benefits over `nohup`:
 **First call installs supervisor via pip (~5s, aliyun mirror) — one
 time per container.** The `start-bg` / `stop-port` legacy helpers
 remain available for short probes but don't track crashes.
+
+### Mock 数据 == 未交付（v101 P0.3）
+前端绝对禁止：
+- 在组件里硬编码应用/商品/用户等列表常量，然后伪装成 "API 响应"
+- 使用 `data:image/...`、`placeholder.com`、`via.placeholder.*`
+- fetch 本地 JSON 文件（`fetch('/mock/apps.json')`）当作接口数据
+
+必须：
+- 每一个在 consensus contract 里声明的 endpoint，前端必须通过
+  `fetch`/`axios` 真实调用，URL 以 `/api/` 开头（或 consensus 里
+  声明的其它前缀）
+- 在开发期可用 MSW 或后端 seed data 充当数据源——但 **网络层必须
+  真实打到 `$MY_SERVICE_PORT`**
+
+UX 验收会在 playwright 交互后调 `browser_network_requests` 抓真实
+请求并匹配 contract。没有真实网络请求 → UX 封顶 20%；请求全是
+`/mock/*` → UX 封顶 30%。**做了一个漂亮的 Mock UI 在验收里一分都
+不如**——验收看的是"是否真的前后端对接"。
