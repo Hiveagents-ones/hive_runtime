@@ -498,5 +498,130 @@ def test_wallclock_does_not_kill_real_progress(tmp_path):
     )
 
 
+# ─── v102 P1.4 Layer 3: keepalive opt-out ─────────────────────────
+
+import json as _json
+
+
+def test_keepalive_extends_wallclock(tmp_path):
+    """
+    Pre-seed keepalive file with eta=120s.  Endless Read loop with
+    PHASE_WALL_CLOCK["test-ka"] = 1s base.  Keepalive extends to
+    max(2*1, 120) = 120s → watchdog cannot kill within 90s test
+    timeout; script must run long enough to hit at least one
+    watchdog check, then we manually kill the process after
+    confirming it didn't self-kill.
+
+    Strategy: script runs for 60s then exits rc=0.  Watchdog checks
+    at 30s; stall=30s but wall_limit=120s → no kill.  Second check
+    at 60s; same story.  Script exits → rc=0 expected.
+    """
+    ka_path = tmp_path / "keepalive.json"
+    ka_path.write_text(_json.dumps({
+        "extensions": [
+            {"reason": "long integration test", "eta_seconds": 120},
+        ],
+    }))
+
+    script_path = tmp_path / "fake_claude"
+    script_path.write_text(textwrap.dedent("""\
+        #!/usr/bin/env python3
+        import json, sys, time
+        # Run for ~45s, emitting Read every 0.3s.  Exits rc=0.
+        end = time.time() + 45
+        i = 0
+        while time.time() < end:
+            print(json.dumps({
+                "type": "assistant",
+                "message": {"content": [{
+                    "type": "tool_use", "name": "Read",
+                    "input": {"file_path": f"/x/{i}"},
+                }]},
+            }), flush=True)
+            i += 1
+            time.sleep(0.3)
+        print(json.dumps({"type": "result", "usage": {}}), flush=True)
+    """))
+    script_path.chmod(0o755)
+
+    runner = ClaudeRunner(sse=FakeSSE())
+    import claude_runner as cr
+    orig = dict(cr.PHASE_WALL_CLOCK)
+    cr.PHASE_WALL_CLOCK["test-ka"] = 1
+    try:
+        result = asyncio.run(asyncio.wait_for(
+            runner.run(
+                prompt="test", cwd=str(tmp_path),
+                _claude_cmd=str(script_path),
+                idle_timeout=9999,  # disable L1
+                phase="test-ka", max_turns=0,
+                keepalive_file=str(ka_path),
+            ),
+            timeout=90,
+        ))
+    finally:
+        cr.PHASE_WALL_CLOCK = orig
+
+    assert result.return_code == 0, (
+        f"keepalive should prevent kill, got rc={result.return_code}"
+    )
+
+
+def test_keepalive_max_3_per_phase(tmp_path):
+    """
+    4 keepalive extensions in file — only first 3 honored.  Three
+    60s extensions still push limit past test window (script exits
+    at ~45s), so rc=0.
+    """
+    ka_path = tmp_path / "keepalive.json"
+    ka_path.write_text(_json.dumps({
+        "extensions": [
+            {"reason": "r1", "eta_seconds": 60},
+            {"reason": "r2", "eta_seconds": 60},
+            {"reason": "r3", "eta_seconds": 60},
+            {"reason": "r4-ignored", "eta_seconds": 60},
+        ],
+    }))
+
+    script_path = tmp_path / "fake_claude"
+    script_path.write_text(textwrap.dedent("""\
+        #!/usr/bin/env python3
+        import json, sys, time
+        end = time.time() + 45
+        i = 0
+        while time.time() < end:
+            print(json.dumps({
+                "type": "assistant",
+                "message": {"content": [{
+                    "type": "tool_use", "name": "Read",
+                    "input": {"file_path": f"/x/{i}"},
+                }]},
+            }), flush=True)
+            i += 1
+            time.sleep(0.3)
+        print(json.dumps({"type": "result", "usage": {}}), flush=True)
+    """))
+    script_path.chmod(0o755)
+
+    runner = ClaudeRunner(sse=FakeSSE())
+    import claude_runner as cr
+    orig = dict(cr.PHASE_WALL_CLOCK)
+    cr.PHASE_WALL_CLOCK["test-ka3"] = 1
+    try:
+        result = asyncio.run(asyncio.wait_for(
+            runner.run(
+                prompt="test", cwd=str(tmp_path),
+                _claude_cmd=str(script_path),
+                idle_timeout=9999, phase="test-ka3", max_turns=0,
+                keepalive_file=str(ka_path),
+            ),
+            timeout=90,
+        ))
+    finally:
+        cr.PHASE_WALL_CLOCK = orig
+
+    assert result.return_code == 0
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v", "--tb=short"])

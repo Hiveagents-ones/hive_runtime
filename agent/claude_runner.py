@@ -467,6 +467,7 @@ class ClaudeRunner:
         disable_thinking: bool = False,
         on_tool_call: Any = None,
         disallowed_tools: list[str] | None = None,
+        keepalive_file: str | None = None,
         _claude_cmd: str = "",
     ) -> RunResult:
         """Run Claude Code CLI and return structured result.
@@ -486,6 +487,12 @@ class ClaudeRunner:
             disable_thinking: Set CLAUDE_CODE_DISABLE_THINKING=1.
             on_tool_call: Optional async callback(turn, name, desc, elapsed)
                 called for each tool call (for A2A event emission etc).
+            keepalive_file: Optional path to a JSON file the agent can
+                write to request wall-clock extensions (v102 P1.4 L3).
+                Re-read every 30s; format:
+                ``{"extensions": [{"reason": str, "eta_seconds": int}, ...]}``.
+                Budget capped at 3 extensions per phase; each applies
+                ``limit = max(2 * limit, eta_seconds)``.
             _claude_cmd: Internal testing override — replace the entire
                 command with a custom executable (skips all flag building).
 
@@ -754,12 +761,40 @@ class ClaudeRunner:
         # ── Idle watchdog ────────────────────────────────────────
         _watchdog_killed = False  # Flag: True only if watchdog actually killed proc
 
+        # v102 P1.4 L3: keepalive opt-out — agent can write ETA
+        # extensions to ``keepalive_file``; watchdog re-reads every
+        # cycle and applies max(2 * current, eta) per extension,
+        # capped at _MAX_KEEPALIVE_PER_PHASE.
+        _MAX_KEEPALIVE_PER_PHASE = 3
+
+        def _apply_keepalive(base_limit: int) -> int:
+            """Extend wall-clock if agent wrote to keepalive_file."""
+            if not keepalive_file:
+                return base_limit
+            try:
+                with open(keepalive_file, encoding="utf-8") as _f:
+                    data = json.load(_f)
+            except (OSError, ValueError):
+                return base_limit
+            exts = data.get("extensions", [])[:_MAX_KEEPALIVE_PER_PHASE]
+            current = base_limit
+            for ext in exts:
+                try:
+                    eta = int(ext.get("eta_seconds", 0))
+                except (TypeError, ValueError):
+                    continue
+                if eta <= 0:
+                    continue
+                current = max(2 * current, eta)
+            return current
+
         async def _idle_watchdog() -> None:
             nonlocal _last_activity, _watchdog_killed, _stall_start
             check_count = 0
-            wall_limit = _phase_limit(phase)
+            base_wall = _phase_limit(phase)  # base; re-applied every cycle
             while proc.returncode is None:
                 await asyncio.sleep(30)
+                wall_limit = _apply_keepalive(base_wall)  # re-compute
                 now = asyncio.get_event_loop().time()
                 idle = now - _last_activity
                 stall = now - _stall_start
