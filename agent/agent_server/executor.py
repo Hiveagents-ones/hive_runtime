@@ -515,15 +515,11 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
                 # Inject reflection context so the next run knows
                 # what went wrong and must take a different approach.
+                # v106 T2 — for curl/http loops, point the agent at
+                # svc-logs before it runs the same request again.
                 loop_detail = error_text.replace("Loop detected: ", "")
-                task_item.description = (
-                    f"⚠️ 反思重试：你上一次执行此任务时触发了循环熔断 "
-                    f"({loop_detail})。\n"
-                    f"请分析失败原因，采用完全不同的方法完成任务。\n"
-                    f"如果某个验证步骤确实无法通过，跳过它并在说明中"
-                    f"标注原因，不要重复尝试同一命令。\n\n"
-                    f"--- 原始任务 ---\n"
-                    f"{task_item.description}"
+                task_item.description = _build_loop_reflection_prompt(
+                    loop_detail, task_item.description,
                 )
 
                 logger.info(
@@ -1793,6 +1789,52 @@ class HiveCoreAgentExecutor(AgentExecutor):
             return files
         except Exception:
             return []
+
+
+def _build_loop_reflection_prompt(
+    loop_detail: str,
+    original_description: str,
+) -> str:
+    """Build a reflection prompt for a circuit-broken task.
+
+    v106 T2 — when the looping commands are curl/http-shaped, steer
+    the agent to read service logs BEFORE hitting the URL again.
+    Other loop shapes get the original 'try a different approach'
+    guidance.
+    """
+    ld_lower = (loop_detail or "").lower()
+    curl_loop = (
+        "curl" in ld_lower
+        or "http://" in ld_lower
+        or "fetch " in ld_lower
+        or "wget" in ld_lower
+    )
+    if curl_loop:
+        diagnostic_hint = (
+            "检测到你在重复对同一个 URL 发起请求。"
+            "服务返回的错误不会因为多试几次就变对。"
+            "**强制诊断流程**：\n"
+            "  1. 先执行 `svc-status` 确认目标服务进程还活着；\n"
+            "  2. 执行 `svc-logs <name> stderr 80` 读服务最新"
+            "错误（**看错误栈，不要继续盲 curl**）；\n"
+            "  3. 根据日志修代码或改请求 payload；\n"
+            "  4. 只有在看到 log 说明问题已修才重试 curl，"
+            "且最多再试一次。\n"
+            "不许跳过前 3 步直接重试第 4 步。"
+        )
+    else:
+        diagnostic_hint = (
+            "请分析失败原因，采用完全不同的方法完成任务。"
+            "如果某个验证步骤确实无法通过，跳过它并在说明中"
+            "标注原因，不要重复尝试同一命令。"
+        )
+    return (
+        f"⚠️ 反思重试：你上一次执行此任务时触发了循环熔断 "
+        f"({loop_detail})。\n"
+        f"{diagnostic_hint}\n\n"
+        f"--- 原始任务 ---\n"
+        f"{original_description}"
+    )
 
 
 def _is_peer_query(message: Message | None) -> bool:
