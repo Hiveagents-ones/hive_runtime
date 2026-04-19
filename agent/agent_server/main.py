@@ -170,6 +170,14 @@ def build_agent_card(config: dict) -> AgentCard:
 
 def create_app():
     """Build the ASGI application."""
+    # v106.1 — install Claude Code hooks for this sidecar container
+    # before anything else, so every ClaudeRunner spawn picks them up.
+    try:
+        from ._hooks import install_agent_hooks
+        install_agent_hooks()
+    except Exception as exc:
+        logger.warning("Hook install skipped: %s", exc)
+
     config = _get_config()
 
     # Inject manifest values into env so executor picks them up
