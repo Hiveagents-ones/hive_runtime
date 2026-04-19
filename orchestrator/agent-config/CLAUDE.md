@@ -98,3 +98,31 @@ default ports (8000 for express, 3000 for nest, 5173 for vite, etc.) —
 they'll drift from the consensus agreement and break
 the integration. If `$MY_SERVICE_PORT` is empty, read
 `/workspace/shared/services.json` at startup.
+
+### Service Startup Verification (post-launch must-checks)
+After you start your service, the three checks below are mandatory —
+Express's default 404 handler is silent (it does NOT log missing
+routes), so "logs look clean" does not prove the service works.
+
+```bash
+# 1. Start with line-buffered stderr so crash messages reach the log
+stdbuf -oL -eL nohup <start_cmd> > /tmp/svc-<name>.log 2>&1 &
+SVC_PID=$!
+sleep 3
+
+# 2. Verify the process is STILL alive (many servers exit seconds
+#    after printing "listening on ..." due to require-time throws)
+kill -0 $SVC_PID || { echo "SERVICE EXITED"; tail -100 /tmp/svc-<name>.log; exit 1; }
+
+# 3. Curl every contract path in /workspace/shared/contracts/*.json
+#    A 404 here means the route is NOT registered even if the
+#    server log shows nothing. Fix registration, not logging.
+for p in $(jq -r '.paths[]?.path' /workspace/shared/contracts/api_spec.json 2>/dev/null); do
+  rc=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$MY_SERVICE_PORT$p")
+  [ "$rc" = "404" ] && echo "ROUTE NOT REGISTERED: $p"
+done
+```
+
+If any contract path returns 404: the route isn't wired up. Grep the
+router registration (`app.use`/`router.get`/etc.) — don't assume the
+framework auto-discovers routes.
