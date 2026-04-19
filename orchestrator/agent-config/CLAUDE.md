@@ -231,3 +231,55 @@ export default {
 **FastAPI/uvicorn**：`uvicorn app:main --host 0.0.0.0 --port $MY_SERVICE_PORT`；不要传 `--reload` 否则热加载与 svc-start 重启冲突。
 
 **SpringBoot** `application.properties`：`server.port=${MY_SERVICE_PORT:8000}`；启动时 `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=$MY_SERVICE_PORT`。
+
+### v106 T3 · 所有 HTTP handler 必须做 payload-shape 校验
+
+**为什么**：PreCheck/验收发现的 500 错误如果只写 `INTERNAL_ERROR`，`_build_action_items` 无法归类到 `shared_contract` 精确 owner，最后进 fullstack bucket 被吞。加一层 schema validate 能让错误带字段名（`INVALID_PARAMS: field 'user_id' expected int got str`），action_items 就能精确 route。
+
+**Node/Express + zod**：
+```ts
+import { z } from 'zod';
+const LoginSchema = z.object({
+  username: z.string().min(1),
+  password: z.string().min(1),
+});
+app.post('/api/login', (req, res) => {
+  const parsed = LoginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'INVALID_PARAMS',
+      details: parsed.error.flatten().fieldErrors,
+    });
+  }
+  const { username, password } = parsed.data;
+  // ...
+});
+```
+
+**FastAPI + pydantic**：
+```py
+from pydantic import BaseModel
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+@app.post("/api/login")
+def login(req: LoginRequest):
+    # pydantic 自动 422 with field list on parse fail
+    ...
+```
+
+**SpringBoot + @Valid**：
+```java
+public record LoginRequest(
+    @NotBlank String username,
+    @NotBlank String password) {}
+
+@PostMapping("/api/login")
+public ResponseEntity<?> login(@Valid @RequestBody LoginRequest req) { ... }
+```
+
+**禁止**：
+- 直接 `const { username } = req.body` 不验 null/type
+- `req.query.page` 不 parseInt 不验范围
+- 返回裸 500 + stack trace（暴露内部 + action_items 归不到 owner）
