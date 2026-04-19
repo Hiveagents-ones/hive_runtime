@@ -49,6 +49,23 @@ _LOOP_KILL_THRESHOLD = 4  # same pattern N times = hard kill
 _LOOP_RC = -2           # return code for loop kills
 
 
+# ── v102 P1.4 Layer 1: observational tool whitelist ──────────
+# Tools whose sole purpose is inspecting state (no side effect,
+# no code change).  When the agent invokes ONLY these, the idle
+# watchdog should NOT reset its timer — we want to kill loops
+# of "snapshot → screenshot → console → snapshot ..." that are
+# going nowhere.
+OBSERVATIONAL_TOOLS: frozenset[str] = frozenset({
+    # Playwright inspection
+    "mcp__playwright__browser_snapshot",
+    "mcp__playwright__browser_take_screenshot",
+    "mcp__playwright__browser_console_messages",
+    "mcp__playwright__browser_network_requests",
+    # Claude Code built-in inspection
+    "Read", "Glob", "Grep",
+})
+
+
 # ── Protocols ────────────────────────────────────────────────────────
 
 class SSEBridge(Protocol):
@@ -510,7 +527,10 @@ class ClaudeRunner:
                 chunk = await proc.stdout.read(65536)
                 if not chunk:
                     break
-                _last_activity = asyncio.get_event_loop().time()
+                # v102 P1.4 L1: do NOT unconditionally reset idle timer
+                # here — observational tools must not count as progress.
+                # Resets are now applied per-event-type below (changing
+                # tool_use, text, result).
                 buf += chunk
                 while b"\n" in buf:
                     raw_line, buf = buf.split(b"\n", 1)
@@ -538,6 +558,14 @@ class ClaudeRunner:
                                 desc = _format_tool_desc(
                                     name, block.get("input", {}),
                                 )
+                                # v102 P1.4 L1: only reset idle timer
+                                # for CHANGING tools — observational
+                                # tools (snapshot/screenshot/Read/...)
+                                # must not count as progress.
+                                if name not in OBSERVATIONAL_TOOLS:
+                                    _last_activity = (
+                                        asyncio.get_event_loop().time()
+                                    )
                                 elapsed = _last_activity - _start
 
                                 # ── Log ──
@@ -622,6 +650,11 @@ class ClaudeRunner:
                                     return
 
                             elif block.get("type") == "text":
+                                # v102 P1.4 L1: agent reasoning text
+                                # counts as progress.
+                                _last_activity = (
+                                    asyncio.get_event_loop().time()
+                                )
                                 text_chunks.append(block["text"])
                                 # Log agent reasoning (truncated)
                                 _txt = block["text"].strip()
@@ -632,6 +665,8 @@ class ClaudeRunner:
                                     )
 
                     elif etype == "result":
+                        # v102 P1.4 L1: result events count as progress.
+                        _last_activity = asyncio.get_event_loop().time()
                         # Extract token usage from the result event
                         result_usage = evt.get("usage")
                         if isinstance(result_usage, dict):
