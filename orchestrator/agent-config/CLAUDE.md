@@ -126,3 +126,42 @@ done
 If any contract path returns 404: the route isn't wired up. Grep the
 router registration (`app.use`/`router.get`/etc.) — don't assume the
 framework auto-discovers routes.
+
+### Service Management — use `svc-*` (supervisord-backed)
+For any long-running server (backend API, frontend dev server, etc.)
+prefer the `svc-*` helpers over raw `nohup` / `pkill`:
+
+```
+svc-start <name> <port> <cwd> <command...>   # register + start
+svc-stop <name>                              # stop cleanly
+svc-restart <name>                           # restart
+svc-status [name]                            # show state
+svc-logs <name> [stderr|stdout] [lines]      # tail logs
+```
+
+Concrete examples (language-agnostic):
+```
+# Node.js
+svc-start backend $MY_SERVICE_PORT /workspace/backend npm run start
+
+# Java / Spring Boot (auto-restart catches 'spring-boot:stop' races)
+svc-start backend $MY_SERVICE_PORT /workspace/backend \
+    mvn spring-boot:run
+
+# Python / FastAPI
+svc-start backend $MY_SERVICE_PORT /workspace/backend \
+    uvicorn app.main:app --host 0.0.0.0 --port $MY_SERVICE_PORT
+```
+
+Benefits over `nohup`:
+- auto-restart on crash — you don't have to notice and re-launch
+- real PID tracking — no more `pkill -f spring-boot` missing a
+  grandchild java process
+- log rotation (5 MB × 2 files per stream) — `svc-logs <name>`
+  always tails the freshest crash output
+- idempotent — re-running `svc-start` with the same name cleanly
+  updates config and restarts
+
+**First call installs supervisor via pip (~5s, aliyun mirror) — one
+time per container.** The `start-bg` / `stop-port` legacy helpers
+remain available for short probes but don't track crashes.
