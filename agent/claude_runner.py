@@ -758,6 +758,27 @@ class ClaudeRunner:
                                 result_usage.get("output_tokens", 0),
                             )
 
+        # ── stderr drain (v117-A2) ───────────────────────────────
+        async def _drain_stderr() -> None:
+            """v117-A2: read stderr to EOF so Claude CLI never blocks on a
+            full pipe buffer. Log each line at DEBUG to avoid log floods."""
+            if proc.stderr is None:
+                return
+            try:
+                while True:
+                    line = await proc.stderr.readline()
+                    if not line:
+                        return  # EOF
+                    try:
+                        decoded = line.decode("utf-8", errors="replace").rstrip()
+                    except Exception:  # pylint: disable=broad-except
+                        decoded = repr(line)
+                    logger.debug("[v117-A2] claude-stderr: %s", decoded)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # pylint: disable=broad-except
+                logger.warning("[v117-A2] stderr drain error: %r", exc)
+
         # ── Idle watchdog ────────────────────────────────────────
         _watchdog_killed = False  # Flag: True only if watchdog actually killed proc
 
@@ -833,6 +854,8 @@ class ClaudeRunner:
 
         # ── Run both tasks ───────────────────────────────────────
         read_task = asyncio.create_task(_read_stream())
+        # v117-A2: drain stderr to prevent CLI pipe-full blocking
+        stderr_task = asyncio.create_task(_drain_stderr())
         watchdog_task = asyncio.create_task(_idle_watchdog())
 
         try:
@@ -857,6 +880,13 @@ class ClaudeRunner:
             except asyncio.TimeoutError:
                 proc.kill()
                 await proc.wait()
+
+        # v117-A2: ensure stderr drain task finishes after proc exits
+        if not stderr_task.done():
+            try:
+                await asyncio.wait_for(stderr_task, timeout=5.0)
+            except (asyncio.TimeoutError, asyncio.CancelledError):
+                stderr_task.cancel()
 
         elapsed = asyncio.get_event_loop().time() - _start
         text = "\n".join(text_chunks)
