@@ -4,11 +4,9 @@
 set +e
 [ "${HIVECORE_PEER_PUSH:-1}" = "0" ] && exit 0
 
-exec 2>>/tmp/peer-comm-hook.log
-
 # Store stdin in temp file, then pass as argument to Python
 tmpfile=$(mktemp)
-trap "rm -f $tmpfile" EXIT
+trap 'rm -f "$tmpfile"' EXIT
 cat > "$tmpfile"
 
 python3 - "$tmpfile" << 'PYTHON_CODE'
