@@ -80,6 +80,18 @@ PYEOF
     fi
 fi
 
+# ── Claude Code slash commands ────────────────────────────────
+# Copy /opt/agent/commands/*.md → /home/node/.claude/commands/.
+# Each .md registers a slash command. E.g. commands/verify.md →
+# type "/verify" in the prompt, Claude Code reads this file.
+if [ -d /opt/agent/commands ]; then
+    mkdir -p /home/node/.claude/commands
+    cp /opt/agent/commands/*.md /home/node/.claude/commands/ 2>/dev/null || true
+    sudo chown -R node:node /home/node/.claude/commands 2>/dev/null || true
+    _CMD_COUNT=$(ls /home/node/.claude/commands/*.md 2>/dev/null | wc -l)
+    echo "[Agent] Installed $_CMD_COUNT slash command(s)"
+fi
+
 # ── MCP config injection ──────────────────────────────────────
 if [ -n "$MCP_CONFIG" ]; then
     echo "[Agent] Installing MCP config..."
