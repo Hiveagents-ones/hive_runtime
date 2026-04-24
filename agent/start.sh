@@ -37,11 +37,29 @@ fi
 
 echo "[Agent] Workspace ready"
 
-# svc-start / svc-stop / etc. come from bashrc-extra.sh — sourced into
-# /home/node/.bashrc by the orchestrator start.sh. The agent sidecar
-# inherits that by being run under the same home dir. Do NOT re-add
-# /usr/local/bin symlinks here; they'd shadow the real supervisord-
-# backed shell function.
+# ── svc-* service management (bashrc function + PATH wrappers) ─
+# Agent sidecar is an independent container — /home/node/.bashrc is
+# NOT shared with the orchestrator (earlier comment claiming inheritance
+# was wrong). We install bashrc-extra.sh into the sidecar's .bashrc
+# (interactive shells) AND generate /usr/local/bin/svc-* wrappers that
+# source the same file (Claude Code's Bash tool is `bash -c` non-
+# interactive and does NOT read .bashrc, so function alone is unreachable).
+# Both paths call the same supervisord-backed function — no shadow.
+_EXTRA="/opt/orchestrator/agent-config/bashrc-extra.sh"
+if [ -f "$_EXTRA" ]; then
+    if ! grep -q "bashrc-extra.sh" /home/node/.bashrc 2>/dev/null; then
+        echo "source $_EXTRA" | sudo tee -a /home/node/.bashrc >/dev/null
+    fi
+    for _fn in svc-start svc-stop svc-restart svc-status svc-logs; do
+        sudo tee "/usr/local/bin/$_fn" >/dev/null <<BINEOF
+#!/bin/bash
+source $_EXTRA
+$_fn "\$@"
+BINEOF
+        sudo chmod +x "/usr/local/bin/$_fn"
+    done
+    echo "[Agent] svc-* installed (bashrc + /usr/local/bin wrappers)"
+fi
 
 # ── D4: Export consensus-agreed service ports ─────────────────
 # Read /shared/services.json (written by orchestrator from consensus)
