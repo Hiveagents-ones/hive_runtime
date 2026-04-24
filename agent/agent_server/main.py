@@ -192,10 +192,17 @@ def create_app():
     from hivecore_core.ones.task_board import AgentTaskBoard
 
     agent_id = os.environ.get("AGENT_ID", config["role"])
+    # v117-B1: persist board to disk so OOM-triggered sidecar restart recovers state
+    persist_dir = os.environ.get(
+        "AGENT_BOARD_PERSIST_DIR",
+        "/workspace/shared/agent_boards",
+    )
+    persist_path = os.path.join(persist_dir, f"{config['role']}.json")
     board = AgentTaskBoard(
         agent_id=agent_id,
         agent_name=f"HiveCore-{config['role']}",
         role=config["role"],
+        persist_path=persist_path,
     )
     wake_event = asyncio.Event()
     set_board(board)

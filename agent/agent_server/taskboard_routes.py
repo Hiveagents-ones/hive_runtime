@@ -206,6 +206,7 @@ async def add_tasks(req: AddTasksRequest):
                 item.task_id, board.tasks[schema.task_id].status.value,
             )
             board.tasks[schema.task_id] = item
+            board._persist()  # v117-B1: direct mutation bypasses add_task
         else:
             board.add_task(item)
         logger.info("Added task %s: %s", item.task_id, item.description[:80])
@@ -235,6 +236,8 @@ async def clear_completed_tasks():
         del board.tasks[tid]
     if board.current_task_id in removable:
         board.current_task_id = None
+    if removable:
+        board._persist()  # v117-B1: direct deletion bypasses mutation methods
     logger.info("Cleared %d completed/failed tasks from board", len(removable))
     return _board_response(board)
 
@@ -301,6 +304,7 @@ async def update_task(task_id: str, req: UpdateTaskRequest):
     if req.status in ("pending", "in_progress"):
         _notify_wake()
 
+    board._persist()  # v117-B1: ensure disk snapshot after direct mutations
     return TaskItemSchema.from_dataclass(item)
 
 
@@ -346,6 +350,7 @@ async def insert_tasks(req: InsertTasksRequest):
         for ni in new_items:
             board.tasks[ni.task_id] = ni
 
+    board._persist()  # v117-B1: direct mutations above bypass mutation methods
     _notify_wake()
     inserted_ids = [ni.task_id for ni in new_items]
     logger.info(
