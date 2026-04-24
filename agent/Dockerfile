@@ -50,11 +50,11 @@ RUN pip3 install --no-cache-dir --break-system-packages \
 # ── Agent server code ──────────────────────────────────────────
 COPY deploy/agent/agent_server /opt/agent/agent_server
 
-# ── peer-comm push: hooks + /verify skill + slash commands ──
-COPY deploy/agent/hooks /opt/agent/hooks
-COPY deploy/agent/skills/verify /opt/agent/skills/verify
-COPY deploy/agent/commands /opt/agent/commands
-RUN chmod +x /opt/agent/hooks/*.sh /opt/agent/skills/verify/*.py 2>/dev/null || true
+# ── peer-comm push: hooks / skills / commands are distributed
+# via the CODE_BUNDLE_URL tar (see push_code.sh + start.sh hot-update
+# path), NOT via Dockerfile COPY. Keeps the Dockerfile clean and lets
+# hook/skill/command changes reach sidecars at the next fire without
+# rebuilding the image. See memory/feedback_dockerfile_extra.md.
 
 # ── Workspace setup ────────────────────────────────────────────
 RUN mkdir -p ${WORKSPACE_DIR} /home/node/.claude \

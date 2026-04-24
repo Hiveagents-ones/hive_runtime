@@ -37,16 +37,11 @@ fi
 
 echo "[Agent] Workspace ready"
 
-# ── Service manager on $PATH ──────────────────────────────────
-# /opt/skills is extracted by the hot-code bundle (or baked in image).
-# Symlink svc + svc-start into /usr/local/bin so agents can call them
-# directly without knowing the full skill path.
-if [ -f /opt/skills/service-manager/scripts/svc.sh ]; then
-    sudo chmod +x /opt/skills/service-manager/scripts/svc.sh /opt/skills/service-manager/scripts/svc-start 2>/dev/null || true
-    sudo ln -sf /opt/skills/service-manager/scripts/svc.sh /usr/local/bin/svc
-    [ -f /opt/skills/service-manager/scripts/svc-start ] && sudo ln -sf /opt/skills/service-manager/scripts/svc-start /usr/local/bin/svc-start
-    echo "[Agent] svc / svc-start on \$PATH"
-fi
+# svc-start / svc-stop / etc. come from bashrc-extra.sh — sourced into
+# /home/node/.bashrc by the orchestrator start.sh. The agent sidecar
+# inherits that by being run under the same home dir. Do NOT re-add
+# /usr/local/bin symlinks here; they'd shadow the real supervisord-
+# backed shell function.
 
 # ── D4: Export consensus-agreed service ports ─────────────────
 # Read /shared/services.json (written by orchestrator from consensus)
