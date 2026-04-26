@@ -126,6 +126,24 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
         task_description = _extract_text(context.message)
 
+        # ── Critic mode (plan-critique synthetic task) ────────────
+        # The orchestrator's `_invoke_agent_for_critic` pushes the
+        # full critic prompt as an A2A message tagged with
+        # `metadata.plan_critique_critic == "true"`. Route to a
+        # dedicated handler so the agent runs the critic prompt as
+        # a self-contained instruction (read-only) rather than
+        # executing it as a normal work task. This must come before
+        # the peer-query check because both use metadata.
+        if _is_critic_query(context.message):
+            logger.info(
+                "[%s] Critic task: %s...",
+                self.role, task_description[:80],
+            )
+            await self._handle_critic_query(
+                task_description, event_queue, task, updater,
+            )
+            return
+
         # ── Peer query mode (A2A inter-agent communication) ──────
         # Another agent sent a question via standard A2A protocol.
         # Handle it with a lightweight Claude process (read-only,
@@ -966,6 +984,43 @@ class HiveCoreAgentExecutor(AgentExecutor):
         answer = result.get("output", "No answer available.")
         msg = new_agent_text_message(answer, task.context_id, task.id)
 
+        if result.get("success"):
+            await updater.complete(msg)
+        else:
+            await updater.failed(msg)
+
+    async def _handle_critic_query(
+        self,
+        prompt: str,
+        event_queue: EventQueue,
+        task: Any,
+        updater: TaskUpdater,
+    ) -> None:
+        """Run the critic prompt locally and return the prose output.
+
+        Different from ``_handle_peer_query`` in that the prompt is
+        already the full critic instruction (no peer wrapper), and
+        the agent must NOT make code changes. The critic is read-only
+        by design (build_critic_prompt already says so + uses
+        ``--disallowed-tools`` for Edit/Write/MultiEdit).
+
+        Spec: docs/superpowers/specs/2026-04-26-critic-in-sidecar-design.md
+        """
+        await event_queue.enqueue_event(
+            TaskStatusUpdateEvent(
+                task_id=task.id,
+                context_id=task.context_id,
+                status=TaskStatus(state=TaskState.working),
+                final=False,
+            )
+        )
+
+        # The critic prompt is self-contained; pass it through directly.
+        result = await self._run_claude_code(
+            prompt, event_queue, task,
+        )
+        answer = result.get("output", "") or ""
+        msg = new_agent_text_message(answer, task.context_id, task.id)
         if result.get("success"):
             await updater.complete(msg)
         else:
@@ -1896,6 +1951,21 @@ def _is_peer_query(message: Message | None) -> bool:
     if not message or not message.metadata:
         return False
     return message.metadata.get("type") == "peer_query"
+
+
+def _is_critic_query(message: Message | None) -> bool:
+    """Check if the incoming message carries the critic-task marker.
+
+    Critic tasks are pushed by the orchestrator's
+    ``_invoke_agent_for_critic`` and identified by
+    ``metadata.plan_critique_critic == "true"``. The sidecar must
+    route these to ``_handle_critic_query`` (read-only critic prompt)
+    rather than the default board handler — otherwise the agent
+    would execute the critic prompt as a normal work task.
+    """
+    if message is None or not message.metadata:
+        return False
+    return message.metadata.get("plan_critique_critic") == "true"
 
 
 def _get_peer_query_sender(message: Message | None) -> str:
