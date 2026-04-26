@@ -270,6 +270,16 @@ class HiveCoreAgentExecutor(AgentExecutor):
             supplementary_context: Extra context from the A2A message body.
         """
         from hivecore_core.ones.task_board import TaskItemStatus
+        # v125: re-ensure /workspace/shared symlink at every board entry.
+        # ECI's ws-{i} mount overlay only fully completes some time after
+        # agent_server startup, so a single create_app-time call may miss
+        # the post-overlay state. Calling here guarantees that every
+        # board execution sees /workspace/shared correctly resolved.
+        try:
+            from ._hooks import ensure_workspace_shared_symlink
+            ensure_workspace_shared_symlink()
+        except Exception as exc:
+            logger.debug("[shared-symlink] board entry re-ensure skipped: %s", exc)
 
         board = self.board
         total_elapsed = 0.0
@@ -702,6 +712,15 @@ class HiveCoreAgentExecutor(AgentExecutor):
             except (subprocess.TimeoutExpired, FileNotFoundError):
                 pass
         logger.info("[%s] Cleanup: killed orphan processes on dev ports", self.role)
+        # v124: re-ensure /workspace/shared → /shared symlink. ECI ws-{i}
+        # mount overlay can clobber the symlink if Bash/Edit operations
+        # touched the path; re-establishing here keeps shared/ visible to
+        # the next board task's ClaudeRunner.
+        try:
+            from ._hooks import ensure_workspace_shared_symlink
+            ensure_workspace_shared_symlink()
+        except Exception as exc:
+            logger.debug("[shared-symlink] cleanup re-ensure skipped: %s", exc)
 
     async def _wait_for_wake(self, timeout: float) -> None:
         """Wait for the wake event or timeout.
@@ -1146,18 +1165,50 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     "error_type": "loop",
                 }
 
+            # v126: idle_timeout salvage — when watchdog killed the
+            # process due to inactivity but the LLM had already done
+            # substantial work (wrote files, ran tests, finished a
+            # task summary), treat it as success. The hang happens
+            # because qwen3.5-plus often abruptly stops after writing
+            # a "task complete" summary without emitting a final
+            # marker, and Claude Code CLI keeps waiting for the next
+            # turn instead of exiting.
+            #
+            # Round 168 task-005-auth-pages and round 491 v125
+            # test-start-api both hit this: 50+ turns, dozens of
+            # Bash/Write/Read calls, agent wrote summary, then 300s
+            # idle → marked failed despite all the output.
+            #
+            # Heuristic: idle_timeout + turn_count >= 5 + tool_count
+            # >= 3 → success=True. Below those thresholds the agent
+            # likely never got going and the timeout reflects a real
+            # stuck state, so keep the original failure semantics.
+            effective_success = result.success
+            effective_error_type = None
+            if result.idle_timeout and not result.success:
+                turns = getattr(result, "turn_count", 0)
+                tools = getattr(result, "tool_count", 0)
+                if turns >= 5 and tools >= 3:
+                    logger.info(
+                        "[%s] idle_timeout salvaged → success "
+                        "(turns=%d tools=%d, LLM produced work but "
+                        "didn't exit cleanly)",
+                        self.role, turns, tools,
+                    )
+                    effective_success = True
+                else:
+                    effective_error_type = "idle_timeout"
+            elif not result.success:
+                effective_error_type = "exit_error"
+
             return {
-                "success": result.success,
+                "success": effective_success,
                 "output": result.text,
-                "error": "" if result.success else (
+                "error": "" if effective_success else (
                     f"CLI exited with rc={result.return_code}"
                 ),
                 "usage": usage_data,
-                "error_type": (
-                    None if result.success
-                    else "idle_timeout" if result.idle_timeout
-                    else "exit_error"
-                ),
+                "error_type": effective_error_type,
             }
 
         except Exception as exc:

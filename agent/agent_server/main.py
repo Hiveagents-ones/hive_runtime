@@ -172,9 +172,20 @@ def create_app():
     """Build the ASGI application."""
     # v106.1 — install Claude Code hooks for this sidecar container
     # before anything else, so every ClaudeRunner spawn picks them up.
+    # v119.11 — also install /usr/local/bin/svc-* wrappers (image-pinned
+    # start.sh cannot do this; see _hooks.install_svc_wrappers docstring).
     try:
-        from ._hooks import install_agent_hooks
+        from ._hooks import (
+            ensure_workspace_shared_symlink,
+            install_agent_hooks,
+            install_svc_wrappers,
+        )
+        # v124: rebuild /workspace/shared → /shared symlink (ECI ws-{i}
+        # mount overlay clobbers start.sh's symlink). Must run before
+        # any ClaudeRunner so agents see /workspace/shared/* correctly.
+        ensure_workspace_shared_symlink()
         install_agent_hooks()
+        install_svc_wrappers()
     except Exception as exc:
         logger.warning("Hook install skipped: %s", exc)
 

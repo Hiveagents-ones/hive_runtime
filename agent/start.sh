@@ -50,15 +50,25 @@ if [ -f "$_EXTRA" ]; then
     if ! grep -q "bashrc-extra.sh" /home/node/.bashrc 2>/dev/null; then
         echo "source $_EXTRA" | sudo tee -a /home/node/.bashrc >/dev/null
     fi
+    # v132 — wrappers MUST inject /home/node/.local/bin into PATH.
+    # supervisord/supervisorctl are pip-installed --user (lazy on
+    # first svc-start call) into ~/.local/bin/, which is NOT on the
+    # default PATH for non-login `bash -c` shells (Claude Code's
+    # Bash tool).  Without this export, `command -v supervisord`
+    # inside _svc_ensure_supervisord returns false even after
+    # successful pip install, and every svc-start call ends with
+    # "supervisorctl not found" — wasting agent turns on
+    # infrastructure debugging instead of the actual task.
     for _fn in svc-start svc-stop svc-restart svc-status svc-logs; do
         sudo tee "/usr/local/bin/$_fn" >/dev/null <<BINEOF
 #!/bin/bash
+export PATH="\$PATH:/home/node/.local/bin"
 source $_EXTRA
 $_fn "\$@"
 BINEOF
         sudo chmod +x "/usr/local/bin/$_fn"
     done
-    echo "[Agent] svc-* installed (bashrc + /usr/local/bin wrappers)"
+    echo "[Agent] svc-* installed (bashrc + /usr/local/bin wrappers w/ PATH)"
 fi
 
 # ── D4: Export consensus-agreed service ports ─────────────────

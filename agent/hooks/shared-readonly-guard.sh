@@ -25,7 +25,13 @@ set -u
 INPUT=$(cat 2>/dev/null) || exit 0
 
 ROLE="${AGENT_ROLE:-unknown}"
-if [ "$ROLE" = "code-backend" ]; then
+# Contract-owner roles (language-agnostic): any role name containing
+# backend/api/platform/server/infra OR the Chinese "后端".
+# Replaces hardcoded `code-backend` check — works across arbitrary
+# role naming conventions.
+ROLE_LC=$(printf '%s' "$ROLE" | tr '[:upper:]' '[:lower:]')
+if printf '%s' "$ROLE_LC" | grep -qE '(^|[^a-z])(backend|api[-_]|platform|server|infra)' \
+        || printf '%s' "$ROLE" | grep -q '后端'; then
     exit 0
 fi
 
@@ -61,15 +67,76 @@ except Exception:
     pass
 " 2>/dev/null) || exit 0
 
-# ── Case 1: Edit / Write — reject if file_path under shared ────────────
+# ── Case 1: Edit / Write ────────────────────────────────────────────
+# Two rejections:
+#   1a. file_path under /workspace/shared/*  (existing shared-only-owner)
+#   1b. file_path in own repo but names a contract artifact (v119.14
+#       contract-fabrication guard) — any non-owner trying to define
+#       API versions / endpoint overrides / schema specs themselves
+#       instead of asking backend.
 case "$TOOL_NAME" in
-    Edit|Write|NotebookEdit)
+    Edit|Write|NotebookEdit|MultiEdit)
         case "$FILE_PATH" in
             /workspace/shared/*|/shared/*)
                 REJECT_REASON="Edit/Write to $FILE_PATH"
                 ;;
             *)
-                exit 0
+                # v119.14 — contract-fabrication check.
+                # Match language-agnostic file name patterns that look
+                # like API contract definitions (owner should be
+                # contract-backend; everyone else must ask_peer).
+                BN=$(basename "$FILE_PATH" 2>/dev/null)
+                # Strip extension for name-matching.
+                STEM="${BN%.*}"
+                # Lowercase for case-insensitive match.
+                STEM_LC=$(printf '%s' "$STEM" | tr '[:upper:]' '[:lower:]')
+                # Allowed extensions (7 language families + industry):
+                #   .ts .tsx .js .jsx .mjs .cjs .json .yaml .yml
+                #   .py .go .java .rs .rb .php .kt .scala .cs
+                #   .graphql .gql .proto
+                EXT="${BN##*.}"
+                case "$EXT" in
+                    ts|tsx|js|jsx|mjs|cjs|json|yaml|yml|\
+                    py|go|java|rs|rb|php|kt|scala|cs|\
+                    graphql|gql|proto)
+                        ;;
+                    *)
+                        # Unknown ext — not a contract artifact candidate.
+                        exit 0
+                        ;;
+                esac
+                # Contract-shape name match (two patterns, case-
+                # insensitive via STEM_LC, language-agnostic):
+                # 1. Industry-standard bare names: openapi.*, swagger.*
+                # 2. api/endpoint/route + contract keyword as substring
+                #    (works across camelCase, snake_case, PascalCase,
+                #    combined forms like "apiVersionConfig").
+                IS_FAB=0
+                if printf '%s' "$STEM_LC" | grep -qE '^(openapi|swagger)([._-]|$)'; then
+                    IS_FAB=1
+                elif printf '%s' "$STEM_LC" | grep -qE '^(api|endpoint|route)'; then
+                    # Must also contain a contract-shape keyword as
+                    # substring (rules out innocent "apiClient" /
+                    # "apiTypes" / "routeList").
+                    if printf '%s' "$STEM_LC" | grep -qE '(version|spec|contract|schema|override|endpoints?|registry|catalog|map)'; then
+                        IS_FAB=1
+                    fi
+                fi
+                if [ "$IS_FAB" = "1" ]; then
+                    # Not a contract file — exit silently if role is a
+                    # contract-owner role (any role name containing
+                    # backend/api/platform/server/infra).  Language-
+                    # agnostic role match.
+                    ROLE_LC=$(printf '%s' "$ROLE" | tr '[:upper:]' '[:lower:]')
+                    if printf '%s' "$ROLE_LC" | grep -qE '(backend|api[-_]|platform|server|infra)' \
+                            || printf '%s' "$ROLE" | grep -q '后端'; then
+                        exit 0
+                    fi
+                    REJECT_REASON="fabricating API contract file $BN (role=$ROLE may not define API contract shape)"
+                    REJECT_VARIANT="contract-fabrication"
+                else
+                    exit 0
+                fi
                 ;;
         esac
         ;;
@@ -100,15 +167,45 @@ case "$TOOL_NAME" in
         ;;
 esac
 
+if [ "${REJECT_VARIANT:-}" = "contract-fabrication" ]; then
+cat >&2 <<EOF
+[contract-guard] BLOCKED: fabricating API contract in own repo.
+File "$BN" names a contract artifact (version list / endpoint
+overrides / schema spec).  Contract shape must be defined ONCE in
+/workspace/shared/contracts/api_spec.json by the backend owner — not
+duplicated inside consumer repos.
+
+role=$ROLE (contract-owner roles contain: backend/api/platform/
+server/infra — yours does not).
+
+Correct action:
+  mcp__peer-comm__ask_peer(
+    peer="<backend agent_id>",
+    question="I need XXX API version/endpoint/schema.  Please write
+    it into /workspace/shared/contracts/api_spec.json and notify me."
+  )
+  Then Read /workspace/shared/contracts/api_spec.json to consume
+  the contract after it is written.
+
+Bypass (rename if actually consumer-side):
+  - apiClient.{ts,py,go,...}     — consumer HTTP client
+  - apiTypes.{ts,py,...}          — consumer-side type aliases
+  - <feature>Service.ts           — per-feature service wrapper
+  - codegen/*                     — generated from shared/contracts/*
+
+Blocked: $REJECT_REASON
+EOF
+else
 cat >&2 <<EOF
 /workspace/shared/ is read-only for your role (AGENT_ROLE=$ROLE).
-Only code-backend owns shared/ (api_spec.json, services.json, contracts/,
-messages/, etc.). shared/ is orchestrator-managed cross-agent comms —
-**not** a git repo, **not** part of your workspace.
+Only contract-owner roles (backend/api/platform/server/infra/后端)
+own shared/ (api_spec.json, services.json, contracts/, messages/).
+shared/ is orchestrator-managed cross-agent comms — **not** a git
+repo, **not** part of your workspace.
 
-If you need an API contract change (new endpoint, schema update, owner
-reassignment) or a service port registration, negotiate via peer-comm
-instead of touching the file:
+If you need an API contract change (new endpoint, schema update,
+owner reassignment) or a service port registration, negotiate via
+peer-comm instead of touching the file:
 
   mcp__peer-comm__ask_peer(
     peer="<backend agent_id>",
@@ -117,4 +214,5 @@ instead of touching the file:
 
 Blocked: $REJECT_REASON
 EOF
+fi
 exit 2

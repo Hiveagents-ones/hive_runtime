@@ -46,6 +46,46 @@ SERVICE_PORT = (os.environ.get("MY_SERVICE_PORT", "").strip()
 BASE_URL = f"http://localhost:{SERVICE_PORT}"
 
 
+# v134 layer-3 — infer response schema from actual JSON body.
+def _infer_schema(body) -> dict | None:
+    """Return ``{"fields": [{"name": k, "type": tname}, ...]}`` for a
+    JSON object body, or ``None`` for primitives / arrays where field
+    names are not meaningful at the top level.
+
+    Two levels deep — most APIs put real payload under a wrapper key
+    like ``{"data": {...}, "code": 200}``.  We surface both levels so
+    frontend reading either ``r.data`` or ``r.X`` is checkable.
+    """
+    if not isinstance(body, dict):
+        return None
+    fields: list[dict] = []
+    for key, val in body.items():
+        tname = type(val).__name__
+        # python types → js-ish: dict→object, list→array, str→string,
+        # int/float→number, bool→boolean, NoneType→null
+        tname = {
+            "dict": "object", "list": "array",
+            "str": "string", "int": "number", "float": "number",
+            "bool": "boolean", "NoneType": "null",
+        }.get(tname, tname)
+        entry: dict = {"name": str(key), "type": tname}
+        # one-level-deep nested fields
+        if isinstance(val, dict):
+            sub = []
+            for sk, sv in list(val.items())[:30]:
+                stype = type(sv).__name__
+                stype = {
+                    "dict": "object", "list": "array", "str": "string",
+                    "int": "number", "float": "number", "bool": "boolean",
+                    "NoneType": "null",
+                }.get(stype, stype)
+                sub.append({"name": str(sk), "type": stype})
+            if sub:
+                entry["fields"] = sub
+        fields.append(entry)
+    return {"fields": fields, "source": "inferred"}
+
+
 def _load_spec_with_fallback() -> dict:
     if not SPEC_PATH.exists():
         return {}
@@ -197,6 +237,25 @@ def main() -> int:
                     meta["response_examples"] = [
                         {"status": code, "body": body_json},
                     ]
+                    # v134 layer-3: infer response_schema from actual body so
+                    # downstream contract-check can flag frontend reading a
+                    # field name that does not exist in the real response
+                    # (round 461 v131 RCA: access_token vs auth_token, ~10
+                    # reqs cascade fail).  Inferred schema only fills fields
+                    # not already supplied by the architect's data_models —
+                    # arch is source of truth, inference is fallback.
+                    inferred = _infer_schema(body_json)
+                    if inferred:
+                        existing = meta.get("response_schema") or {}
+                        if isinstance(existing, dict) and existing.get("fields"):
+                            # architect already declared fields — keep as
+                            # primary; expose inferred separately for diff.
+                            meta["inferred_response_schema"] = inferred
+                        else:
+                            # no architect schema — promote inferred to
+                            # primary so contract-check has something to
+                            # check against.
+                            meta["response_schema"] = inferred
                     published.append(path)
 
                     # Atomic per-endpoint write preserves prior progress
@@ -216,6 +275,66 @@ def main() -> int:
 
     _write_event(published)
     _write_health(len(published), len(skipped))
+
+    # v128 主线 4 — completeness self-check.
+    # After this run, count my-owner endpoints still status=claimed.
+    # If non-zero, surface them on stderr so the LLM (Claude Code
+    # reflects stderr to next turn) sees a concrete to-do list and
+    # cannot legitimately claim "task done" while half its endpoints
+    # are unimplemented.  Round 461 v126 R2: backend missed 3 reqs
+    # (CRUD/DB/notify) — they were claimed but never published.
+    try:
+        spec_after = _load_spec_with_fallback() or {}
+        paths_after = spec_after.get("paths") or {}
+        if isinstance(paths_after, dict):
+            still_claimed = []
+            mine_total = 0
+            for p, m in paths_after.items():
+                if not isinstance(m, dict):
+                    continue
+                owner = m.get("owner") or ""
+                if owner and owner != AGENT_ID:
+                    continue
+                mine_total += 1
+                if m.get("status") == "claimed":
+                    still_claimed.append((m.get("method", "GET"), p))
+            if still_claimed:
+                ratio = (mine_total - len(still_claimed)) / max(
+                    mine_total, 1
+                )
+                lines = [
+                    f"[publish-verify] INCOMPLETE: "
+                    f"{len(still_claimed)}/{mine_total} of your "
+                    f"endpoints are still status=claimed "
+                    f"({ratio:.0%} published).",
+                    "Each claimed endpoint represents an unfinished "
+                    "API your team is waiting on.  Implement the "
+                    "handler, ensure the service is running, then "
+                    "re-run /verify.",
+                    "",
+                    "Still claimed:",
+                ]
+                for meth, p in still_claimed[:30]:
+                    lines.append(f"  {meth} {p}")
+                if len(still_claimed) > 30:
+                    lines.append(
+                        f"  ... and {len(still_claimed) - 30} more"
+                    )
+                sys.stderr.write("\n".join(lines) + "\n")
+                # rc=0 — the run itself succeeded; INCOMPLETE is a
+                # warning surfaced via stderr to the LLM (Claude Code
+                # reflects stderr next turn). Treating it as a
+                # process error would break /verify orchestration
+                # idempotency.
+            else:
+                sys.stderr.write(
+                    f"[publish-verify] OK: {mine_total} owner-"
+                    f"endpoint(s) all published\n"
+                )
+    except Exception as exc:
+        sys.stderr.write(
+            f"[publish-verify] completeness check failed: {exc}\n"
+        )
     return 0
 
 

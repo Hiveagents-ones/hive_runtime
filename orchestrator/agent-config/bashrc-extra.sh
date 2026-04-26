@@ -19,6 +19,18 @@
 # /tmp/.supervisord-ready so subsequent shells skip.
 # ─────────────────────────────────────────────────────────────
 
+# v132 — ensure pip --user install location is on PATH.  pip installs
+# supervisor/supervisorctl into ~/.local/bin which is NOT in the
+# default non-login shell PATH.  Without this, `command -v
+# supervisord` after install returns false, and the install loop
+# burns on every shell.  This export is idempotent (no harm if the
+# path is already there) and runs both when this file is sourced
+# from .bashrc and from /usr/local/bin/svc-* wrappers.
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$PATH:$HOME/.local/bin" ;;
+esac
+
 _svc_ensure_supervisord() {
     if [ -f /tmp/.supervisord-ready ]; then
         return 0
@@ -75,6 +87,75 @@ svc-start() {
     if [ -z "$name" ] || [ -z "$cwd" ] || [ -z "$cmd" ]; then
         echo "Usage: svc-start <name> <port> <cwd> <command...>" >&2
         return 1
+    fi
+
+    # v119.13 — port allocation match against services.json.
+    # Prevents port drift: if consensus allocates backend=3001 but
+    # agent passes `svc-start backend 3005 ...`, reject instead of
+    # silently registering the wrong port and failing supervisor
+    # post-verify.  Skipped when services.json is absent (early
+    # round startup before consensus writes it).
+    local _svc_json="${WORKSPACE_DIR:-/workspace}/shared/services.json"
+    if [ -f "$_svc_json" ] && [ -n "$name" ] && [ -n "$port" ] \
+            && [ "$port" != "-" ]; then
+        local _expected
+        _expected=$(python3 - "$_svc_json" "$name" <<'PYEOF'
+import json, sys
+try:
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    svc = (data.get("services") or {}).get(sys.argv[2])
+    if isinstance(svc, dict):
+        p = svc.get("port")
+        if p:
+            print(p)
+except Exception:
+    pass
+PYEOF
+)
+        if [ -n "$_expected" ] && [ "$port" != "$_expected" ]; then
+            echo "[svc] FAIL: port $port does not match services.json allocation" >&2
+            echo "[svc]   service: $name" >&2
+            echo "[svc]   supplied port: $port" >&2
+            echo "[svc]   allocated port: $_expected  ← USE THIS" >&2
+            echo "[svc]   services.json: $_svc_json" >&2
+            echo "[svc] Fix: svc-start $name $_expected $cwd <cmd... --port $_expected>" >&2
+            echo "[svc] If you intentionally want a different port, change services.json" >&2
+            echo "[svc] via ask_peer to the consensus owner — do not drift silently." >&2
+            return 1
+        fi
+
+        # Also verify this agent is in services.<name>.agents (owner
+        # check). Prevents role crossing — a frontend agent cannot
+        # start a backend service even if it passes the correct
+        # port. Skip if AGENT_ID unset (defensive).
+        if [ -n "${AGENT_ID:-}" ]; then
+            local _owner_check
+            _owner_check=$(python3 - "$_svc_json" "$name" "$AGENT_ID" <<'PYEOF'
+import json, sys
+try:
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    svc = (data.get("services") or {}).get(sys.argv[2])
+    if isinstance(svc, dict):
+        agents = svc.get("agents") or []
+        if sys.argv[3] in agents:
+            print("OK")
+        else:
+            print("WRONG:" + ",".join(agents))
+except Exception:
+    pass
+PYEOF
+)
+            if [[ "$_owner_check" == WRONG:* ]]; then
+                echo "[svc] FAIL: agent $AGENT_ID is not the owner of service $name" >&2
+                echo "[svc]   allocated agents: ${_owner_check#WRONG:}" >&2
+                echo "[svc]   your role: ${AGENT_ROLE:-unknown}" >&2
+                echo "[svc] Do not start services owned by other agents." >&2
+                echo "[svc] Use ask_peer(<owner_agent_id>, '请启动 $name 服务')" >&2
+                return 1
+            fi
+        fi
     fi
 
     # Clear leftover processes on this port (rogue child processes
@@ -191,3 +272,52 @@ start-bg() {
         rm -f "$pidfile"
     fi
 }
+
+# ─── /usr/local/bin/svc-* wrappers (non-interactive reach) ─────
+# Claude Code's Bash tool runs as `bash -c`, which does NOT read
+# .bashrc. Functions defined above are thus unreachable from the
+# agent's tool calls — agents observed falling back to `nohup npm
+# run dev` after `svc-start: command not found`, which bypasses
+# supervisord tracking and triggers endless port-supervisor ESC
+# loops.  Wrappers in /usr/local/bin source this file on each
+# call and forward to the function.
+#
+# Callers:
+#   - orchestrator start.sh (after bashrc append)
+#   - agent_server._hooks.install_svc_wrappers (sidecar startup)
+# Both are bundle-hot-update paths — image-pinned start.sh cannot
+# do this because bash PID 1 doesn't re-read after bundle apply.
+_install_svc_wrappers() {
+    local src="${BASH_SOURCE[0]:-$0}"
+    src=$(readlink -f "$src" 2>/dev/null || echo "$src")
+    local _sudo=""
+    if [ ! -w /usr/local/bin ]; then
+        if command -v sudo >/dev/null 2>&1; then
+            _sudo="sudo"
+        else
+            echo "[svc] /usr/local/bin not writable and sudo unavailable" >&2
+            return 1
+        fi
+    fi
+    for _fn in svc-start svc-stop svc-restart svc-status svc-logs; do
+        local _target="/usr/local/bin/$_fn"
+        local _body="#!/bin/bash
+source \"$src\"
+$_fn \"\$@\""
+        if [ -f "$_target" ] && [ "$(cat "$_target" 2>/dev/null)" = "$_body" ]; then
+            continue
+        fi
+        echo "$_body" | $_sudo tee "$_target" >/dev/null 2>&1 \
+            && $_sudo chmod +x "$_target" 2>/dev/null \
+            || { echo "[svc] install $_fn failed" >&2; return 1; }
+    done
+    echo "[svc] wrappers ready at /usr/local/bin/svc-* (source=$src)"
+}
+
+# CLI entry: `bash bashrc-extra.sh --install-wrappers` → install
+# only. Sourced usage (>> .bashrc or `source bashrc-extra.sh`) →
+# just define functions, do nothing extra.
+if [ "${BASH_SOURCE[0]:-}" = "${0:-}" ] && [ "${1:-}" = "--install-wrappers" ]; then
+    _install_svc_wrappers
+    exit $?
+fi

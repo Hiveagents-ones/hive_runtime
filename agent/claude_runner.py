@@ -852,6 +852,66 @@ class ClaudeRunner:
                     await proc.wait()
                     return
 
+        # ── v138 OS-level watchdog (independent of asyncio event loop) ─
+        # Coroutine-based _idle_watchdog relies on `asyncio.sleep(30)`
+        # which won't fire if any C extension (anthropic httpx,
+        # subprocess pipe, etc.) holds GIL across an `await`.  v131 491
+        # R2 + v137 335 ux-validation both froze >60 min with NO
+        # heartbeat, NO kill log — proof that the event loop itself
+        # was stuck and the coroutine watchdog was useless.
+        #
+        # This second watchdog runs in a real OS thread.  It compares
+        # wall-clock against `_last_activity` and the absolute wall
+        # limit; if either is exceeded by a wide margin, it directly
+        # `proc.kill()` (synchronous), then sets a flag so the main
+        # path knows it was watchdog-killed.  No await anywhere.
+        import threading
+        _wall_limit_t = _phase_limit(phase)
+        _hard_kill_grace = 120  # extra seconds beyond watchdog's own
+                                # asyncio kill before thread takes over
+        _thread_killed = {"v": False}
+
+        def _thread_watchdog():
+            # Don't trust monotonic offsets across event loop /
+            # threading boundaries — use time.monotonic both sides.
+            import time as _time
+            t0 = _time.monotonic()
+            # Convert event-loop times to wall via offset captured here
+            while True:
+                _time.sleep(15)
+                if proc.returncode is not None:
+                    return
+                wall_elapsed = _time.monotonic() - t0
+                # Two kill conditions, both with grace window:
+                #   (a) wall_elapsed > wall_limit + grace → asyncio
+                #       watchdog should have fired by now; force kill.
+                #   (b) wall_elapsed > 2 × idle_timeout + grace AND no
+                #       turn progress recently — paranoid fallback.
+                wall_grace = _wall_limit_t + _hard_kill_grace
+                if wall_elapsed >= wall_grace:
+                    logger.error(
+                        "[%s] THREAD-WATCHDOG: wall=%ds > %ds, "
+                        "asyncio watchdog stuck, force killing proc "
+                        "pid=%s (turns=%d, tools=%d)",
+                        phase, int(wall_elapsed), wall_grace,
+                        proc.pid, _turn_count, _tool_count,
+                    )
+                    _thread_killed["v"] = True
+                    try:
+                        proc.kill()
+                    except Exception as _exc:
+                        logger.warning(
+                            "[%s] THREAD-WATCHDOG: kill failed: %r",
+                            phase, _exc,
+                        )
+                    return
+
+        _thread_t = threading.Thread(
+            target=_thread_watchdog, daemon=True,
+            name=f"watchdog-{phase}",
+        )
+        _thread_t.start()
+
         # ── Run both tasks ───────────────────────────────────────
         read_task = asyncio.create_task(_read_stream())
         # v117-A2: drain stderr to prevent CLI pipe-full blocking
@@ -903,8 +963,18 @@ class ClaudeRunner:
         # ── Determine return code ────────────────────────────────
         if _loop_reason:
             rc = _LOOP_RC
-        elif _watchdog_killed:
+        elif _watchdog_killed or _thread_killed["v"]:
+            # v138: surface thread-watchdog kill same as asyncio
+            # watchdog kill so callers (acceptance) can detect this
+            # mode and skip retries that would re-trigger the freeze.
             rc = -1
+            if _thread_killed["v"] and not _watchdog_killed:
+                logger.warning(
+                    "[%s] return code -1 set by THREAD-WATCHDOG "
+                    "(asyncio watchdog never fired — event loop was "
+                    "frozen)",
+                    phase,
+                )
         else:
             rc = proc.returncode or 0
 

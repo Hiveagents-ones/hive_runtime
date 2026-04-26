@@ -73,79 +73,124 @@ def install_agent_hooks() -> None:
         except Exception:
             settings = {}
 
-    hooks = settings.setdefault("hooks", {})
-
-    mcp_log = target_dir / "log-mcp-result.sh"
-    if mcp_log.is_file():
-        hooks["PostToolUse"] = [
-            {
-                "matcher": "mcp__.*",
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": str(mcp_log),
-                        "timeout": 5,
-                    }
-                ],
-            }
-        ]
-
-    svc_guard = target_dir / "pretool-service-guard.sh"
-    if svc_guard.is_file():
-        # v106.1 — matcher ".*" so the hook sees every tool call.  The
-        # script itself filters by tool_name == "Bash" and exits 0 for
-        # anything else, avoiding Claude-Code tool-name casing traps.
-        hooks["PreToolUse"] = [
-            {
-                "matcher": ".*",
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": str(svc_guard),
-                        "timeout": 5,
-                    }
-                ],
-            }
-        ]
-        logger.info(
-            "[hooks] v106 PreToolUse service-guard registered at %s",
-            svc_guard,
-        )
-
-    settings_path.parent.mkdir(parents=True, exist_ok=True)
-    settings_path.write_text(
-        json.dumps(settings, ensure_ascii=False, indent=2),
+    # v119.14 — PreToolUse/PostToolUse 的权威注册点已迁至
+    # orchestration.workspace_manager._build_peer_comm_settings 写的
+    # /workspace/.claude/settings.local.json。settings.local.json 优先
+    # 级 > settings.json,Claude Code wholesale 覆盖,在这里重复写
+    # settings.json 的 PreToolUse/PostToolUse 会被直接忽略(round 162
+    # 诊断:A 套 ".*" matcher 永不 fire,B 套 settings.local.json 赢)。
+    # 现只保留 hook 文件 copy(/home/node/.claude/hooks/ 作 fallback
+    # 路径,供 orchestrator 容器里可能引用的 hooks 使用)。
+    #
+    # 如果将来要在 settings.json 层加 hook,必须确认它不会被
+    # settings.local.json 覆盖 —— 方法是在 workspace_manager 那边
+    # 同步加条目,而不是在这里。
+    logger.info(
+        "[hooks] scripts copied to %s; PreToolUse/PostToolUse "
+        "registration delegated to workspace_manager "
+        "(.claude/settings.local.json).",
+        target_dir,
     )
 
-    # Level-1 — also write to workspace-level .claude/settings.json so
-    # it wins the precedence fight.  We reuse the same ``settings``
-    # dict so any language/MCP config is preserved; only the hooks
-    # key matters for our purposes.
+
+def ensure_workspace_shared_symlink() -> None:
+    """Ensure /workspace/shared → /shared symlink (v124).
+
+    The sidecar container's ``start.sh`` builds this symlink once at
+    boot, but ECI's ws-{i} EmptyDir mount on /workspace/ is layered
+    *after* start.sh runs and overlays the symlink with an empty
+    directory inside the per-agent ws-{i} prjquota subvolume. Result:
+
+    - /shared/                    ← real shared EmptyDir, has services.json
+                                    api_spec.json, project_spec.json, etc.
+    - /workspace/shared/          ← empty dir inside ws-{i} (overlay)
+    - /workspace/shared/services  ← does NOT exist for this sidecar
+
+    Verified live on round 491 v123 (2026-04-25 12:18): backend wrote
+    /workspace/shared/services.json (its own ws-{i} copy, 325B 12:14)
+    while frontend's /workspace/shared/ stayed empty so frontend Read
+    failed "doesn't exist" — both writers hit independent ws-{i} subs.
+
+    Fix: forcibly rm + ln on every agent_server startup (and per board
+    task in `_cleanup_between_tasks`) so the symlink is restored
+    *after* ECI has finished overlaying mounts.
+
+    Idempotent + silent on failure (sudo may not be available in some
+    container variants).
+    """
+    import subprocess
+    target = "/shared"
+    link = "/workspace/shared"
+    if not os.path.isdir(target):
+        return
     try:
-        ws_settings_dir = Path(WORKSPACE_DIR) / ".claude"
-        ws_settings_dir.mkdir(parents=True, exist_ok=True)
-        ws_settings_path = ws_settings_dir / "settings.json"
-        # Preserve anything the workspace had (e.g. project-specific
-        # rules) by merging hooks on top of the existing file.
-        ws_settings: dict = {}
-        if ws_settings_path.is_file():
-            try:
-                ws_settings = json.loads(
-                    ws_settings_path.read_text() or "{}",
-                )
-            except Exception:
-                ws_settings = {}
-        ws_hooks = ws_settings.setdefault("hooks", {})
-        ws_hooks["PreToolUse"] = settings["hooks"].get("PreToolUse", [])
-        ws_hooks["PostToolUse"] = settings["hooks"].get("PostToolUse", [])
-        ws_settings_path.write_text(
-            json.dumps(ws_settings, ensure_ascii=False, indent=2),
+        # readlink -f resolves to /shared if symlink is correct.
+        # If ECI ws-{i} mount has overlayed the symlink with an empty
+        # dir, readlink returns the link path itself (/workspace/shared).
+        # Caller invokes this function at multiple lifecycle points
+        # (create_app + each _execute_board entry) so a startup-time
+        # short-circuit is harmless — by the time a board task runs,
+        # ws-{i} mount has stabilized and we'll see the overlay.
+        result = subprocess.run(
+            ["readlink", "-f", link],
+            capture_output=True, text=True, timeout=5,
+        )
+        if result.returncode == 0 and result.stdout.strip() == target:
+            return  # already correct — nothing to do
+    except Exception:
+        pass
+    try:
+        subprocess.run(
+            ["sudo", "rm", "-rf", link],
+            capture_output=True, timeout=5, check=False,
+        )
+        subprocess.run(
+            ["sudo", "ln", "-sf", target, link],
+            capture_output=True, timeout=5, check=True,
         )
         logger.info(
-            "[hooks] workspace-level mirror written to %s",
-            ws_settings_path,
+            "[shared-symlink] Rebuilt %s → %s (was overlayed by ws-{i} mount)",
+            link, target,
         )
     except Exception as exc:
+        logger.warning("[shared-symlink] rebuild failed: %s", exc)
+
+
+def install_svc_wrappers() -> None:
+    """Install /usr/local/bin/svc-* wrappers in the sidecar container.
+
+    The agent sidecar container's image-pinned start.sh predates the
+    svc-* design — agents fall back to `nohup npm run dev` after
+    `svc-start: command not found`, bypassing supervisord and
+    triggering endless port-supervisor ESC loops.  Bundle hot-update
+    replaces /opt/agent/start.sh on disk but bash PID 1 does not
+    re-read the script, so the new install logic there never runs.
+
+    This path runs from create_app() on every sidecar boot, which
+    picks up the latest bundle.  It delegates to
+    `bashrc-extra.sh --install-wrappers` so the install contract
+    lives alongside the function definitions it wraps.
+    """
+    import subprocess
+
+    extra = "/opt/orchestrator/agent-config/bashrc-extra.sh"
+    if not os.path.isfile(extra):
         logger.warning(
-            "[hooks] workspace-level mirror failed: %s", exc,
+            "[svc] bashrc-extra.sh missing at %s — skip wrapper install",
+            extra,
         )
+        return
+    try:
+        proc = subprocess.run(
+            ["bash", extra, "--install-wrappers"],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+    except Exception as exc:
+        logger.warning("[svc] wrapper install failed: %s", exc)
+        return
+    for line in (proc.stdout + proc.stderr).splitlines():
+        line = line.strip()
+        if line:
+            logger.info("[svc] %s", line)
+    if proc.returncode != 0:
+        logger.warning("[svc] wrapper install exited rc=%d", proc.returncode)

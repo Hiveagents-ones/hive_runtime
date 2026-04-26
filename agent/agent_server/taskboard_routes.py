@@ -242,6 +242,25 @@ async def clear_completed_tasks():
     return _board_response(board)
 
 
+@router.get("/tasks/{task_id:path}", response_model=TaskItemSchema)
+async def get_task(task_id: str):
+    """Fetch a single task by id (v119.15).
+
+    Orchestrator's v126 plan-critique poll loop calls this to retrieve
+    critic verdict once written.  Must be defined BEFORE the PATCH
+    route so FastAPI doesn't treat GET as a method mismatch on the
+    path parameter (round 164 hit 405 loops because GET was missing).
+    """
+    board = _get_board()
+    item = board.tasks.get(task_id)
+    if item is None:
+        # Task not found — return 404 so the poll loop can detect
+        # genuine absence (vs 405 method-mismatch which forever
+        # blocks v126 T7 verdict retrieval).
+        raise HTTPException(status_code=404, detail=f"Task not found: {task_id}")
+    return TaskItemSchema.from_dataclass(item)
+
+
 @router.patch("/tasks/{task_id:path}", response_model=TaskItemSchema)
 async def update_task(task_id: str, req: UpdateTaskRequest):
     """Update a single task's status or output.
