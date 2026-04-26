@@ -33,6 +33,20 @@ from a2a.utils import new_agent_text_message, new_task
 
 logger = logging.getLogger(__name__)
 
+# Tools the critic must not invoke. Mirrors
+# _plan_critique.CRITIC_DISALLOWED_TOOLS in the backend repo
+# (see /Users/prayer/yiju/backend/orchestration/_plan_critique.py:38).
+# Sidecar duplicates the list because executor.py runs in the
+# agent container which has no access to backend modules.
+CRITIC_DISALLOWED_TOOLS = [
+    "Edit",
+    "Write",
+    "MultiEdit",
+    "NotebookEdit",
+    "WebFetch",
+    "WebSearch",
+]
+
 
 class HiveCoreAgentExecutor(AgentExecutor):
     """A2A executor that delegates code tasks to Claude Code CLI.
@@ -996,13 +1010,21 @@ class HiveCoreAgentExecutor(AgentExecutor):
         task: Any,
         updater: TaskUpdater,
     ) -> None:
-        """Run the critic prompt locally and return the prose output.
+        """Run the critic prompt in this sidecar with read-only locks.
 
-        Different from ``_handle_peer_query`` in that the prompt is
-        already the full critic instruction (no peer wrapper), and
-        the agent must NOT make code changes. The critic is read-only
-        by design (build_critic_prompt already says so + uses
-        ``--disallowed-tools`` for Edit/Write/MultiEdit).
+        The critic prompt is self-contained (built by build_critic_prompt
+        upstream) and must NOT be wrapped by _build_prompt's worker
+        template — wrapping would inject 'commit and push' guidance that
+        contradicts the read-only contract.
+
+        Hard guarantees enforced here:
+        - raw_prompt=True bypasses _build_prompt
+        - disallowed_tools=CRITIC_DISALLOWED_TOOLS makes claude CLI
+          reject Edit/Write/MultiEdit/etc at the tool-use layer
+        - max_turns=20 + idle_timeout_override=180 keeps critic
+          bounded so it doesn't eat worker's budget
+        - phase="plan-critique-prose" routes monitoring to its own
+          namespace (instead of mixing with worker phase=self.role)
 
         Spec: docs/superpowers/specs/2026-04-26-critic-in-sidecar-design.md
         """
@@ -1014,12 +1036,19 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 final=False,
             )
         )
-
-        # The critic prompt is self-contained; pass it through directly.
         result = await self._run_claude_code(
             prompt, event_queue, task,
+            raw_prompt=True,
+            disallowed_tools=CRITIC_DISALLOWED_TOOLS,
+            max_turns=20,
+            idle_timeout_override=180,
+            phase="plan-critique-prose",
         )
         answer = result.get("output", "") or ""
+        logger.info(
+            "[%s] Critic task done: success=%s, output_len=%d",
+            self.role, result.get("success"), len(answer),
+        )
         msg = new_agent_text_message(answer, task.context_id, task.id)
         if result.get("success"):
             await updater.complete(msg)
@@ -1149,22 +1178,42 @@ class HiveCoreAgentExecutor(AgentExecutor):
         task: Any,
         *,
         max_turns: int = 0,
+        raw_prompt: bool = False,
+        disallowed_tools: list[str] | None = None,
+        idle_timeout_override: int | None = None,
+        phase: str | None = None,
     ) -> dict[str, Any]:
         """Invoke Claude Code CLI and stream progress events.
 
         Args:
             max_turns: Override max turns (0 = use self.max_turns).
+            raw_prompt: When True, ``task_description`` is passed
+                straight to the CLI without ``_build_prompt`` wrapping.
+                Required for self-contained prompts (e.g. critic) that
+                must not be polluted by the worker template.
+            disallowed_tools: List of tool names the CLI must reject
+                (forwarded as ``--disallowed-tools``). Forces a
+                read-only contract at the tool-use layer.
+            idle_timeout_override: When set, overrides the
+                ``CLAUDE_CODE_IDLE_TIMEOUT`` env-derived default.
+                Lets short-lived phases (critic) finish faster.
+            phase: Identifier passed to ClaudeRunner for monitoring
+                namespace. Defaults to ``self.role``.
 
         Returns:
             dict with keys: success, output, error, usage.
         """
         # Build the full prompt with workspace constraint
-        prompt = self._build_prompt(task_description)
+        prompt = task_description if raw_prompt else self._build_prompt(
+            task_description,
+        )
 
         # Per-agent MCP config
         agent_mcp = os.environ.get("AGENT_MCP_CONFIG", "")
 
         idle_timeout = int(os.environ.get("CLAUDE_CODE_IDLE_TIMEOUT", "300"))
+        if idle_timeout_override is not None:
+            idle_timeout = idle_timeout_override
 
         # A2A event callback: forward tool calls to the A2A event queue
         async def _on_tool_call(turn: int, name: str, desc: str, elapsed: float) -> None:
@@ -1197,8 +1246,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
                 base_url=os.environ.get("ANTHROPIC_BASE_URL", ""),
                 mcp_config=agent_mcp,
-                phase=self.role,
+                phase=phase or self.role,
                 on_tool_call=_on_tool_call,
+                disallowed_tools=disallowed_tools or [],
             )
             self._current_process = None
 
