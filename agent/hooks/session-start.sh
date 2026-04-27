@@ -9,20 +9,6 @@ set +e
 # Append stderr to an in-container log for debugging (not sent to LLM)
 exec 2>>/tmp/peer-comm-hook.log
 
-# ── Ensure superpowers plugin installed at claude-plugins-official cache path
-# (idempotent; this hook fires every Claude Code session start). Bundle ships
-# superpowers/5.0.7 under /opt/agent/skills/superpowers/. Claude CLI auto-
-# discovers plugins under ~/.claude/plugins/cache/<marketplace>/<plugin>/<ver>/
-# so we mirror that layout. Done in hook (not start.sh) per "extra over baked"
-# principle: every config change should hot-update via bundle, no Dockerfile.
-_SP_SRC=/opt/agent/skills/superpowers
-_SP_DST=/home/node/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.7
-if [ -d "$_SP_SRC" ] && [ ! -f "$_SP_DST/.claude-plugin/plugin.json" ]; then
-    mkdir -p "$(dirname "$_SP_DST")" 2>/dev/null
-    cp -r "$_SP_SRC" "$_SP_DST" 2>/dev/null && \
-        echo "[hook] superpowers plugin installed at $_SP_DST" >&2
-fi
-
 python3 - <<'PY' 2>/dev/null || true
 import os, sys
 sys.path.insert(0, "/opt/agent/hooks")
