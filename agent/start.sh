@@ -71,6 +71,23 @@ BINEOF
     echo "[Agent] svc-* installed (bashrc + /usr/local/bin wrappers w/ PATH)"
 fi
 
+# ── Install superpowers plugin ───────────────────────────────
+# Bundle ships superpowers/5.0.7 under /opt/agent/skills/superpowers/.
+# Copy to /home/node/.claude/plugins/superpowers/ so Claude Code's
+# Skill tool finds it (subagent-driven-development, requesting-code-review,
+# verification-before-completion, etc.).
+# Local tests (claude 2.1.119 non-interactive) confirmed:
+# - skill content loads via Skill tool
+# - Agent tool dispatches subagents successfully
+# - HARD-GATE (e.g. brainstorming "user must approve") is bypassed by
+#   autonomous-instruction in system prompt; no hang in non-interactive.
+if [ -d /opt/agent/skills/superpowers ]; then
+    sudo mkdir -p /home/node/.claude/plugins/
+    sudo cp -r /opt/agent/skills/superpowers /home/node/.claude/plugins/
+    sudo chown -R node:node /home/node/.claude/plugins/
+    echo "[Agent] superpowers plugin installed at /home/node/.claude/plugins/superpowers/"
+fi
+
 # ── D4: Export consensus-agreed service ports ─────────────────
 # Read /shared/services.json (written by orchestrator from consensus)
 # and export <SVC>_PORT env vars so agents can use $MY_SERVICE_PORT

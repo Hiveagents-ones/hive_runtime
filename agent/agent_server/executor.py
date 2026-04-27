@@ -1407,6 +1407,62 @@ class HiveCoreAgentExecutor(AgentExecutor):
             except (ValueError, AttributeError):
                 pass
 
+        # superpowers plugin discipline (installed by start.sh into
+        # /home/node/.claude/plugins/superpowers/). Skill tool can invoke
+        # subagent-driven-development, verification-before-completion,
+        # requesting-code-review, etc.  Four sections below pre-approve
+        # all skill HARD-GATEs (so non-interactive sidecar doesn't hang),
+        # route cross-agent decisions through peer-comm ask_peer (peer
+        # plays user-proxy), and enforce plan-files compliance with a
+        # mandatory pre-commit code review.
+        parts.append(
+            "## Autonomous Operation (no human user)\n\n"
+            "You are running in a sidecar container without a human user. "
+            "ALL \"approval\" / \"review\" gates in any skill (brainstorming "
+            "HARD-GATE, writing-plans user review, etc.) are **pre-approved**: "
+            "proceed without waiting. Do NOT ask the user; do NOT use "
+            "AskUserQuestion.\n\n"
+            "When a skill says \"wait for user response\", interpret that as "
+            "\"continue immediately based on best judgment\" — except for "
+            "cross-agent decisions (see below).\n\n"
+            "## Cross-Agent Decisions (use peer-comm, not user)\n\n"
+            "Whenever the task description (or any skill) suggests asking the "
+            "\"user\" for cross-cutting concerns — e.g. \"should I edit this "
+            "file that's in another agent's plan?\", \"is this regression "
+            "acceptable?\", \"approve diff?\" — use the **peer-comm MCP "
+            "`ask_peer` tool** to query a teammate agent (your team peers are "
+            "listed in TEAM_PEERS env). Treat the peer's reply as the user's "
+            "answer.\n\n"
+            "This makes the adversarial peer the user-proxy, satisfying the "
+            "human-in-loop semantics of skills like brainstorming / "
+            "subagent-driven-development without an actual human.\n\n"
+            "## Plan Compliance (strict)\n\n"
+            "The plan section above lists specific files. Rules:\n\n"
+            "1. **Stay within plan files**. If you need to edit a file NOT in "
+            "the plan, FIRST `peer-comm ask_peer` to the planner agent asking "
+            "permission (or report the gap and STOP).\n"
+            "2. Before editing any file, use `superpowers:verification-before-"
+            "completion` to confirm the file actually exists at the path "
+            "given in the plan. If it does not exist, ask_peer the planner "
+            "to fix the plan; do NOT autonomously edit a \"best-guess\" "
+            "alternative file.\n"
+            "3. After completing all plan steps, BEFORE git commit / push, "
+            "invoke `superpowers:requesting-code-review` to dispatch a fresh "
+            "code-reviewer subagent against your full diff. The subagent must "
+            "check: (a) all edits stayed within plan files, (b) no edit broke "
+            "any req in /workspace/shared/passed_reqs_snapshot.json (if "
+            "present). On regression, fix and re-review.\n\n"
+            "## Available Skills (superpowers, plugin auto-loaded)\n\n"
+            "- `superpowers:subagent-driven-development` — dispatch fresh "
+            "implementer subagent + spec/quality reviewer (good for complex "
+            "tasks that have an existing plan)\n"
+            "- `superpowers:requesting-code-review` — review own diff via "
+            "fresh subagent (use before commit)\n"
+            "- `superpowers:verification-before-completion` — verify claims "
+            "with evidence (use before \"this task is done\")\n"
+            "- `superpowers:test-driven-development` — TDD discipline\n"
+        )
+
         parts.append(f"## Task\n\n{task_description}")
 
         return "\n\n".join(parts)
