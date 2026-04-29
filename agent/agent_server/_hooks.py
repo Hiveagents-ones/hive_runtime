@@ -181,9 +181,14 @@ def install_svc_wrappers() -> None:
         )
         return
     try:
+        # v152 — bumped from 30 to 180s. Old budget covered svc-wrapper
+        # install + superpowers cp (a few seconds), but the hook now
+        # also runs `_upgrade_claude_code` which calls npm install -g
+        # @anthropic-ai/claude-code@<ver> — that can take 30-90s on a
+        # cold cache pulling 50MB from npmmirror.
         proc = subprocess.run(
             ["bash", extra, "--install-wrappers"],
-            capture_output=True, text=True, timeout=30, check=False,
+            capture_output=True, text=True, timeout=180, check=False,
         )
     except Exception as exc:
         logger.warning("[svc] wrapper install failed: %s", exc)

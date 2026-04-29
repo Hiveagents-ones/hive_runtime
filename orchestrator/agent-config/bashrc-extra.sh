@@ -302,6 +302,53 @@ $_fn \"\$@\""
     echo "[svc] wrappers ready at /usr/local/bin/svc-* (source=$src)"
 }
 
+_upgrade_claude_code() {
+    # v152 — bump bundled Claude Code CLI from the image-baked 2.1.81
+    # to a pinned newer version that fixes problems we observed in
+    # 335 rounds:
+    #   - 2.1.101: hardcoded 5-min timeout aborting slow backends
+    #              (qwen3.5-plus + extended thinking) regardless of
+    #              API_TIMEOUT_MS
+    #   - 2.1.108: DISABLE_TELEMETRY users falling back to 5-min
+    #              prompt-cache TTL instead of 1h (we set
+    #              CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 → token
+    #              spend doubled)
+    #   - 2.1.110: MCP tool calls hanging when SSE/HTTP server drops;
+    #              non-streaming fallback multi-minute hangs
+    #   - 2.1.113: subagents stalling mid-stream now fail with clear
+    #              error after 10min instead of silent hang
+    #   - 2.1.116: API 400 cache control TTL ordering with parallel
+    #              requests
+    #   - 2.1.121: memory leak when long-running tools fail to emit
+    #              progress events
+    # Image rebuild path takes ~30min and pins the version for weeks;
+    # bashrc-extra path lets us upgrade in one bundle push (~30s) and
+    # rollback by changing the version pin.
+    local target_version="${CLAUDE_CODE_TARGET_VERSION:-2.1.122}"
+    local current
+    current=$(claude --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+    if [ "$current" = "$target_version" ]; then
+        echo "[claude-code] already at $target_version — skip"
+        return 0
+    fi
+    echo "[claude-code] upgrading $current → $target_version"
+    # Use Tsinghua mirror (Dockerfile sets it for apt; npm needs explicit)
+    local _sudo=""
+    [ -w /usr/local/lib/node_modules ] || _sudo="sudo"
+    $_sudo npm install -g \
+        --registry=https://registry.npmmirror.com \
+        "@anthropic-ai/claude-code@${target_version}" \
+        2>&1 | tail -3
+    local new_v
+    new_v=$(claude --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+    if [ "$new_v" = "$target_version" ]; then
+        echo "[claude-code] upgrade ok → $new_v"
+        return 0
+    fi
+    echo "[claude-code] upgrade failed: still $new_v (target $target_version)" >&2
+    return 1
+}
+
 _install_superpowers() {
     # Install superpowers plugin into the cache path Claude CLI auto-
     # discovers (~/.claude/plugins/cache/<marketplace>/<plugin>/<ver>).
@@ -334,6 +381,9 @@ if [ "${BASH_SOURCE[0]:-}" = "${0:-}" ] && [ "${1:-}" = "--install-wrappers" ]; 
     rc=$?
     _install_superpowers
     sp_rc=$?
+    # v152 — non-fatal claude-code upgrade. Failure here doesn't block
+    # the round (image-baked 2.1.81 still works, just lacks the fixes).
+    _upgrade_claude_code || true
     [ $rc -eq 0 ] && [ $sp_rc -eq 0 ]
     exit $?
 fi
