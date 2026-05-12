@@ -48,6 +48,11 @@ _LOOP_WARN_THRESHOLD = 3  # same pattern N times = soft warning
 _LOOP_KILL_THRESHOLD = 4  # same pattern N times = hard kill
 _LOOP_RC = -2           # return code for loop kills
 
+# B+ T2: marker prefix when final output falls back to thinking blocks
+# (text branch empty, e.g. qwen3.5-plus drift). Downstream can detect
+# the fallback via startswith() to distinguish from normal text.
+_THINKING_FALLBACK_PREFIX = "[thinking-only fallback]\n"
+
 
 # ── v102 P1.4 Layer 1: observational tool whitelist ──────────
 # Tools whose sole purpose is inspecting state (no side effect,
@@ -373,7 +378,7 @@ def _extract_text_from_stream_json(raw_output: str) -> str:
     fall back to thinking block content with a clear prefix.
     """
     texts: list[str] = []
-    thinkings: list[str] = []
+    thinking_chunks: list[str] = []
     for line in raw_output.split("\n"):
         try:
             evt = json.loads(line)
@@ -391,11 +396,11 @@ def _extract_text_from_stream_json(raw_output: str) -> str:
                 elif btype == "thinking":
                     t = block.get("thinking", "")
                     if t:
-                        thinkings.append(t)
+                        thinking_chunks.append(t)
     if texts:
         return "\n".join(texts)
-    if thinkings:
-        return "[thinking-only fallback]\n" + "\n".join(thinkings)
+    if thinking_chunks:
+        return _THINKING_FALLBACK_PREFIX + "\n".join(thinking_chunks)
     return ""
 
 
@@ -929,7 +934,7 @@ class ClaudeRunner:
         if not text.strip() and thinking_chunks:
             # B+ T2: live-stream thinking_chunks (set in stream loop above) —
             # final defense when both text branches found nothing.
-            text = "[thinking-only fallback]\n" + "\n".join(thinking_chunks)
+            text = _THINKING_FALLBACK_PREFIX + "\n".join(thinking_chunks)
             logger.info(
                 "[%s] result.text fallback to thinking blocks "
                 "(%d chunks, %d chars)",

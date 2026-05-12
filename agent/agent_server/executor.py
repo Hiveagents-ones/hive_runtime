@@ -1283,10 +1283,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     text = block.get("text", "")
                     if text:
                         output_chunks.append(text)
-                        # Stream thinking delta with [thinking] prefix
+                        # Stream text delta with [text] prefix
                         preview = text[:300].replace("\n", " ")
                         status_msg = new_agent_text_message(
-                            f"[{self.role}] [thinking]{preview}",
+                            f"[{self.role}] [text]{preview}",
                             task.context_id,
                             task.id,
                         )
@@ -1307,6 +1307,11 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     # (with [thinking] prefix) for debugging. Final output
                     # collection happens in claude_runner (text + fallback);
                     # do NOT push to output_chunks here.
+                    # SSE noise mitigation: qwen drift 可能产 50-200 个
+                    # thinking block / round, default off; set env
+                    # HIVECORE_THINKING_SSE=1 to enable for diagnosis.
+                    if os.environ.get("HIVECORE_THINKING_SSE") != "1":
+                        continue
                     thinking_text = block.get("thinking", "")
                     if thinking_text:
                         preview = thinking_text[:200].replace("\n", " ")
