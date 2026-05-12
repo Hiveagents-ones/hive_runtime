@@ -1302,6 +1302,31 @@ class HiveCoreAgentExecutor(AgentExecutor):
                             )
                         )
 
+                elif block.get("type") == "thinking":
+                    # B+ T2: A2A SSE relay — show thinking to orchestrator
+                    # (with [thinking] prefix) for debugging. Final output
+                    # collection happens in claude_runner (text + fallback);
+                    # do NOT push to output_chunks here.
+                    thinking_text = block.get("thinking", "")
+                    if thinking_text:
+                        preview = thinking_text[:200].replace("\n", " ")
+                        status_msg = new_agent_text_message(
+                            f"[{self.role}] [thinking]{preview}",
+                            task.context_id,
+                            task.id,
+                        )
+                        await event_queue.enqueue_event(
+                            TaskStatusUpdateEvent(
+                                task_id=task.id,
+                                context_id=task.context_id,
+                                status=TaskStatus(
+                                    state=TaskState.working,
+                                    message=status_msg,
+                                ),
+                                final=False,
+                            )
+                        )
+
                 elif block.get("type") == "tool_use":
                     tool_name = block.get("name", "unknown")
                     tool_input = block.get("input", {})
