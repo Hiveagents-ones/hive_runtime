@@ -53,6 +53,13 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
     Environment variables used:
         AGENT_ROLE: Agent role name (e.g. "backend", "frontend").
+        AGENT_TEMPLATE: P-G 躯壳模板 id (code-backend/code-frontend/design/research).
+            Currently informational — CLAUDE.md selection is done by the
+            orchestrator before sidecar start (see backend
+            ``orchestration.agent_templates``).
+        AGENT_PERSONA: P-G 装配阶段用户挑的人设文本.  Prepended to the
+            system prompt as a "## Persona" section so the Claude Code
+            child process picks it up on every spawn.
         AGENT_SYSTEM_PROMPT: System prompt injected before each task.
         WORKSPACE_DIR: Root workspace directory (contains delivery/ and working/).
         ANTHROPIC_API_KEY: API key for Claude Code CLI.
@@ -73,6 +80,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
     ) -> None:
         self.role = os.environ.get("AGENT_ROLE", "developer")
         self.system_prompt = os.environ.get("AGENT_SYSTEM_PROMPT", "")
+        # P-G.1: persona is user-selected at 装配 (team picker UI) and
+        # propagated as AGENT_PERSONA env by orchestration/multi_container.py.
+        # Empty string when caller has not migrated (back-compatible).
+        self.persona = os.environ.get("AGENT_PERSONA", "")
         self.workspace = os.environ.get("WORKSPACE_DIR", "/workspace")
         # Work directly in the workspace root (git worktree).
         # No working/delivery subdirectory split — eliminates rsync.
@@ -791,6 +802,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
         parts: list[str] = []
 
+        # P-G.1: persona before system_prompt — identity precedes task.
+        if self.persona:
+            parts.append(f"## Persona\n\n{self.persona}")
+
         if self.system_prompt:
             parts.append(self.system_prompt)
 
@@ -1331,6 +1346,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
     def _build_prompt(self, task_description: str) -> str:
         """Compose the full prompt with system prompt + workspace constraint."""
         parts: list[str] = []
+
+        # P-G.1: persona before system_prompt — identity precedes task.
+        if self.persona:
+            parts.append(f"## Persona\n\n{self.persona}")
 
         if self.system_prompt:
             parts.append(self.system_prompt)
