@@ -90,27 +90,40 @@ def install_agent_hooks() -> None:
             }
         ]
 
+    # PreToolUse hooks: matcher ".*" so each script sees every tool call
+    # and filters by tool_name internally — avoids Claude-Code tool-name
+    # casing traps.  Multiple hook commands under one matcher fire
+    # sequentially; exit 2 from any one of them blocks the tool call.
+    pre_commands: list[dict] = []
+
     svc_guard = target_dir / "pretool-service-guard.sh"
     if svc_guard.is_file():
-        # v106.1 — matcher ".*" so the hook sees every tool call.  The
-        # script itself filters by tool_name == "Bash" and exits 0 for
-        # anything else, avoiding Claude-Code tool-name casing traps.
-        hooks["PreToolUse"] = [
-            {
-                "matcher": ".*",
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": str(svc_guard),
-                        "timeout": 5,
-                    }
-                ],
-            }
-        ]
+        pre_commands.append({
+            "type": "command",
+            "command": str(svc_guard),
+            "timeout": 5,
+        })
         logger.info(
             "[hooks] v106 PreToolUse service-guard registered at %s",
             svc_guard,
         )
+
+    image_guard = target_dir / "pretool-image-guard.sh"
+    if image_guard.is_file():
+        pre_commands.append({
+            "type": "command",
+            "command": str(image_guard),
+            "timeout": 5,
+        })
+        logger.info(
+            "[hooks] PreToolUse image-guard registered at %s",
+            image_guard,
+        )
+
+    if pre_commands:
+        hooks["PreToolUse"] = [
+            {"matcher": ".*", "hooks": pre_commands}
+        ]
 
     settings_path.parent.mkdir(parents=True, exist_ok=True)
     settings_path.write_text(
