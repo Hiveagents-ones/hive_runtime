@@ -127,28 +127,65 @@ if [ -d /opt/agent/commands ]; then
 fi
 
 # ── MCP config injection ──────────────────────────────────────
+# P-G.5 hotfix: never let a malformed MCP_CONFIG kill start.sh.
+# Previously this block ran under ``set -e`` with a Python heredoc that
+# raised ValueError on bad JSON — bailing start.sh before uvicorn ever
+# launched, leaving /health unreachable for the rest of the round.
+# Now the whole block is opt-in via the success of each step, logs the
+# failure, and never propagates a non-zero exit.
 if [ -n "$MCP_CONFIG" ]; then
     echo "[Agent] Installing MCP config..."
-    mkdir -p /home/node/.claude
-    if [ -f /home/node/.claude/settings.json ]; then
-        python3 -c "
-import json, os
-existing = {}
+    mkdir -p /home/node/.claude || true
+    if ! python3 - <<'PYEOF'
+import json
+import logging
+import os
+import sys
+
+logging.basicConfig(level=logging.INFO, format="[Agent][mcp-config] %(message)s")
+log = logging.getLogger("mcp-config")
+
+raw = os.environ.get("MCP_CONFIG", "").strip()
+if not raw:
+    log.info("MCP_CONFIG empty, nothing to install")
+    sys.exit(0)
+
 try:
-    with open('/home/node/.claude/settings.json') as f:
-        existing = json.load(f)
-except Exception:
-    pass
-override = json.loads(os.environ.get('MCP_CONFIG', '{}'))
+    override = json.loads(raw)
+except (json.JSONDecodeError, TypeError, ValueError) as exc:
+    log.warning("MCP_CONFIG is not valid JSON (%s); skipping", exc)
+    sys.exit(0)
+
+if not isinstance(override, dict):
+    log.warning("MCP_CONFIG is not a JSON object; skipping")
+    sys.exit(0)
+
+settings_path = "/home/node/.claude/settings.json"
+existing = {}
+if os.path.isfile(settings_path):
+    try:
+        with open(settings_path, encoding="utf-8") as fh:
+            existing = json.load(fh)
+        if not isinstance(existing, dict):
+            log.warning("existing settings.json is not an object; resetting")
+            existing = {}
+    except (json.JSONDecodeError, OSError, ValueError) as exc:
+        log.warning("could not read existing settings.json (%s); resetting", exc)
+        existing = {}
+
 existing.update(override)
-with open('/home/node/.claude/settings.json', 'w') as f:
-    json.dump(existing, f, indent=2)
-"
-    else
-        echo "$MCP_CONFIG" > /home/node/.claude/settings.json
+try:
+    with open(settings_path, "w", encoding="utf-8") as fh:
+        json.dump(existing, fh, indent=2)
+    log.info("wrote %d top-level keys to %s", len(existing), settings_path)
+except OSError as exc:
+    log.warning("could not write settings.json (%s); continuing", exc)
+PYEOF
+    then
+        echo "[Agent] WARNING: MCP config installer exited non-zero; continuing without MCP"
     fi
-    sudo chown -R node:node /home/node/.claude
-    echo "[Agent] MCP config installed"
+    sudo chown -R node:node /home/node/.claude 2>/dev/null || true
+    echo "[Agent] MCP config step done"
 fi
 
 # ── Launch A2A server with auto-restart ───────────────────────
