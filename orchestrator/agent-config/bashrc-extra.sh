@@ -23,6 +23,17 @@ _svc_ensure_supervisord() {
     if [ -f /tmp/.supervisord-ready ]; then
         return 0
     fi
+    # Self-heal PATH: image-baked start.sh in older agent images
+    # (e.g. vBeta-b928471b) did not inject ~/.local/bin into the
+    # /usr/local/bin/svc-* wrappers' PATH. Without this, an already
+    # pip-installed supervisord at ~/.local/bin/supervisord is invisible
+    # and svc-start triggers an unnecessary (and PEP-668-blocked)
+    # reinstall. Adding the path here makes svc-start work even on
+    # older images, no rebuild needed.
+    case ":$PATH:" in
+        *":$HOME/.local/bin:"*) ;;
+        *) export PATH="$HOME/.local/bin:$PATH" ;;
+    esac
     if ! command -v supervisord >/dev/null 2>&1; then
         echo "[svc] installing supervisor via pip..." >&2
         pip install --quiet supervisor \
