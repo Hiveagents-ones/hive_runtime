@@ -45,27 +45,55 @@ if [ -d "$_AGENT_CFG/hooks" ]; then
 fi
 # Build settings.json with language + MCP config + hooks
 python3 -c "
-import json, os
+import json, os, sys
 settings = {'language': '中文'}
 mcp_raw = os.environ.get('MCP_CONFIG', '')
 if mcp_raw:
     try:
         mcp = json.loads(mcp_raw)
         settings.update(mcp)
-    except: pass
+    except Exception:
+        pass
+
+# Hook registration: deterministic filename-to-event mapping.
+# Adding a new hook = add a row here AND drop the .sh into agent-config/hooks/.
+# (Earlier code used hook_files[0], which silently picked one .sh and ignored
+# the rest -- that was a bug; this table fixes it.)
 hooks_dir = '/home/node/.claude/hooks'
-hook_files = [f for f in os.listdir(hooks_dir) if f.endswith('.sh')] if os.path.isdir(hooks_dir) else []
-if hook_files:
-    settings['hooks'] = {
-        'PostToolUse': [{
-            'matcher': 'mcp__.*',
+HOOK_BINDINGS = [
+    # (filename, event, matcher, timeout_seconds)
+    ('log-mcp-result.sh',       'PostToolUse', 'mcp__.*', 5),
+    ('pretool-service-guard.sh','PreToolUse',  '',        10),
+    ('report-skill-usage.sh',   'Stop',        '',        15),
+]
+hooks_block = {}
+if os.path.isdir(hooks_dir):
+    present = set(os.listdir(hooks_dir))
+    for fname, event, matcher, timeout in HOOK_BINDINGS:
+        if fname not in present:
+            continue
+        hooks_block.setdefault(event, []).append({
+            'matcher': matcher,
             'hooks': [{
                 'type': 'command',
-                'command': os.path.join(hooks_dir, hook_files[0]),
-                'timeout': 5
-            }]
-        }]
-    }
+                'command': os.path.join(hooks_dir, fname),
+                'timeout': timeout,
+            }],
+        })
+    # Warn about any .sh that isn't in the binding table
+    unknown = [
+        f for f in sorted(present)
+        if f.endswith('.sh') and f not in {b[0] for b in HOOK_BINDINGS}
+    ]
+    for f in unknown:
+        print(
+            '[Orchestrator] WARN: hook file ' + f + ' has no event binding; skipping',
+            file=sys.stderr,
+        )
+
+if hooks_block:
+    settings['hooks'] = hooks_block
+
 with open('/home/node/.claude/settings.json', 'w') as f:
     json.dump(settings, f, ensure_ascii=False, indent=2)
 "
