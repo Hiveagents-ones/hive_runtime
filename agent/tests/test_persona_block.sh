@@ -18,12 +18,11 @@ export AGENT_PERSONA_ID AGENT_PERSONA_BODY
 # real test is staging E2E which uses the actual start.sh).
 if [ -n "${AGENT_PERSONA_ID:-}" ] && [ -n "${AGENT_PERSONA_BODY:-}" ]; then
     mkdir -p "$HOME/.claude/agents"
-    cat > "$HOME/.claude/agents/active-persona.md" <<EOF
----
-description: ${AGENT_PERSONA_ID}
----
-${AGENT_PERSONA_BODY}
-EOF
+    _PERSONA_FILE="$HOME/.claude/agents/active-persona.md"
+    {
+        printf -- '---\ndescription: %s\n---\n' "$AGENT_PERSONA_ID"
+        printf -- '%s\n' "$AGENT_PERSONA_BODY"
+    } | tee "$_PERSONA_FILE" >/dev/null
 fi
 
 F="$HOME/.claude/agents/active-persona.md"
@@ -31,4 +30,22 @@ F="$HOME/.claude/agents/active-persona.md"
 grep -q '^description: evidence-driven' "$F" || { echo "FAIL: frontmatter description missing"; cat "$F"; exit 1; }
 grep -q '你是测试人格' "$F" || { echo "FAIL: body line 1 missing"; cat "$F"; exit 1; }
 grep -q '一行两行三行' "$F" || { echo "FAIL: body line 2 missing"; cat "$F"; exit 1; }
+
+# Hardening regression: body with shell metachars must be literal
+AGENT_PERSONA_ID="metachar-test"
+AGENT_PERSONA_BODY=$'第二行有 $UNDEFINED 和 `command` 字符。\n第三行有 \\backslash。'
+export AGENT_PERSONA_ID AGENT_PERSONA_BODY
+
+# Re-run the same inline block (matching start.sh)
+if [ -n "${AGENT_PERSONA_ID:-}" ] && [ -n "${AGENT_PERSONA_BODY:-}" ]; then
+    mkdir -p "$HOME/.claude/agents"
+    _PERSONA_FILE="$HOME/.claude/agents/active-persona.md"
+    {
+        printf -- '---\ndescription: %s\n---\n' "$AGENT_PERSONA_ID"
+        printf -- '%s\n' "$AGENT_PERSONA_BODY"
+    } | tee "$_PERSONA_FILE" >/dev/null
+fi
+grep -qF '$UNDEFINED' "$_PERSONA_FILE" || { echo "FAIL: \$UNDEFINED not literal in body"; cat "$_PERSONA_FILE"; exit 1; }
+grep -qF '`command`' "$_PERSONA_FILE" || { echo "FAIL: backtick not literal"; cat "$_PERSONA_FILE"; exit 1; }
+grep -qF '\backslash' "$_PERSONA_FILE" || { echo "FAIL: backslash not literal"; cat "$_PERSONA_FILE"; exit 1; }
 echo "PASS: persona file written correctly"

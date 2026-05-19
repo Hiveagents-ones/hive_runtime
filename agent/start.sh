@@ -44,14 +44,18 @@ echo "[Agent] Workspace ready"
 # AGENT_PERSONA_BODY env are unset (legacy rounds whose
 # TeamMember.persona is empty) — claude then uses its default
 # system prompt.
+#
+# Body is piped via printf %s from the env var (no shell expansion of
+# $-references / backticks / backslashes inside the persona text) so
+# persona bodies containing code samples or template tokens round-trip
+# verbatim from DB → env → file.
 if [ -n "${AGENT_PERSONA_ID:-}" ] && [ -n "${AGENT_PERSONA_BODY:-}" ]; then
     sudo mkdir -p /home/node/.claude/agents
-    sudo tee /home/node/.claude/agents/active-persona.md >/dev/null <<EOF
----
-description: ${AGENT_PERSONA_ID}
----
-${AGENT_PERSONA_BODY}
-EOF
+    _PERSONA_FILE=/home/node/.claude/agents/active-persona.md
+    {
+        printf -- '---\ndescription: %s\n---\n' "$AGENT_PERSONA_ID"
+        printf -- '%s\n' "$AGENT_PERSONA_BODY"
+    } | sudo tee "$_PERSONA_FILE" >/dev/null
     sudo chown -R node:node /home/node/.claude
     echo "[Agent] active persona: ${AGENT_PERSONA_ID}"
 fi
