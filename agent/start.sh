@@ -37,6 +37,25 @@ fi
 
 echo "[Agent] Workspace ready"
 
+# ── Persona subagent (P-G aspect 装配阶段 2) ──────────────────
+# Write /home/node/.claude/agents/active-persona.md so the per-task
+# `claude --agent active-persona` invocation in claude_runner.py picks
+# up the user-chosen persona. Skipped when AGENT_PERSONA_ID /
+# AGENT_PERSONA_BODY env are unset (legacy rounds whose
+# TeamMember.persona is empty) — claude then uses its default
+# system prompt.
+if [ -n "${AGENT_PERSONA_ID:-}" ] && [ -n "${AGENT_PERSONA_BODY:-}" ]; then
+    sudo mkdir -p /home/node/.claude/agents
+    sudo tee /home/node/.claude/agents/active-persona.md >/dev/null <<EOF
+---
+description: ${AGENT_PERSONA_ID}
+---
+${AGENT_PERSONA_BODY}
+EOF
+    sudo chown -R node:node /home/node/.claude
+    echo "[Agent] active persona: ${AGENT_PERSONA_ID}"
+fi
+
 # ── svc-* service management (bashrc function + PATH wrappers) ─
 # Agent sidecar is an independent container — /home/node/.bashrc is
 # NOT shared with the orchestrator (earlier comment claiming inheritance

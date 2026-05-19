@@ -512,6 +512,12 @@ class ClaudeRunner:
                 *(["--max-turns", str(max_turns)] if max_turns > 0 else []),
                 "--dangerously-skip-permissions",
             ]
+            # P-G aspect 装配阶段 2 真接通: load the persona subagent the
+            # sidecar entrypoint wrote to ~/.claude/agents/active-persona.md.
+            # Skipped when AGENT_PERSONA_ID env is unset (no persona chosen
+            # for this TeamMember).
+            if os.environ.get("AGENT_PERSONA_ID"):
+                cmd_parts.extend(["--agent", "active-persona"])
             if model:
                 cmd_parts.extend(["--model", model])
             if disallowed_tools:
