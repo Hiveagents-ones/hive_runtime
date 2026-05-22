@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import time
+from datetime import datetime, timezone
 from typing import Any
 
 from a2a.server.agent_execution import AgentExecutor, RequestContext
@@ -421,6 +422,34 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
             # Mark in-progress
             board.start_task(tid)
+
+            # Emit board-task-start-{tid} artifact so the orchestrator
+            # knows the precise moment this task transitioned from
+            # pending → in_progress. Needed by the WorkSpace gantt
+            # which renders absolute-time bars (the completion artifact
+            # alone tells us "done" but not when it started).
+            task_started_at = datetime.now(timezone.utc).isoformat()
+            start_artifact = Artifact(
+                artifact_id=f"board-task-start-{tid}",
+                name=f"{self.role}-{tid}-start",
+                parts=[
+                    Part(root=DataPart(
+                        data={
+                            "board_task_id": tid,
+                            "started_at": task_started_at,
+                            "description": task_item.description[:500],
+                        }
+                    )),
+                ],
+            )
+            await event_queue.enqueue_event(
+                TaskArtifactUpdateEvent(
+                    task_id=task.id,
+                    context_id=task.context_id,
+                    artifact=start_artifact,
+                    last_chunk=False,
+                )
+            )
 
             # Status update to orchestrator
             status_msg = new_agent_text_message(
