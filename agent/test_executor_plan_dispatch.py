@@ -1,0 +1,71 @@
+"""Sidecar plan-only dispatch unit tests (v154).
+
+Lightweight tests for ``_is_plan_query`` mirroring the critic dispatch
+test pattern. Validates that plan-only synthetic tasks are recognised
+by their ``metadata.plan_critique_plan_only == "true"`` marker so
+``execute()`` can route them to ``_handle_plan_query`` instead of the
+default board handler.
+
+Background: before v154, plan-only synthetic tasks fell through to
+the board handler which ran setup/verify/deliver with write tools
+enabled. The planner LLM frequently chose ``empty_plan`` because the
+board context conflicted with the ``[PLAN_CRITIQUE_REQUIRED]``
+describe-only contract. Fix: dedicated handler with read-only locks
+(mirrors critic).
+"""
+from unittest.mock import MagicMock
+
+
+def test_is_plan_query_true_with_marker():
+    from agent_server.executor import _is_plan_query
+    msg = MagicMock()
+    msg.metadata = {"plan_critique_plan_only": "true"}
+    assert _is_plan_query(msg) is True
+
+
+def test_is_plan_query_false_without_marker():
+    from agent_server.executor import _is_plan_query
+    msg = MagicMock()
+    msg.metadata = {"type": "peer_query"}
+    assert _is_plan_query(msg) is False
+
+
+def test_is_plan_query_false_for_critic_marker():
+    """Plan and critic markers are mutually exclusive — make sure
+    a critic-tagged message is not misrouted to the plan handler.
+    """
+    from agent_server.executor import _is_plan_query
+    msg = MagicMock()
+    msg.metadata = {"plan_critique_critic": "true"}
+    assert _is_plan_query(msg) is False
+
+
+def test_is_plan_query_false_when_message_none():
+    from agent_server.executor import _is_plan_query
+    assert _is_plan_query(None) is False
+
+
+def test_is_plan_query_false_when_metadata_empty():
+    from agent_server.executor import _is_plan_query
+    msg = MagicMock()
+    msg.metadata = None
+    assert _is_plan_query(msg) is False
+
+
+def test_is_plan_query_distinct_from_critic_query():
+    """Same metadata should not match both — they must be exclusive.
+
+    A message tagged as plan-only is plan-only, never critic; and vice
+    versa. This guards against future refactors that accidentally
+    collapse the two markers.
+    """
+    from agent_server.executor import _is_plan_query, _is_critic_query
+    plan_msg = MagicMock()
+    plan_msg.metadata = {"plan_critique_plan_only": "true"}
+    assert _is_plan_query(plan_msg) is True
+    assert _is_critic_query(plan_msg) is False
+
+    critic_msg = MagicMock()
+    critic_msg.metadata = {"plan_critique_critic": "true"}
+    assert _is_critic_query(critic_msg) is True
+    assert _is_plan_query(critic_msg) is False

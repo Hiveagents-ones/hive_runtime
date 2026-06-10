@@ -48,6 +48,11 @@ _LOOP_WARN_THRESHOLD = 3  # same pattern N times = soft warning
 _LOOP_KILL_THRESHOLD = 4  # same pattern N times = hard kill
 _LOOP_RC = -2           # return code for loop kills
 
+# B+ T2: marker prefix when final output falls back to thinking blocks
+# (text branch empty, e.g. qwen3.5-plus drift). Downstream can detect
+# the fallback via startswith() to distinguish from normal text.
+_THINKING_FALLBACK_PREFIX = "[thinking-only fallback]\n"
+
 
 # ── v102 P1.4 Layer 1: observational tool whitelist ──────────
 # Tools whose sole purpose is inspecting state (no side effect,
@@ -366,8 +371,14 @@ def _detect_loop(recent: list[dict]) -> tuple[str, str]:
 
 
 def _extract_text_from_stream_json(raw_output: str) -> str:
-    """Extract text content from raw stream-json output."""
+    """Extract text content from raw stream-json output.
+
+    Strategy: text block has priority (clean output). If no text
+    block produced content (qwen3.5-plus 偶发 drift to thinking-only),
+    fall back to thinking block content with a clear prefix.
+    """
     texts: list[str] = []
+    thinking_chunks: list[str] = []
     for line in raw_output.split("\n"):
         try:
             evt = json.loads(line)
@@ -375,11 +386,22 @@ def _extract_text_from_stream_json(raw_output: str) -> str:
             continue
         if evt.get("type") == "assistant" and "message" in evt:
             for block in evt["message"].get("content", []):
-                if isinstance(block, dict) and block.get("type") == "text":
+                if not isinstance(block, dict):
+                    continue
+                btype = block.get("type")
+                if btype == "text":
                     t = block.get("text", "")
                     if t:
                         texts.append(t)
-    return "\n".join(texts)
+                elif btype == "thinking":
+                    t = block.get("thinking", "")
+                    if t:
+                        thinking_chunks.append(t)
+    if texts:
+        return "\n".join(texts)
+    if thinking_chunks:
+        return _THINKING_FALLBACK_PREFIX + "\n".join(thinking_chunks)
+    return ""
 
 
 # ── Main runner ──────────────────────────────────────────────────────
@@ -565,6 +587,7 @@ class ClaudeRunner:
         # ── State tracking ───────────────────────────────────────
         output_lines: list[str] = []
         text_chunks: list[str] = []
+        thinking_chunks: list[str] = []  # B+ T2: thinking fallback storage
         tool_history: list[dict] = []
         _recent_window: list[dict] = []
         _start = asyncio.get_event_loop().time()
@@ -748,6 +771,21 @@ class ClaudeRunner:
                                     logger.info(
                                         "[%s] 💭 %s",
                                         phase, _txt[:300],
+                                    )
+
+                            elif block.get("type") == "thinking":
+                                # B+ T2: qwen3.5-plus 默认输出 [thinking, text] 双 block;
+                                # 偶发 drift 到 thinking-only (no text). 单独存,
+                                # final text empty 时兜底, 正常情况不污染 text 输出.
+                                _last_activity = (
+                                    asyncio.get_event_loop().time()
+                                )
+                                _thinking_text = block.get("thinking", "")
+                                if _thinking_text:
+                                    thinking_chunks.append(_thinking_text)
+                                    logger.debug(
+                                        "[%s] [thinking] %s",
+                                        phase, _thinking_text[:200],
                                     )
 
                     elif etype == "result":
@@ -957,7 +995,17 @@ class ClaudeRunner:
         elapsed = asyncio.get_event_loop().time() - _start
         text = "\n".join(text_chunks)
         if not text.strip():
+            # First fallback: re-parse output_lines (now handles thinking too)
             text = _extract_text_from_stream_json("\n".join(output_lines))
+        if not text.strip() and thinking_chunks:
+            # B+ T2: live-stream thinking_chunks (set in stream loop above) —
+            # final defense when both text branches found nothing.
+            text = _THINKING_FALLBACK_PREFIX + "\n".join(thinking_chunks)
+            logger.info(
+                "[%s] result.text fallback to thinking blocks "
+                "(%d chunks, %d chars)",
+                phase, len(thinking_chunks), len(text),
+            )
 
         logger.info(
             "ClaudeRunner done: phase=%s, rc=%s, %.1fs, "
