@@ -748,16 +748,30 @@ class HiveCoreAgentExecutor(AgentExecutor):
             )
         )
 
-        summary = (
-            f"[{self.role}] Board complete: {len(completed)}/{len(board.tasks)} "
-            f"tasks in {total_elapsed:.0f}s, {len(files)} files"
-        )
-        msg = new_agent_text_message(summary, task.context_id, task.id)
+        # Keep the A2A state semantics (failed drives orchestrator retry)
+        # but make the failure message say WHAT failed — a neutral
+        # "Board complete: 8/9" rode the agent_error channel and showed
+        # up in the UI as an error card with no discernible error.
         if all_success:
+            summary = (
+                f"[{self.role}] Board complete: "
+                f"{len(completed)}/{len(board.tasks)} "
+                f"tasks in {total_elapsed:.0f}s, {len(files)} files"
+            )
             board.status = "completed"
-            await updater.complete(msg)
+            await updater.complete(
+                new_agent_text_message(summary, task.context_id, task.id),
+            )
         else:
-            await updater.failed(msg)
+            summary = (
+                f"[{self.role}] Board incomplete: "
+                f"{len(completed)}/{len(board.tasks)} done, "
+                f"{len(failed)} failed, {len(cancelled)} cancelled "
+                f"in {total_elapsed:.0f}s, {len(files)} files"
+            )
+            await updater.failed(
+                new_agent_text_message(summary, task.context_id, task.id),
+            )
 
     async def _cleanup_between_tasks(self) -> None:
         """Kill orphan background servers between board tasks.
