@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import time
+from datetime import datetime, timezone
 from typing import Any
 
 from a2a.server.agent_execution import AgentExecutor, RequestContext
@@ -33,12 +34,33 @@ from a2a.utils import new_agent_text_message, new_task
 
 logger = logging.getLogger(__name__)
 
+# Tools the critic must not invoke. Mirrors
+# _plan_critique.CRITIC_DISALLOWED_TOOLS in the backend repo
+# (see /Users/prayer/yiju/backend/orchestration/_plan_critique.py:38).
+# Sidecar duplicates the list because executor.py runs in the
+# agent container which has no access to backend modules.
+CRITIC_DISALLOWED_TOOLS = [
+    "Edit",
+    "Write",
+    "MultiEdit",
+    "NotebookEdit",
+    "WebFetch",
+    "WebSearch",
+]
+
 
 class HiveCoreAgentExecutor(AgentExecutor):
     """A2A executor that delegates code tasks to Claude Code CLI.
 
     Environment variables used:
         AGENT_ROLE: Agent role name (e.g. "backend", "frontend").
+        AGENT_TEMPLATE: P-G 躯壳模板 id (code-backend/code-frontend/design/research).
+            Currently informational — CLAUDE.md selection is done by the
+            orchestrator before sidecar start (see backend
+            ``orchestration.agent_templates``).
+        AGENT_PERSONA: P-G 装配阶段用户挑的人设文本.  Prepended to the
+            system prompt as a "## Persona" section so the Claude Code
+            child process picks it up on every spawn.
         AGENT_SYSTEM_PROMPT: System prompt injected before each task.
         WORKSPACE_DIR: Root workspace directory (contains delivery/ and working/).
         ANTHROPIC_API_KEY: API key for Claude Code CLI.
@@ -59,6 +81,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
     ) -> None:
         self.role = os.environ.get("AGENT_ROLE", "developer")
         self.system_prompt = os.environ.get("AGENT_SYSTEM_PROMPT", "")
+        # P-G.1: persona is user-selected at 装配 (team picker UI) and
+        # propagated as AGENT_PERSONA env by orchestration/multi_container.py.
+        # Empty string when caller has not migrated (back-compatible).
+        self.persona = os.environ.get("AGENT_PERSONA", "")
         self.workspace = os.environ.get("WORKSPACE_DIR", "/workspace")
         # Work directly in the workspace root (git worktree).
         # No working/delivery subdirectory split — eliminates rsync.
@@ -125,6 +151,24 @@ class HiveCoreAgentExecutor(AgentExecutor):
         )
 
         task_description = _extract_text(context.message)
+
+        # ── Critic mode (plan-critique synthetic task) ────────────
+        # The orchestrator's `_invoke_agent_for_critic` pushes the
+        # full critic prompt as an A2A message tagged with
+        # `metadata.plan_critique_critic == "true"`. Route to a
+        # dedicated handler so the agent runs the critic prompt as
+        # a self-contained instruction (read-only) rather than
+        # executing it as a normal work task. This must come before
+        # the peer-query check because both use metadata.
+        if _is_critic_query(context.message):
+            logger.info(
+                "[%s] Critic task: %s...",
+                self.role, task_description[:80],
+            )
+            await self._handle_critic_query(
+                task_description, event_queue, task, updater,
+            )
+            return
 
         # ── Peer query mode (A2A inter-agent communication) ──────
         # Another agent sent a question via standard A2A protocol.
@@ -270,6 +314,16 @@ class HiveCoreAgentExecutor(AgentExecutor):
             supplementary_context: Extra context from the A2A message body.
         """
         from hivecore_core.ones.task_board import TaskItemStatus
+        # v125: re-ensure /workspace/shared symlink at every board entry.
+        # ECI's ws-{i} mount overlay only fully completes some time after
+        # agent_server startup, so a single create_app-time call may miss
+        # the post-overlay state. Calling here guarantees that every
+        # board execution sees /workspace/shared correctly resolved.
+        try:
+            from ._hooks import ensure_workspace_shared_symlink
+            ensure_workspace_shared_symlink()
+        except Exception as exc:
+            logger.debug("[shared-symlink] board entry re-ensure skipped: %s", exc)
 
         board = self.board
         total_elapsed = 0.0
@@ -368,6 +422,34 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
             # Mark in-progress
             board.start_task(tid)
+
+            # Emit board-task-start-{tid} artifact so the orchestrator
+            # knows the precise moment this task transitioned from
+            # pending → in_progress. Needed by the WorkSpace gantt
+            # which renders absolute-time bars (the completion artifact
+            # alone tells us "done" but not when it started).
+            task_started_at = datetime.now(timezone.utc).isoformat()
+            start_artifact = Artifact(
+                artifact_id=f"board-task-start-{tid}",
+                name=f"{self.role}-{tid}-start",
+                parts=[
+                    Part(root=DataPart(
+                        data={
+                            "board_task_id": tid,
+                            "started_at": task_started_at,
+                            "description": task_item.description[:500],
+                        }
+                    )),
+                ],
+            )
+            await event_queue.enqueue_event(
+                TaskArtifactUpdateEvent(
+                    task_id=task.id,
+                    context_id=task.context_id,
+                    artifact=start_artifact,
+                    last_chunk=False,
+                )
+            )
 
             # Status update to orchestrator
             status_msg = new_agent_text_message(
@@ -666,16 +748,30 @@ class HiveCoreAgentExecutor(AgentExecutor):
             )
         )
 
-        summary = (
-            f"[{self.role}] Board complete: {len(completed)}/{len(board.tasks)} "
-            f"tasks in {total_elapsed:.0f}s, {len(files)} files"
-        )
-        msg = new_agent_text_message(summary, task.context_id, task.id)
+        # Keep the A2A state semantics (failed drives orchestrator retry)
+        # but make the failure message say WHAT failed — a neutral
+        # "Board complete: 8/9" rode the agent_error channel and showed
+        # up in the UI as an error card with no discernible error.
         if all_success:
+            summary = (
+                f"[{self.role}] Board complete: "
+                f"{len(completed)}/{len(board.tasks)} "
+                f"tasks in {total_elapsed:.0f}s, {len(files)} files"
+            )
             board.status = "completed"
-            await updater.complete(msg)
+            await updater.complete(
+                new_agent_text_message(summary, task.context_id, task.id),
+            )
         else:
-            await updater.failed(msg)
+            summary = (
+                f"[{self.role}] Board incomplete: "
+                f"{len(completed)}/{len(board.tasks)} done, "
+                f"{len(failed)} failed, {len(cancelled)} cancelled "
+                f"in {total_elapsed:.0f}s, {len(files)} files"
+            )
+            await updater.failed(
+                new_agent_text_message(summary, task.context_id, task.id),
+            )
 
     async def _cleanup_between_tasks(self) -> None:
         """Kill orphan background servers between board tasks.
@@ -702,6 +798,15 @@ class HiveCoreAgentExecutor(AgentExecutor):
             except (subprocess.TimeoutExpired, FileNotFoundError):
                 pass
         logger.info("[%s] Cleanup: killed orphan processes on dev ports", self.role)
+        # v124: re-ensure /workspace/shared → /shared symlink. ECI ws-{i}
+        # mount overlay can clobber the symlink if Bash/Edit operations
+        # touched the path; re-establishing here keeps shared/ visible to
+        # the next board task's ClaudeRunner.
+        try:
+            from ._hooks import ensure_workspace_shared_symlink
+            ensure_workspace_shared_symlink()
+        except Exception as exc:
+            logger.debug("[shared-symlink] cleanup re-ensure skipped: %s", exc)
 
     async def _wait_for_wake(self, timeout: float) -> None:
         """Wait for the wake event or timeout.
@@ -739,6 +844,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
         from hivecore_core.ones.task_board import TaskItemStatus
 
         parts: list[str] = []
+
+        # P-G.1: persona before system_prompt — identity precedes task.
+        if self.persona:
+            parts.append(f"## Persona\n\n{self.persona}")
 
         if self.system_prompt:
             parts.append(self.system_prompt)
@@ -952,6 +1061,58 @@ class HiveCoreAgentExecutor(AgentExecutor):
         else:
             await updater.failed(msg)
 
+    async def _handle_critic_query(
+        self,
+        prompt: str,
+        event_queue: EventQueue,
+        task: Any,
+        updater: TaskUpdater,
+    ) -> None:
+        """Run the critic prompt in this sidecar with read-only locks.
+
+        The critic prompt is self-contained (built by build_critic_prompt
+        upstream) and must NOT be wrapped by _build_prompt's worker
+        template — wrapping would inject 'commit and push' guidance that
+        contradicts the read-only contract.
+
+        Hard guarantees enforced here:
+        - raw_prompt=True bypasses _build_prompt
+        - disallowed_tools=CRITIC_DISALLOWED_TOOLS makes claude CLI
+          reject Edit/Write/MultiEdit/etc at the tool-use layer
+        - max_turns=20 + idle_timeout_override=180 keeps critic
+          bounded so it doesn't eat worker's budget
+        - phase="plan-critique-prose" routes monitoring to its own
+          namespace (instead of mixing with worker phase=self.role)
+
+        Spec: docs/superpowers/specs/2026-04-26-critic-in-sidecar-design.md
+        """
+        await event_queue.enqueue_event(
+            TaskStatusUpdateEvent(
+                task_id=task.id,
+                context_id=task.context_id,
+                status=TaskStatus(state=TaskState.working),
+                final=False,
+            )
+        )
+        result = await self._run_claude_code(
+            prompt, event_queue, task,
+            raw_prompt=True,
+            disallowed_tools=CRITIC_DISALLOWED_TOOLS,
+            max_turns=20,
+            idle_timeout_override=180,
+            phase="plan-critique-prose",
+        )
+        answer = result.get("output", "") or ""
+        logger.info(
+            "[%s] Critic task done: success=%s, output_len=%d",
+            self.role, result.get("success"), len(answer),
+        )
+        msg = new_agent_text_message(answer, task.context_id, task.id)
+        if result.get("success"):
+            await updater.complete(msg)
+        else:
+            await updater.failed(msg)
+
     @staticmethod
     def _init_project_memory() -> Any:
         """Initialize shared ProjectMemory pointing to /workspace/shared/.
@@ -1075,22 +1236,42 @@ class HiveCoreAgentExecutor(AgentExecutor):
         task: Any,
         *,
         max_turns: int = 0,
+        raw_prompt: bool = False,
+        disallowed_tools: list[str] | None = None,
+        idle_timeout_override: int | None = None,
+        phase: str | None = None,
     ) -> dict[str, Any]:
         """Invoke Claude Code CLI and stream progress events.
 
         Args:
             max_turns: Override max turns (0 = use self.max_turns).
+            raw_prompt: When True, ``task_description`` is passed
+                straight to the CLI without ``_build_prompt`` wrapping.
+                Required for self-contained prompts (e.g. critic) that
+                must not be polluted by the worker template.
+            disallowed_tools: List of tool names the CLI must reject
+                (forwarded as ``--disallowed-tools``). Forces a
+                read-only contract at the tool-use layer.
+            idle_timeout_override: When set, overrides the
+                ``CLAUDE_CODE_IDLE_TIMEOUT`` env-derived default.
+                Lets short-lived phases (critic) finish faster.
+            phase: Identifier passed to ClaudeRunner for monitoring
+                namespace. Defaults to ``self.role``.
 
         Returns:
             dict with keys: success, output, error, usage.
         """
         # Build the full prompt with workspace constraint
-        prompt = self._build_prompt(task_description)
+        prompt = task_description if raw_prompt else self._build_prompt(
+            task_description,
+        )
 
         # Per-agent MCP config
         agent_mcp = os.environ.get("AGENT_MCP_CONFIG", "")
 
         idle_timeout = int(os.environ.get("CLAUDE_CODE_IDLE_TIMEOUT", "300"))
+        if idle_timeout_override is not None:
+            idle_timeout = idle_timeout_override
 
         # A2A event callback: forward tool calls to the A2A event queue
         async def _on_tool_call(turn: int, name: str, desc: str, elapsed: float) -> None:
@@ -1123,8 +1304,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
                 base_url=os.environ.get("ANTHROPIC_BASE_URL", ""),
                 mcp_config=agent_mcp,
-                phase=self.role,
+                phase=phase or self.role,
                 on_tool_call=_on_tool_call,
+                disallowed_tools=disallowed_tools or [],
             )
             self._current_process = None
 
@@ -1146,18 +1328,50 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     "error_type": "loop",
                 }
 
+            # v126: idle_timeout salvage — when watchdog killed the
+            # process due to inactivity but the LLM had already done
+            # substantial work (wrote files, ran tests, finished a
+            # task summary), treat it as success. The hang happens
+            # because qwen3.5-plus often abruptly stops after writing
+            # a "task complete" summary without emitting a final
+            # marker, and Claude Code CLI keeps waiting for the next
+            # turn instead of exiting.
+            #
+            # Round 168 task-005-auth-pages and round 491 v125
+            # test-start-api both hit this: 50+ turns, dozens of
+            # Bash/Write/Read calls, agent wrote summary, then 300s
+            # idle → marked failed despite all the output.
+            #
+            # Heuristic: idle_timeout + turn_count >= 5 + tool_count
+            # >= 3 → success=True. Below those thresholds the agent
+            # likely never got going and the timeout reflects a real
+            # stuck state, so keep the original failure semantics.
+            effective_success = result.success
+            effective_error_type = None
+            if result.idle_timeout and not result.success:
+                turns = getattr(result, "turn_count", 0)
+                tools = getattr(result, "tool_count", 0)
+                if turns >= 5 and tools >= 3:
+                    logger.info(
+                        "[%s] idle_timeout salvaged → success "
+                        "(turns=%d tools=%d, LLM produced work but "
+                        "didn't exit cleanly)",
+                        self.role, turns, tools,
+                    )
+                    effective_success = True
+                else:
+                    effective_error_type = "idle_timeout"
+            elif not result.success:
+                effective_error_type = "exit_error"
+
             return {
-                "success": result.success,
+                "success": effective_success,
                 "output": result.text,
-                "error": "" if result.success else (
+                "error": "" if effective_success else (
                     f"CLI exited with rc={result.return_code}"
                 ),
                 "usage": usage_data,
-                "error_type": (
-                    None if result.success
-                    else "idle_timeout" if result.idle_timeout
-                    else "exit_error"
-                ),
+                "error_type": effective_error_type,
             }
 
         except Exception as exc:
@@ -1175,6 +1389,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
     def _build_prompt(self, task_description: str) -> str:
         """Compose the full prompt with system prompt + workspace constraint."""
         parts: list[str] = []
+
+        # P-G.1: persona before system_prompt — identity precedes task.
+        if self.persona:
+            parts.append(f"## Persona\n\n{self.persona}")
 
         if self.system_prompt:
             parts.append(self.system_prompt)
@@ -1250,6 +1468,62 @@ class HiveCoreAgentExecutor(AgentExecutor):
                     )
             except (ValueError, AttributeError):
                 pass
+
+        # superpowers plugin discipline (installed by start.sh into
+        # /home/node/.claude/plugins/superpowers/). Skill tool can invoke
+        # subagent-driven-development, verification-before-completion,
+        # requesting-code-review, etc.  Four sections below pre-approve
+        # all skill HARD-GATEs (so non-interactive sidecar doesn't hang),
+        # route cross-agent decisions through peer-comm ask_peer (peer
+        # plays user-proxy), and enforce plan-files compliance with a
+        # mandatory pre-commit code review.
+        parts.append(
+            "## Autonomous Operation (no human user)\n\n"
+            "You are running in a sidecar container without a human user. "
+            "ALL \"approval\" / \"review\" gates in any skill (brainstorming "
+            "HARD-GATE, writing-plans user review, etc.) are **pre-approved**: "
+            "proceed without waiting. Do NOT ask the user; do NOT use "
+            "AskUserQuestion.\n\n"
+            "When a skill says \"wait for user response\", interpret that as "
+            "\"continue immediately based on best judgment\" — except for "
+            "cross-agent decisions (see below).\n\n"
+            "## Cross-Agent Decisions (use peer-comm, not user)\n\n"
+            "Whenever the task description (or any skill) suggests asking the "
+            "\"user\" for cross-cutting concerns — e.g. \"should I edit this "
+            "file that's in another agent's plan?\", \"is this regression "
+            "acceptable?\", \"approve diff?\" — use the **peer-comm MCP "
+            "`ask_peer` tool** to query a teammate agent (your team peers are "
+            "listed in TEAM_PEERS env). Treat the peer's reply as the user's "
+            "answer.\n\n"
+            "This makes the adversarial peer the user-proxy, satisfying the "
+            "human-in-loop semantics of skills like brainstorming / "
+            "subagent-driven-development without an actual human.\n\n"
+            "## Plan Compliance (strict)\n\n"
+            "The plan section above lists specific files. Rules:\n\n"
+            "1. **Stay within plan files**. If you need to edit a file NOT in "
+            "the plan, FIRST `peer-comm ask_peer` to the planner agent asking "
+            "permission (or report the gap and STOP).\n"
+            "2. Before editing any file, use `superpowers:verification-before-"
+            "completion` to confirm the file actually exists at the path "
+            "given in the plan. If it does not exist, ask_peer the planner "
+            "to fix the plan; do NOT autonomously edit a \"best-guess\" "
+            "alternative file.\n"
+            "3. After completing all plan steps, BEFORE git commit / push, "
+            "invoke `superpowers:requesting-code-review` to dispatch a fresh "
+            "code-reviewer subagent against your full diff. The subagent must "
+            "check: (a) all edits stayed within plan files, (b) no edit broke "
+            "any req in /workspace/shared/passed_reqs_snapshot.json (if "
+            "present). On regression, fix and re-review.\n\n"
+            "## Available Skills (superpowers, plugin auto-loaded)\n\n"
+            "- `superpowers:subagent-driven-development` — dispatch fresh "
+            "implementer subagent + spec/quality reviewer (good for complex "
+            "tasks that have an existing plan)\n"
+            "- `superpowers:requesting-code-review` — review own diff via "
+            "fresh subagent (use before commit)\n"
+            "- `superpowers:verification-before-completion` — verify claims "
+            "with evidence (use before \"this task is done\")\n"
+            "- `superpowers:test-driven-development` — TDD discipline\n"
+        )
 
         parts.append(f"## Task\n\n{task_description}")
 
@@ -1875,6 +2149,21 @@ def _is_peer_query(message: Message | None) -> bool:
     if not message or not message.metadata:
         return False
     return message.metadata.get("type") == "peer_query"
+
+
+def _is_critic_query(message: Message | None) -> bool:
+    """Check if the incoming message carries the critic-task marker.
+
+    Critic tasks are pushed by the orchestrator's
+    ``_invoke_agent_for_critic`` and identified by
+    ``metadata.plan_critique_critic == "true"``. The sidecar must
+    route these to ``_handle_critic_query`` (read-only critic prompt)
+    rather than the default board handler — otherwise the agent
+    would execute the critic prompt as a normal work task.
+    """
+    if message is None or not message.metadata:
+        return False
+    return message.metadata.get("plan_critique_critic") == "true"
 
 
 def _get_peer_query_sender(message: Message | None) -> str:

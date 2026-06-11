@@ -37,6 +37,29 @@ fi
 
 echo "[Agent] Workspace ready"
 
+# ── Persona subagent (P-G aspect 装配阶段 2) ──────────────────
+# Write /home/node/.claude/agents/active-persona.md so the per-task
+# `claude --agent active-persona` invocation in claude_runner.py picks
+# up the user-chosen persona. Skipped when AGENT_PERSONA_ID /
+# AGENT_PERSONA_BODY env are unset (legacy rounds whose
+# TeamMember.persona is empty) — claude then uses its default
+# system prompt.
+#
+# Body is piped via printf %s from the env var (no shell expansion of
+# $-references / backticks / backslashes inside the persona text) so
+# persona bodies containing code samples or template tokens round-trip
+# verbatim from DB → env → file.
+if [ -n "${AGENT_PERSONA_ID:-}" ] && [ -n "${AGENT_PERSONA_BODY:-}" ]; then
+    sudo mkdir -p /home/node/.claude/agents
+    _PERSONA_FILE=/home/node/.claude/agents/active-persona.md
+    {
+        printf -- '---\ndescription: %s\n---\n' "$AGENT_PERSONA_ID"
+        printf -- '%s\n' "$AGENT_PERSONA_BODY"
+    } | sudo tee "$_PERSONA_FILE" >/dev/null
+    sudo chown -R node:node /home/node/.claude
+    echo "[Agent] active persona: ${AGENT_PERSONA_ID}"
+fi
+
 # ── svc-* service management (bashrc function + PATH wrappers) ─
 # Agent sidecar is an independent container — /home/node/.bashrc is
 # NOT shared with the orchestrator (earlier comment claiming inheritance
@@ -50,15 +73,25 @@ if [ -f "$_EXTRA" ]; then
     if ! grep -q "bashrc-extra.sh" /home/node/.bashrc 2>/dev/null; then
         echo "source $_EXTRA" | sudo tee -a /home/node/.bashrc >/dev/null
     fi
+    # v132 — wrappers MUST inject /home/node/.local/bin into PATH.
+    # supervisord/supervisorctl are pip-installed --user (lazy on
+    # first svc-start call) into ~/.local/bin/, which is NOT on the
+    # default PATH for non-login `bash -c` shells (Claude Code's
+    # Bash tool).  Without this export, `command -v supervisord`
+    # inside _svc_ensure_supervisord returns false even after
+    # successful pip install, and every svc-start call ends with
+    # "supervisorctl not found" — wasting agent turns on
+    # infrastructure debugging instead of the actual task.
     for _fn in svc-start svc-stop svc-restart svc-status svc-logs; do
         sudo tee "/usr/local/bin/$_fn" >/dev/null <<BINEOF
 #!/bin/bash
+export PATH="\$PATH:/home/node/.local/bin"
 source $_EXTRA
 $_fn "\$@"
 BINEOF
         sudo chmod +x "/usr/local/bin/$_fn"
     done
-    echo "[Agent] svc-* installed (bashrc + /usr/local/bin wrappers)"
+    echo "[Agent] svc-* installed (bashrc + /usr/local/bin wrappers w/ PATH)"
 fi
 
 # ── D4: Export consensus-agreed service ports ─────────────────
@@ -117,28 +150,65 @@ if [ -d /opt/agent/commands ]; then
 fi
 
 # ── MCP config injection ──────────────────────────────────────
+# P-G.5 hotfix: never let a malformed MCP_CONFIG kill start.sh.
+# Previously this block ran under ``set -e`` with a Python heredoc that
+# raised ValueError on bad JSON — bailing start.sh before uvicorn ever
+# launched, leaving /health unreachable for the rest of the round.
+# Now the whole block is opt-in via the success of each step, logs the
+# failure, and never propagates a non-zero exit.
 if [ -n "$MCP_CONFIG" ]; then
     echo "[Agent] Installing MCP config..."
-    mkdir -p /home/node/.claude
-    if [ -f /home/node/.claude/settings.json ]; then
-        python3 -c "
-import json, os
-existing = {}
+    mkdir -p /home/node/.claude || true
+    if ! python3 - <<'PYEOF'
+import json
+import logging
+import os
+import sys
+
+logging.basicConfig(level=logging.INFO, format="[Agent][mcp-config] %(message)s")
+log = logging.getLogger("mcp-config")
+
+raw = os.environ.get("MCP_CONFIG", "").strip()
+if not raw:
+    log.info("MCP_CONFIG empty, nothing to install")
+    sys.exit(0)
+
 try:
-    with open('/home/node/.claude/settings.json') as f:
-        existing = json.load(f)
-except Exception:
-    pass
-override = json.loads(os.environ.get('MCP_CONFIG', '{}'))
+    override = json.loads(raw)
+except (json.JSONDecodeError, TypeError, ValueError) as exc:
+    log.warning("MCP_CONFIG is not valid JSON (%s); skipping", exc)
+    sys.exit(0)
+
+if not isinstance(override, dict):
+    log.warning("MCP_CONFIG is not a JSON object; skipping")
+    sys.exit(0)
+
+settings_path = "/home/node/.claude/settings.json"
+existing = {}
+if os.path.isfile(settings_path):
+    try:
+        with open(settings_path, encoding="utf-8") as fh:
+            existing = json.load(fh)
+        if not isinstance(existing, dict):
+            log.warning("existing settings.json is not an object; resetting")
+            existing = {}
+    except (json.JSONDecodeError, OSError, ValueError) as exc:
+        log.warning("could not read existing settings.json (%s); resetting", exc)
+        existing = {}
+
 existing.update(override)
-with open('/home/node/.claude/settings.json', 'w') as f:
-    json.dump(existing, f, indent=2)
-"
-    else
-        echo "$MCP_CONFIG" > /home/node/.claude/settings.json
+try:
+    with open(settings_path, "w", encoding="utf-8") as fh:
+        json.dump(existing, fh, indent=2)
+    log.info("wrote %d top-level keys to %s", len(existing), settings_path)
+except OSError as exc:
+    log.warning("could not write settings.json (%s); continuing", exc)
+PYEOF
+    then
+        echo "[Agent] WARNING: MCP config installer exited non-zero; continuing without MCP"
     fi
-    sudo chown -R node:node /home/node/.claude
-    echo "[Agent] MCP config installed"
+    sudo chown -R node:node /home/node/.claude 2>/dev/null || true
+    echo "[Agent] MCP config step done"
 fi
 
 # ── Launch A2A server with auto-restart ───────────────────────

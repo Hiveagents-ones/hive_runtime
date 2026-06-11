@@ -23,6 +23,17 @@ _svc_ensure_supervisord() {
     if [ -f /tmp/.supervisord-ready ]; then
         return 0
     fi
+    # Self-heal PATH: image-baked start.sh in older agent images
+    # (e.g. vBeta-b928471b) did not inject ~/.local/bin into the
+    # /usr/local/bin/svc-* wrappers' PATH. Without this, an already
+    # pip-installed supervisord at ~/.local/bin/supervisord is invisible
+    # and svc-start triggers an unnecessary (and PEP-668-blocked)
+    # reinstall. Adding the path here makes svc-start work even on
+    # older images, no rebuild needed.
+    case ":$PATH:" in
+        *":$HOME/.local/bin:"*) ;;
+        *) export PATH="$HOME/.local/bin:$PATH" ;;
+    esac
     if ! command -v supervisord >/dev/null 2>&1; then
         echo "[svc] installing supervisor via pip..." >&2
         pip install --quiet supervisor \
@@ -75,6 +86,75 @@ svc-start() {
     if [ -z "$name" ] || [ -z "$cwd" ] || [ -z "$cmd" ]; then
         echo "Usage: svc-start <name> <port> <cwd> <command...>" >&2
         return 1
+    fi
+
+    # v119.13 — port allocation match against services.json.
+    # Prevents port drift: if consensus allocates backend=3001 but
+    # agent passes `svc-start backend 3005 ...`, reject instead of
+    # silently registering the wrong port and failing supervisor
+    # post-verify.  Skipped when services.json is absent (early
+    # round startup before consensus writes it).
+    local _svc_json="${WORKSPACE_DIR:-/workspace}/shared/services.json"
+    if [ -f "$_svc_json" ] && [ -n "$name" ] && [ -n "$port" ] \
+            && [ "$port" != "-" ]; then
+        local _expected
+        _expected=$(python3 - "$_svc_json" "$name" <<'PYEOF'
+import json, sys
+try:
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    svc = (data.get("services") or {}).get(sys.argv[2])
+    if isinstance(svc, dict):
+        p = svc.get("port")
+        if p:
+            print(p)
+except Exception:
+    pass
+PYEOF
+)
+        if [ -n "$_expected" ] && [ "$port" != "$_expected" ]; then
+            echo "[svc] FAIL: port $port does not match services.json allocation" >&2
+            echo "[svc]   service: $name" >&2
+            echo "[svc]   supplied port: $port" >&2
+            echo "[svc]   allocated port: $_expected  ← USE THIS" >&2
+            echo "[svc]   services.json: $_svc_json" >&2
+            echo "[svc] Fix: svc-start $name $_expected $cwd <cmd... --port $_expected>" >&2
+            echo "[svc] If you intentionally want a different port, change services.json" >&2
+            echo "[svc] via ask_peer to the consensus owner — do not drift silently." >&2
+            return 1
+        fi
+
+        # Also verify this agent is in services.<name>.agents (owner
+        # check). Prevents role crossing — a frontend agent cannot
+        # start a backend service even if it passes the correct
+        # port. Skip if AGENT_ID unset (defensive).
+        if [ -n "${AGENT_ID:-}" ]; then
+            local _owner_check
+            _owner_check=$(python3 - "$_svc_json" "$name" "$AGENT_ID" <<'PYEOF'
+import json, sys
+try:
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    svc = (data.get("services") or {}).get(sys.argv[2])
+    if isinstance(svc, dict):
+        agents = svc.get("agents") or []
+        if sys.argv[3] in agents:
+            print("OK")
+        else:
+            print("WRONG:" + ",".join(agents))
+except Exception:
+    pass
+PYEOF
+)
+            if [[ "$_owner_check" == WRONG:* ]]; then
+                echo "[svc] FAIL: agent $AGENT_ID is not the owner of service $name" >&2
+                echo "[svc]   allocated agents: ${_owner_check#WRONG:}" >&2
+                echo "[svc]   your role: ${AGENT_ROLE:-unknown}" >&2
+                echo "[svc] Do not start services owned by other agents." >&2
+                echo "[svc] Use ask_peer(<owner_agent_id>, '请启动 $name 服务')" >&2
+                return 1
+            fi
+        fi
     fi
 
     # Clear leftover processes on this port (rogue child processes
@@ -191,3 +271,130 @@ start-bg() {
         rm -f "$pidfile"
     fi
 }
+
+# ─── /usr/local/bin/svc-* wrappers (non-interactive reach) ─────
+# Claude Code's Bash tool runs as `bash -c`, which does NOT read
+# .bashrc. Functions defined above are thus unreachable from the
+# agent's tool calls — agents observed falling back to `nohup npm
+# run dev` after `svc-start: command not found`, which bypasses
+# supervisord tracking and triggers endless port-supervisor ESC
+# loops.  Wrappers in /usr/local/bin source this file on each
+# call and forward to the function.
+#
+# Callers:
+#   - orchestrator start.sh (after bashrc append)
+#   - agent_server._hooks.install_svc_wrappers (sidecar startup)
+# Both are bundle-hot-update paths — image-pinned start.sh cannot
+# do this because bash PID 1 doesn't re-read after bundle apply.
+_install_svc_wrappers() {
+    local src="${BASH_SOURCE[0]:-$0}"
+    src=$(readlink -f "$src" 2>/dev/null || echo "$src")
+    local _sudo=""
+    if [ ! -w /usr/local/bin ]; then
+        if command -v sudo >/dev/null 2>&1; then
+            _sudo="sudo"
+        else
+            echo "[svc] /usr/local/bin not writable and sudo unavailable" >&2
+            return 1
+        fi
+    fi
+    for _fn in svc-start svc-stop svc-restart svc-status svc-logs; do
+        local _target="/usr/local/bin/$_fn"
+        local _body="#!/bin/bash
+source \"$src\"
+$_fn \"\$@\""
+        if [ -f "$_target" ] && [ "$(cat "$_target" 2>/dev/null)" = "$_body" ]; then
+            continue
+        fi
+        echo "$_body" | $_sudo tee "$_target" >/dev/null 2>&1 \
+            && $_sudo chmod +x "$_target" 2>/dev/null \
+            || { echo "[svc] install $_fn failed" >&2; return 1; }
+    done
+    echo "[svc] wrappers ready at /usr/local/bin/svc-* (source=$src)"
+}
+
+_upgrade_claude_code() {
+    # v152 — bump bundled Claude Code CLI from the image-baked 2.1.81
+    # to a pinned newer version that fixes problems we observed in
+    # 335 rounds:
+    #   - 2.1.101: hardcoded 5-min timeout aborting slow backends
+    #              (qwen3.5-plus + extended thinking) regardless of
+    #              API_TIMEOUT_MS
+    #   - 2.1.108: DISABLE_TELEMETRY users falling back to 5-min
+    #              prompt-cache TTL instead of 1h (we set
+    #              CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 → token
+    #              spend doubled)
+    #   - 2.1.110: MCP tool calls hanging when SSE/HTTP server drops;
+    #              non-streaming fallback multi-minute hangs
+    #   - 2.1.113: subagents stalling mid-stream now fail with clear
+    #              error after 10min instead of silent hang
+    #   - 2.1.116: API 400 cache control TTL ordering with parallel
+    #              requests
+    #   - 2.1.121: memory leak when long-running tools fail to emit
+    #              progress events
+    # Image rebuild path takes ~30min and pins the version for weeks;
+    # bashrc-extra path lets us upgrade in one bundle push (~30s) and
+    # rollback by changing the version pin.
+    local target_version="${CLAUDE_CODE_TARGET_VERSION:-2.1.122}"
+    local current
+    current=$(claude --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+    if [ "$current" = "$target_version" ]; then
+        echo "[claude-code] already at $target_version — skip"
+        return 0
+    fi
+    echo "[claude-code] upgrading $current → $target_version"
+    # Use Tsinghua mirror (Dockerfile sets it for apt; npm needs explicit)
+    local _sudo=""
+    [ -w /usr/local/lib/node_modules ] || _sudo="sudo"
+    $_sudo npm install -g \
+        --registry=https://registry.npmmirror.com \
+        "@anthropic-ai/claude-code@${target_version}" \
+        2>&1 | tail -3
+    local new_v
+    new_v=$(claude --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+    if [ "$new_v" = "$target_version" ]; then
+        echo "[claude-code] upgrade ok → $new_v"
+        return 0
+    fi
+    echo "[claude-code] upgrade failed: still $new_v (target $target_version)" >&2
+    return 1
+}
+
+_install_superpowers() {
+    # Install superpowers plugin into the cache path Claude CLI auto-
+    # discovers (~/.claude/plugins/cache/<marketplace>/<plugin>/<ver>).
+    # Idempotent: skips if plugin.json already present at the target.
+    local src="/opt/agent/skills/superpowers"
+    local dst="/home/node/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.7"
+    if [ ! -d "$src" ]; then
+        echo "[superpowers] source missing at $src — skip" >&2
+        return 0
+    fi
+    if [ -f "$dst/.claude-plugin/plugin.json" ]; then
+        echo "[superpowers] already installed at $dst — skip" >&2
+        return 0
+    fi
+    sudo mkdir -p "$(dirname "$dst")" 2>/dev/null || mkdir -p "$(dirname "$dst")" 2>/dev/null
+    if sudo cp -r "$src" "$dst" 2>/dev/null || cp -r "$src" "$dst" 2>/dev/null; then
+        sudo chown -R node:node /home/node/.claude/plugins/ 2>/dev/null || true
+        echo "[superpowers] plugin installed at $dst"
+        return 0
+    fi
+    echo "[superpowers] install failed (cp returned non-zero)" >&2
+    return 1
+}
+
+# CLI entry: `bash bashrc-extra.sh --install-wrappers` → install svc-*
+# wrappers + superpowers plugin. Sourced usage (>> .bashrc or
+# `source bashrc-extra.sh`) → just define functions, do nothing extra.
+if [ "${BASH_SOURCE[0]:-}" = "${0:-}" ] && [ "${1:-}" = "--install-wrappers" ]; then
+    _install_svc_wrappers
+    rc=$?
+    _install_superpowers
+    sp_rc=$?
+    # v152 — non-fatal claude-code upgrade. Failure here doesn't block
+    # the round (image-baked 2.1.81 still works, just lacks the fixes).
+    _upgrade_claude_code || true
+    [ $rc -eq 0 ] && [ $sp_rc -eq 0 ]
+    exit $?
+fi

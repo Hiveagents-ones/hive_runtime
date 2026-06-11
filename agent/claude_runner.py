@@ -490,6 +490,11 @@ class ClaudeRunner:
         on_tool_call: Any = None,
         disallowed_tools: list[str] | None = None,
         keepalive_file: str | None = None,
+        sse_node: str = "",
+        sse_agent: str = "",
+        sse_phase: str = "",
+        sse_inner_round: int = 0,
+        on_raw_event: Any = None,
         _claude_cmd: str = "",
     ) -> RunResult:
         """Run Claude Code CLI and return structured result.
@@ -515,6 +520,24 @@ class ClaudeRunner:
                 ``{"extensions": [{"reason": str, "eta_seconds": int}, ...]}``.
                 Budget capped at 3 extensions per phase; each applies
                 ``limit = max(2 * limit, eta_seconds)``.
+            sse_node: Optional SSE node_id (e.g. ``"accept-main"``). When
+                set together with ``sse_agent``, every assistant text
+                block is forwarded as a ``[thinking]``-prefixed
+                ``on_agent_status`` working message (→
+                ``agent_thinking_delta``) and every tool call as
+                ``on_tool_event`` (→ ``tool_called``), so phase-scoped
+                UIs (AcceptanceDrawer acts) get a live stream. The
+                ``phase`` param above is the runner's own label
+                (``code-validation``); ``sse_phase`` carries the
+                event-facing tag (``acceptance_code``).
+            sse_agent: Display agent name for the forwarded events.
+            sse_phase: Event ``phase`` tag (e.g. ``acceptance_code``).
+            sse_inner_round: Event ``inner_round_number`` tag.
+            on_raw_event: Optional async callback(evt: dict) invoked for
+                EVERY parsed stream-json event before this runner's own
+                handling — for event shapes the runner ignores (e.g.
+                ``user``/tool_result image blocks). Exceptions are
+                swallowed.
             _claude_cmd: Internal testing override — replace the entire
                 command with a custom executable (skips all flag building).
 
@@ -534,6 +557,12 @@ class ClaudeRunner:
                 *(["--max-turns", str(max_turns)] if max_turns > 0 else []),
                 "--dangerously-skip-permissions",
             ]
+            # P-G aspect 装配阶段 2 真接通: load the persona subagent the
+            # sidecar entrypoint wrote to ~/.claude/agents/active-persona.md.
+            # Skipped when AGENT_PERSONA_ID env is unset (no persona chosen
+            # for this TeamMember).
+            if os.environ.get("AGENT_PERSONA_ID"):
+                cmd_parts.extend(["--agent", "active-persona"])
             if model:
                 cmd_parts.extend(["--model", model])
             if disallowed_tools:
@@ -624,6 +653,15 @@ class ClaudeRunner:
                         continue
 
                     etype = evt.get("type", "")
+                    # Generic raw-event hook: lets callers parse event
+                    # shapes this runner doesn't (e.g. acceptance UX
+                    # screenshot extraction from user/tool_result image
+                    # blocks). Exceptions never break the stream.
+                    if on_raw_event is not None:
+                        try:
+                            await on_raw_event(evt)
+                        except Exception:
+                            pass
                     if etype == "assistant" and "message" in evt:
                         msg = evt["message"]
                         for block in msg.get("content", []):
@@ -696,6 +734,26 @@ class ClaudeRunner:
                                         f"({elapsed:.0f}s)"
                                     ),
                                 )
+                                # Phase-scoped tool trace for UI streams
+                                # (AcceptanceDrawer Act2/Act3 操作轨迹).
+                                if sse_node and sse_agent:
+                                    _tool_fn = getattr(
+                                        self._sse,
+                                        "on_tool_event", None,
+                                    )
+                                    if _tool_fn is not None:
+                                        try:
+                                            _tool_fn(
+                                                sse_node, sse_agent,
+                                                name, desc[:200],
+                                                subtype="tool_call",
+                                                phase=sse_phase,
+                                                inner_round=(
+                                                    sse_inner_round
+                                                ),
+                                            )
+                                        except Exception:
+                                            pass
 
                                 # ── Callback (for A2A events) ──
                                 if on_tool_call is not None:
@@ -766,6 +824,32 @@ class ClaudeRunner:
                                         "[%s] 💭 %s",
                                         phase, _txt[:300],
                                     )
+                                # Forward as [thinking] delta for
+                                # phase-scoped UI streams (Acceptance
+                                # Drawer). _NullSSE lacks
+                                # on_agent_status → duck-type guard.
+                                if _txt and sse_node and sse_agent:
+                                    _status_fn = getattr(
+                                        self._sse,
+                                        "on_agent_status", None,
+                                    )
+                                    if _status_fn is not None:
+                                        try:
+                                            _status_fn(
+                                                sse_node, sse_agent,
+                                                "working",
+                                                message=(
+                                                    f"[{sse_agent}] "
+                                                    f"[thinking]"
+                                                    f"{_txt[:600]}"
+                                                ),
+                                                phase=sse_phase,
+                                                inner_round=(
+                                                    sse_inner_round
+                                                ),
+                                            )
+                                        except Exception:
+                                            pass
 
                             elif block.get("type") == "thinking":
                                 # B+ T2: qwen3.5-plus 默认输出 [thinking, text] 双 block;
@@ -890,6 +974,66 @@ class ClaudeRunner:
                     await proc.wait()
                     return
 
+        # ── v138 OS-level watchdog (independent of asyncio event loop) ─
+        # Coroutine-based _idle_watchdog relies on `asyncio.sleep(30)`
+        # which won't fire if any C extension (anthropic httpx,
+        # subprocess pipe, etc.) holds GIL across an `await`.  v131 491
+        # R2 + v137 335 ux-validation both froze >60 min with NO
+        # heartbeat, NO kill log — proof that the event loop itself
+        # was stuck and the coroutine watchdog was useless.
+        #
+        # This second watchdog runs in a real OS thread.  It compares
+        # wall-clock against `_last_activity` and the absolute wall
+        # limit; if either is exceeded by a wide margin, it directly
+        # `proc.kill()` (synchronous), then sets a flag so the main
+        # path knows it was watchdog-killed.  No await anywhere.
+        import threading
+        _wall_limit_t = _phase_limit(phase)
+        _hard_kill_grace = 120  # extra seconds beyond watchdog's own
+                                # asyncio kill before thread takes over
+        _thread_killed = {"v": False}
+
+        def _thread_watchdog():
+            # Don't trust monotonic offsets across event loop /
+            # threading boundaries — use time.monotonic both sides.
+            import time as _time
+            t0 = _time.monotonic()
+            # Convert event-loop times to wall via offset captured here
+            while True:
+                _time.sleep(15)
+                if proc.returncode is not None:
+                    return
+                wall_elapsed = _time.monotonic() - t0
+                # Two kill conditions, both with grace window:
+                #   (a) wall_elapsed > wall_limit + grace → asyncio
+                #       watchdog should have fired by now; force kill.
+                #   (b) wall_elapsed > 2 × idle_timeout + grace AND no
+                #       turn progress recently — paranoid fallback.
+                wall_grace = _wall_limit_t + _hard_kill_grace
+                if wall_elapsed >= wall_grace:
+                    logger.error(
+                        "[%s] THREAD-WATCHDOG: wall=%ds > %ds, "
+                        "asyncio watchdog stuck, force killing proc "
+                        "pid=%s (turns=%d, tools=%d)",
+                        phase, int(wall_elapsed), wall_grace,
+                        proc.pid, _turn_count, _tool_count,
+                    )
+                    _thread_killed["v"] = True
+                    try:
+                        proc.kill()
+                    except Exception as _exc:
+                        logger.warning(
+                            "[%s] THREAD-WATCHDOG: kill failed: %r",
+                            phase, _exc,
+                        )
+                    return
+
+        _thread_t = threading.Thread(
+            target=_thread_watchdog, daemon=True,
+            name=f"watchdog-{phase}",
+        )
+        _thread_t.start()
+
         # ── Run both tasks ───────────────────────────────────────
         read_task = asyncio.create_task(_read_stream())
         # v117-A2: drain stderr to prevent CLI pipe-full blocking
@@ -951,8 +1095,18 @@ class ClaudeRunner:
         # ── Determine return code ────────────────────────────────
         if _loop_reason:
             rc = _LOOP_RC
-        elif _watchdog_killed:
+        elif _watchdog_killed or _thread_killed["v"]:
+            # v138: surface thread-watchdog kill same as asyncio
+            # watchdog kill so callers (acceptance) can detect this
+            # mode and skip retries that would re-trigger the freeze.
             rc = -1
+            if _thread_killed["v"] and not _watchdog_killed:
+                logger.warning(
+                    "[%s] return code -1 set by THREAD-WATCHDOG "
+                    "(asyncio watchdog never fired — event loop was "
+                    "frozen)",
+                    phase,
+                )
         else:
             rc = proc.returncode or 0
 
