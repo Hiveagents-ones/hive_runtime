@@ -60,6 +60,26 @@ if [ -n "${AGENT_PERSONA_ID:-}" ] && [ -n "${AGENT_PERSONA_BODY:-}" ]; then
     echo "[Agent] active persona: ${AGENT_PERSONA_ID}"
 fi
 
+# ── Pre-install supervisor so first svc-start is instant ──────
+# 镜像里没预装 supervisor(requirements.txt 没列),bashrc-extra
+# _svc_ensure_supervisord 的兜底 pip 又因 PEP 668(Python 3.11+)
+# 被静默拒绝(老版本 pip install 没加 --break-system-packages,且把
+# stderr 吞了)。结果每个 round 第一次 svc-start 立刻报错,agent
+# 看不到根因花 30+ turn 在 supervisorctl 上瞎试。这里启动期一次
+# 性装好,bashrc-extra 进 svc-start 时 `command -v supervisord`
+# 直接 true,完全跳过 lazy install。
+if ! command -v supervisord >/dev/null 2>&1 \
+        && ! [ -x /home/node/.local/bin/supervisord ]; then
+    echo "[Agent] Pre-installing supervisor (one-time, eliminates first-svc-start PEP668 stall)..."
+    if pip3 install --break-system-packages --user --quiet \
+            -i https://mirrors.aliyun.com/pypi/simple/ \
+            supervisor 2>&1 | tail -3; then
+        echo "[Agent] supervisor pre-install ok"
+    else
+        echo "[Agent] WARN: supervisor pre-install failed; svc-start will retry lazily"
+    fi
+fi
+
 # ── svc-* service management (bashrc function + PATH wrappers) ─
 # Agent sidecar is an independent container — /home/node/.bashrc is
 # NOT shared with the orchestrator (earlier comment claiming inheritance

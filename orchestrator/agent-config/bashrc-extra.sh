@@ -35,11 +35,23 @@ _svc_ensure_supervisord() {
         *) export PATH="$HOME/.local/bin:$PATH" ;;
     esac
     if ! command -v supervisord >/dev/null 2>&1; then
-        echo "[svc] installing supervisor via pip..." >&2
-        pip install --quiet supervisor \
-            -i https://mirrors.aliyun.com/pypi/simple/ \
-            >/dev/null 2>&1 || {
-            echo "[svc] pip install supervisor failed" >&2
+        # 兜底安装 —— sidecar start.sh 应已预装,这里只是 fallback。
+        # 必须带 --break-system-packages(Python 3.11+ PEP 668 默认拒绝
+        # 系统 site-packages 写入)和 --user(装到 ~/.local/bin,跟 PATH
+        # 注入对齐)。stderr 透传给调用方,失败时 agent 才能看到根因
+        # (旧版本吞了所有输出,agent 烧 30+ turn 在 supervisorctl 上
+        # 瞎试)。
+        echo "[svc] supervisord missing; installing via pip (--break-system-packages --user)..." >&2
+        if ! pip3 install --break-system-packages --user --quiet \
+                -i https://mirrors.aliyun.com/pypi/simple/ \
+                supervisor >&2; then
+            echo "[svc] pip install supervisor failed — manually fix with:" >&2
+            echo "[svc]   pip3 install --break-system-packages --user supervisor" >&2
+            return 1
+        fi
+        # 装好后再确认 PATH 能找到(--user 装到 ~/.local/bin)。
+        command -v supervisord >/dev/null 2>&1 || {
+            echo "[svc] supervisor installed but supervisord not on PATH; expected ~/.local/bin in PATH" >&2
             return 1
         }
     fi

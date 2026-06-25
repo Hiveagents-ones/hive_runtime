@@ -3,3 +3,7 @@ a2a-sdk[http-server]>=0.2.0
 uvicorn[standard]>=0.30.0
 fastapi>=0.115.0
 httpx>=0.27.0
+# svc-* (bashrc-extra) 的后端;不预装则每轮第一次 svc-start lazy
+# pip install,Python 3.11+ PEP 668 默认拒绝静默失败,agent 烧 token
+# 在 supervisorctl 上瞎试。预装才能让 svc-start 第一次就成功。
+supervisor>=4.2.5
