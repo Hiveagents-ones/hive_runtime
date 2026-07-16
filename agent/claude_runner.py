@@ -231,7 +231,7 @@ def _normalize_bash_desc(desc: str) -> str:
         m = re.search(r'https?://[^\s\'"]+', desc)
         if m:
             url = m.group(0).split('?')[0]
-            method_m = re.search(r'-X\s+(\w+)', desc)
+            method_m = re.search(r'-X\s*(\w+)', desc)
             method = method_m.group(1) if method_m else "GET"
             # Match -d 'content' or -d "content" with matching quotes
             # so JSON bodies with inner quotes are captured fully
@@ -277,8 +277,91 @@ def _is_whitelisted_cmd(desc: str) -> bool:
     return any(low.startswith(w) for w in _CIRCUIT_BREAKER_WHITELIST)
 
 
-def _detect_loop(recent: list[dict]) -> tuple[str, str]:
+# Acceptance / validation phases MANDATE protocol-driven repetition:
+# the UX validation protocol requires calling
+# ``mcp__playwright__browser_network_requests`` once per flow (input args
+# are constant ``include_all=False``), and API validation requires
+# re-issuing read-only ``curl -XGET`` against the same endpoint to confirm
+# responses. These are not runaway loops — every call returns *different*
+# content (a new flow's requests, a service that went from unreachable to
+# reachable). Exempting them only inside validation phases keeps the
+# execution-phase loop guard fully intact.
+_VALIDATION_PHASE_PREFIXES = (
+    "ux-validation",
+    "api-validation",
+    "acceptance",
+)
+
+# Read-only verification tools that are called repeatedly *by protocol*
+# during validation phases. Their inputs are identical across calls but
+# their outputs differ, so identical-input loop detection produces false
+# positives here.
+_VALIDATION_VERIFY_TOOLS = (
+    "mcp__playwright__browser_network_requests",
+    "mcp__playwright__browser_snapshot",
+    "mcp__playwright__browser_console_messages",
+    "mcp__playwright__browser_network_request",
+)
+
+
+def _is_validation_phase(phase: str) -> bool:
+    """Return True if ``phase`` is an acceptance / validation phase.
+
+    Args:
+        phase (`str`):
+            The runner phase label (e.g. ``"ux-validation"``,
+            ``"api-validation"``, ``"acceptance_ux"``).
+
+    Returns:
+        `bool`:
+            True when the phase is a validation/acceptance phase whose
+            protocol mandates repeated verification calls.
+    """
+    low = (phase or "").lower()
+    return any(low.startswith(p) for p in _VALIDATION_PHASE_PREFIXES)
+
+
+def _is_readonly_curl(desc: str) -> bool:
+    """Return True if ``desc`` is a read-only ``curl`` GET command.
+
+    A GET request has no ``-X`` flag (default GET) or an explicit
+    ``-X GET``. Read-only GETs are re-issued by the API validation
+    protocol to confirm a service is reachable, so they must not be
+    flagged as a loop during validation phases.
+
+    Args:
+        desc (`str`):
+            The (already normalized) Bash command description.
+
+    Returns:
+        `bool`:
+            True when the command is a read-only curl GET.
+    """
+    import re
+    low = desc.lower().strip()
+    if not low.startswith("curl") and " curl " not in f" {low}":
+        return False
+    if "curl" not in low[:40]:
+        return False
+    method_m = re.search(r'-x\s*(\w+)', low)
+    if method_m:
+        return method_m.group(1).upper() == "GET"
+    # No explicit method → curl defaults to GET.
+    return True
+
+
+def _detect_loop(recent: list[dict], phase: str = "") -> tuple[str, str]:
     """Detect repetitive patterns in a sliding window of tool calls.
+
+    Args:
+        recent (`list[dict]`):
+            Sliding window of recent tool calls, each ``{"name", "desc"}``.
+        phase (`str`, optional):
+            The runner phase label. In validation/acceptance phases,
+            protocol-mandated verification tools (network_requests,
+            snapshot, read-only curl GET) are exempted from loop
+            detection because their identical inputs return different
+            content every call. Execution phases keep the full guard.
 
     Returns:
         (severity, description) tuple where severity is one of:
@@ -288,6 +371,8 @@ def _detect_loop(recent: list[dict]) -> tuple[str, str]:
     """
     if len(recent) < _LOOP_WARN_THRESHOLD:
         return "", ""
+
+    is_validation = _is_validation_phase(phase)
 
     descs = []
     for t in recent:
@@ -320,9 +405,12 @@ def _detect_loop(recent: list[dict]) -> tuple[str, str]:
     for i, t in enumerate(recent):
         if t["name"] in _EDIT_TOOLS:
             last_edit_idx = i
+    _exempt_tools = _BENIGN_TOOLS
+    if is_validation:
+        _exempt_tools = _BENIGN_TOOLS + _VALIDATION_VERIFY_TOOLS
     actionable_after_edit = [
         t for i, t in enumerate(recent)
-        if t["name"] not in _BENIGN_TOOLS and i > last_edit_idx
+        if t["name"] not in _exempt_tools and i > last_edit_idx
     ]
     if actionable_after_edit:
         act_descs = []
@@ -335,6 +423,10 @@ def _detect_loop(recent: list[dict]) -> tuple[str, str]:
         for desc, count in counts.most_common(3):
             # Skip whitelisted commands (git push/npm install/etc.)
             if _is_whitelisted_cmd(desc):
+                continue
+            # In validation phases, read-only curl GETs are re-issued by
+            # protocol to confirm reachability — never a loop.
+            if is_validation and _is_readonly_curl(desc):
                 continue
             if count >= _LOOP_KILL_THRESHOLD:
                 return "kill", f"repeated {count}x: {desc}"
@@ -772,7 +864,7 @@ class ClaudeRunner:
                                 if len(_recent_window) > _LOOP_WINDOW:
                                     _recent_window.pop(0)
                                 severity, reason = _detect_loop(
-                                    _recent_window,
+                                    _recent_window, phase=phase,
                                 )
                                 if severity == "warn" and not _warned:
                                     _warned = True
