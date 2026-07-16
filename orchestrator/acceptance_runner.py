@@ -153,8 +153,14 @@ async def run_acceptance(code_dir: str, requirement: str = "") -> dict:
     # Print result
     score = result.get("score", 0)
     status = result.get("status", "unknown")
+    # Three-state: measurement_invalid carries score=None (the round was
+    # never measured — validator crashed, retries exhausted).  Render
+    # "N/A" instead of doing arithmetic on None.
+    _score_pct = (
+        f"{int(score * 100)}%" if isinstance(score, (int, float)) else "N/A"
+    )
     print(f"\n{'='*60}")
-    print(f"ACCEPTANCE RESULT: {status} ({int(score * 100)}%)")
+    print(f"ACCEPTANCE RESULT: {status} ({_score_pct})")
     print(f"Time: {elapsed:.1f}s")
     print(f"{'='*60}")
 
@@ -188,7 +194,10 @@ def main():
 
     result = asyncio.run(run_acceptance(code_dir, requirement))
     score = result.get("score", 0)
-    sys.exit(0 if score >= 0.9 else 1)
+    # Three-state: measurement_invalid (score=None) is not a pass — exit
+    # non-zero without comparing None to a float.
+    _passed = isinstance(score, (int, float)) and score >= 0.9
+    sys.exit(0 if _passed else 1)
 
 
 if __name__ == "__main__":
