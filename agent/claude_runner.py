@@ -971,6 +971,15 @@ class ClaudeRunner:
                                 result_usage.get("input_tokens", 0),
                                 result_usage.get("output_tokens", 0),
                             )
+                        # v163 A2A usage sub-bug fix: the CLI result
+                        # event carries total_cost_usd as a top-level
+                        # field (sibling of "usage"), not nested inside
+                        # it. Capture it into _usage so downstream
+                        # per-agent usage reporting (A2A metadata) has
+                        # the cost alongside token counts.
+                        result_cost = evt.get("total_cost_usd")
+                        if result_cost is not None:
+                            _usage["total_cost_usd"] = result_cost
 
         # ── stderr drain (v117-A2) ───────────────────────────────
         async def _drain_stderr() -> None:

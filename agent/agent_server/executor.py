@@ -117,6 +117,40 @@ class HiveCoreAgentExecutor(AgentExecutor):
         # Shared project memory — all agents read/write to the same file
         self._project_memory = self._init_project_memory()
 
+    def _usage_with_identity(
+        self, usage: dict[str, Any], *, task_seq: Any,
+    ) -> dict[str, Any]:
+        """Annotate a usage dict with this agent's identity + task seq.
+
+        v163 A2A usage sub-bug fix: per-agent usage reported in task
+        artifacts (``code-output`` / ``board-task-{tid}``) previously
+        carried token counts but no agent identity, forcing the
+        backend to rely solely on connection-level ``agent_id``
+        tracking. Stamping ``agent_no``/``task_seq`` directly onto the
+        usage payload makes it self-describing so any consumer of the
+        artifact data (not just the live orchestrator stream) can
+        attribute usage without external context.
+
+        Args:
+            usage (`dict[str, Any]`):
+                Usage dict from ``RunResult.usage`` (token counts,
+                ``total_cost_usd``, etc). Not mutated — a shallow copy
+                is returned.
+            task_seq (`Any`):
+                Identifier for this task run (board task id, or A2A
+                task id for legacy single-task mode). Used by the
+                backend to build an idempotent ``span_id``.
+
+        Returns:
+            `dict[str, Any]`:
+                Shallow copy of ``usage`` with ``agent_no`` and
+                ``task_seq`` keys added.
+        """
+        annotated = dict(usage) if usage else {}
+        annotated["agent_no"] = self.role
+        annotated["task_seq"] = task_seq
+        return annotated
+
     # ------------------------------------------------------------------
     # A2A interface
     # ------------------------------------------------------------------
@@ -260,7 +294,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
                             "success": result["success"],
                             "delivered": delivery_ok,
                             "elapsed_seconds": round(elapsed, 1),
-                            "usage": result.get("usage", {}),
+                            "usage": self._usage_with_identity(
+                                result.get("usage", {}), task_seq=task.id,
+                            ),
                         }
                     )
                 ),
@@ -675,7 +711,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
                             "success": success,
                             "delivered": False,
                             "elapsed_seconds": round(elapsed, 1),
-                            "usage": result.get("usage", {}),
+                            "usage": self._usage_with_identity(
+                                result.get("usage", {}), task_seq=tid,
+                            ),
                             "error": result.get("error", "")[:500],
                         }
                     )),
