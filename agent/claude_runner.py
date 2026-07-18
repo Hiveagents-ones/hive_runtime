@@ -724,7 +724,34 @@ class ClaudeRunner:
 
             buf = b""
             while True:
-                chunk = await proc.stdout.read(65536)
+                # v164 orphan-pipe guard: a background service the agent
+                # started via a Bash tool (e.g. ``npx serve &`` /
+                # ``node dist/index.js &``) inherits claude's stdout
+                # write-end. When claude itself exits, that write-end
+                # stays open in the orphaned service, so ``read()`` never
+                # observes EOF and this coroutine — together with the
+                # idle heartbeat — freezes forever. Bound each read with a
+                # short timeout: a normal slow agent keeps the child alive
+                # (returncode is None) so we simply keep waiting, but once
+                # the child has exited the only reason the pipe is still
+                # open is an orphaned holder → treat the process exit as
+                # EOF and stop reading.
+                try:
+                    chunk = await asyncio.wait_for(
+                        proc.stdout.read(65536), timeout=10,
+                    )
+                except asyncio.TimeoutError:
+                    if proc.returncode is not None:
+                        logger.warning(
+                            "[%s] stdout pipe held open by orphaned child "
+                            "process (backgrounded service), treating "
+                            "process exit as EOF",
+                            phase,
+                        )
+                        break
+                    # Child still running — genuinely slow output, not a
+                    # hijacked pipe. Keep waiting without resetting timers.
+                    continue
                 if not chunk:
                     break
                 # v102 P1.4 L1: do NOT unconditionally reset idle timer
@@ -989,7 +1016,18 @@ class ClaudeRunner:
                 return
             try:
                 while True:
-                    line = await proc.stderr.readline()
+                    # v164 orphan-pipe guard (mirror of stdout reader):
+                    # an orphaned background service can also inherit the
+                    # stderr write-end. Bound each readline so a held-open
+                    # pipe cannot freeze this drain past process exit.
+                    try:
+                        line = await asyncio.wait_for(
+                            proc.stderr.readline(), timeout=10,
+                        )
+                    except asyncio.TimeoutError:
+                        if proc.returncode is not None:
+                            return  # orphan holds pipe; process exited
+                        continue  # child alive → slow stderr, keep waiting
                     if not line:
                         return  # EOF
                     try:
@@ -1170,6 +1208,22 @@ class ClaudeRunner:
                 await asyncio.wait_for(stderr_task, timeout=5.0)
             except (asyncio.TimeoutError, asyncio.CancelledError):
                 stderr_task.cancel()
+
+        # v164 orphan-pipe release: an orphaned background service the
+        # agent started can keep the stdout/stderr write-end open past
+        # process exit. Once the process has exited, force-close the
+        # read-side pipe transports so their fds are released promptly
+        # instead of lingering until GC (which also silenced the
+        # __del__-time "Event loop is closed" noise).
+        _transport = getattr(proc, "_transport", None)
+        if _transport is not None:
+            for _fd in (1, 2):  # stdout, stderr pipe transports
+                try:
+                    _pipe = _transport.get_pipe_transport(_fd)
+                    if _pipe is not None:
+                        _pipe.close()
+                except Exception:  # pylint: disable=broad-except
+                    pass
 
         elapsed = asyncio.get_event_loop().time() - _start
         text = "\n".join(text_chunks)
