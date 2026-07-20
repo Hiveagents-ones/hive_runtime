@@ -395,6 +395,15 @@ class HiveCoreAgentExecutor(AgentExecutor):
         _loop_retry_counts: dict[str, int] = {}
         _LOOP_MAX_RETRIES = 1  # one reflection retry per task
 
+        # Completion-gate retry tracking: when a task reports success but
+        # its template-declared completion gate (metadata.completion_gate)
+        # exits non-zero, re-queue the task with the gate output injected
+        # so the agent fixes it.  After _GATE_MAX_RETRIES failures we let
+        # the task through but stamp gate_failed=true on its artifact so
+        # the orchestrator is not blocked indefinitely.
+        _gate_retry_counts: dict[str, int] = {}
+        _GATE_MAX_RETRIES = 2
+
         # Wait config — in continuous-roundtable mode the orchestrator
         # sets AGENT_IDLE_TIMEOUT to a large value (e.g. 600) so the
         # agent stays alive between coding and fix rounds.
@@ -668,9 +677,67 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 await asyncio.sleep(3)
                 continue  # Back to while loop — retries with reflection
 
+            # ── Completion gate ───────────────────────────────────
+            # When the task reported success and its role template
+            # declared a completion gate (metadata.completion_gate),
+            # run it in the working dir. A non-zero exit means the
+            # agent's "success" is not trustworthy (e.g. round a26d3d6f:
+            # import error → service never listened → curl 000). Re-queue
+            # with the gate output injected so the agent fixes it. After
+            # _GATE_MAX_RETRIES failures, let it through but flag
+            # gate_failed so the orchestrator is not blocked forever.
+            gate_failed = False
+            gate_cmd = (task_item.metadata or {}).get("completion_gate", "")
+            if success and gate_cmd:
+                gate_ok, gate_tail = await self._run_completion_gate(gate_cmd)
+                if not gate_ok:
+                    gate_retries = _gate_retry_counts.get(tid, 0)
+                    if gate_retries < _GATE_MAX_RETRIES:
+                        _gate_retry_counts[tid] = gate_retries + 1
+                        task_item.status = TaskItemStatus.PENDING
+                        task_item.output = None
+                        task_item.error = None
+                        board.current_task_id = None
+                        task_item.description = _build_gate_retry_prompt(
+                            gate_tail, task_item.description,
+                        )
+                        logger.warning(
+                            "[%s] Task %s completion gate FAILED "
+                            "(retry %d/%d) — re-queuing with gate output",
+                            self.role, tid, gate_retries + 1,
+                            _GATE_MAX_RETRIES,
+                        )
+                        gate_msg = new_agent_text_message(
+                            f"[{self.role}] Task {tid} 完成门未通过, "
+                            f"修复重试 ({gate_retries + 1}/{_GATE_MAX_RETRIES})",
+                            task.context_id,
+                            task.id,
+                        )
+                        await event_queue.enqueue_event(
+                            TaskStatusUpdateEvent(
+                                task_id=task.id,
+                                context_id=task.context_id,
+                                status=TaskStatus(
+                                    state=TaskState.working,
+                                    message=gate_msg,
+                                ),
+                                final=False,
+                            )
+                        )
+                        await asyncio.sleep(2)
+                        continue  # Back to while loop — retries same task
+                    # Retries exhausted — let it through but flag it.
+                    gate_failed = True
+                    logger.warning(
+                        "[%s] Task %s completion gate still failing after "
+                        "%d retries — passing through with gate_failed=true",
+                        self.role, tid, _GATE_MAX_RETRIES,
+                    )
+
             task_result = {
                 "task_id": tid,
                 "success": success,
+                "gate_failed": gate_failed,
                 "elapsed_seconds": round(elapsed, 1),
                 "output": result["output"][:10_000],
                 "error": result.get("error", ""),
@@ -709,6 +776,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
                         data={
                             "board_task_id": tid,
                             "success": success,
+                            "gate_failed": gate_failed,
                             "delivered": False,
                             "elapsed_seconds": round(elapsed, 1),
                             "usage": self._usage_with_identity(
@@ -845,6 +913,67 @@ class HiveCoreAgentExecutor(AgentExecutor):
             ensure_workspace_shared_symlink()
         except Exception as exc:
             logger.debug("[shared-symlink] cleanup re-ensure skipped: %s", exc)
+
+    async def _run_completion_gate(
+        self, gate_cmd: str,
+    ) -> tuple[bool, str]:
+        """Run a subtask's completion-gate command in the working dir.
+
+        The gate command is a shell script declared by the agent's role
+        template (metadata.completion_gate). The framework only executes
+        it and interprets the exit code — all domain content (curl /
+        import smoke / build checks) lives in the template.
+
+        Runs under ``bash -c`` in ``self.working_dir`` inheriting the
+        agent environment (so ``$MY_SERVICE_PORT`` etc. resolve), with a
+        120s timeout. A timeout counts as a gate failure.
+
+        Args:
+            gate_cmd (`str`):
+                Shell script to execute.
+
+        Returns:
+            `tuple[bool, str]`:
+                ``(passed, output_tail)`` — ``passed`` is True only when
+                the command exits 0; ``output_tail`` is the last 2000
+                chars of combined stdout+stderr for agent feedback.
+        """
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                "bash", "-c", gate_cmd,
+                cwd=self.working_dir,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.STDOUT,
+                env=os.environ.copy(),
+            )
+        except OSError as exc:
+            logger.warning(
+                "[%s] completion gate failed to launch: %s",
+                self.role, exc,
+            )
+            return False, f"gate launch error: {exc}"
+
+        try:
+            stdout_data, _ = await asyncio.wait_for(
+                proc.communicate(), timeout=120,
+            )
+        except asyncio.TimeoutError:
+            try:
+                proc.kill()
+            except ProcessLookupError:
+                pass
+            logger.warning(
+                "[%s] completion gate timed out after 120s", self.role,
+            )
+            return False, "COMPLETION-GATE TIMEOUT (120s)"
+
+        output = (stdout_data or b"").decode("utf-8", errors="replace")
+        passed = proc.returncode == 0
+        logger.info(
+            "[%s] completion gate rc=%s passed=%s",
+            self.role, proc.returncode, passed,
+        )
+        return passed, output[-2000:]
 
     async def _wait_for_wake(self, timeout: float) -> None:
         """Wait for the wake event or timeout.
@@ -2174,6 +2303,41 @@ def _build_loop_reflection_prompt(
         f"⚠️ 反思重试：你上一次执行此任务时触发了循环熔断 "
         f"({loop_detail})。\n"
         f"{diagnostic_hint}\n\n"
+        f"--- 原始任务 ---\n"
+        f"{original_description}"
+    )
+
+
+def _build_gate_retry_prompt(
+    gate_tail: str,
+    original_description: str,
+) -> str:
+    """Build a fix prompt for a subtask that failed its completion gate.
+
+    The completion gate re-runs the role template's verify command
+    (import smoke + service/route health for backend, homepage/build
+    for frontend). Its stdout/stderr tail names exactly which check
+    failed. Feed that back so the agent fixes the real defect instead
+    of re-declaring success.
+
+    Args:
+        gate_tail (`str`):
+            Tail of the gate's combined stdout/stderr (already
+            truncated by the caller).
+        original_description (`str`):
+            The subtask's original description.
+
+    Returns:
+        `str`:
+            A prompt prepending the gate failure to the original task.
+    """
+    return (
+        f"⚠️ 完成门未通过：你上一次宣告此任务完成，但角色模板声明的"
+        f"验证命令以非零码退出——说明服务/构建实际不可用（例如导入错误"
+        f"导致服务未监听、路由未注册、构建失败）。**先修复下面报告的"
+        f"具体问题，确认验证命令通过后再结束。**\n\n"
+        f"--- 完成门输出（尾部）---\n"
+        f"{gate_tail}\n\n"
         f"--- 原始任务 ---\n"
         f"{original_description}"
     )
