@@ -301,6 +301,10 @@ _VALIDATION_VERIFY_TOOLS = (
     "mcp__playwright__browser_snapshot",
     "mcp__playwright__browser_console_messages",
     "mcp__playwright__browser_network_request",
+    # Status bookkeeping — repeating "TaskUpdate completed" is noisy but
+    # harmless; killing the phase over it loses the whole report
+    # (789 regression sample: api-validation killed at turn 27).
+    "TaskUpdate",
 )
 
 
