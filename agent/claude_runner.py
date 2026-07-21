@@ -46,6 +46,11 @@ logger = logging.getLogger(__name__)
 _LOOP_WINDOW = 10       # sliding window size
 _LOOP_WARN_THRESHOLD = 3  # same pattern N times = soft warning
 _LOOP_KILL_THRESHOLD = 4  # same pattern N times = hard kill
+# Read-only curl GET/HEAD is idempotent: re-issuing it (e.g. supervisor
+# port re-checks that poll the same URL until a service comes up) cannot
+# cause runaway damage, so it gets a much higher tolerance in *any* phase.
+_READONLY_CURL_WARN_THRESHOLD = 8
+_READONLY_CURL_KILL_THRESHOLD = 12
 _LOOP_RC = -2           # return code for loop kills
 
 # B+ T2: marker prefix when final output falls back to thinking blocks
@@ -326,12 +331,15 @@ def _is_validation_phase(phase: str) -> bool:
 
 
 def _is_readonly_curl(desc: str) -> bool:
-    """Return True if ``desc`` is a read-only ``curl`` GET command.
+    """Return True if ``desc`` is a read-only ``curl`` GET/HEAD command.
 
-    A GET request has no ``-X`` flag (default GET) or an explicit
-    ``-X GET``. Read-only GETs are re-issued by the API validation
-    protocol to confirm a service is reachable, so they must not be
-    flagged as a loop during validation phases.
+    A read-only request either has no ``-X`` flag (curl defaults to GET),
+    an explicit ``-X GET``/``-X HEAD``, or a ``-I``/``--head`` HEAD probe,
+    and carries no request body (``-d``/``--data*``/``-F``/``--form``/
+    ``-T``/``--upload-file``). Such probes are re-issued by protocols that
+    poll a URL until a service becomes reachable (API validation, or the
+    supervisor port re-check that runs in the ordinary execution phase),
+    so they must never be flagged as a runaway loop.
 
     Args:
         desc (`str`):
@@ -339,7 +347,7 @@ def _is_readonly_curl(desc: str) -> bool:
 
     Returns:
         `bool`:
-            True when the command is a read-only curl GET.
+            True when the command is a read-only curl GET/HEAD.
     """
     import re
     low = desc.lower().strip()
@@ -347,10 +355,17 @@ def _is_readonly_curl(desc: str) -> bool:
         return False
     if "curl" not in low[:40]:
         return False
+    # Any request body / upload makes this non-idempotent.
+    if re.search(r'(?:^|\s)(?:-d|--data\S*|-f|--form|-t|--upload-file)\b',
+                 low):
+        return False
     method_m = re.search(r'-x\s*(\w+)', low)
     if method_m:
-        return method_m.group(1).upper() == "GET"
-    # No explicit method → curl defaults to GET.
+        return method_m.group(1).upper() in ("GET", "HEAD")
+    # HEAD probe via -I / --head (no -X).
+    if re.search(r'(?:^|\s)(?:-i|--head)\b', low):
+        return True
+    # No explicit method and no body → curl defaults to GET.
     return True
 
 
@@ -428,9 +443,19 @@ def _detect_loop(recent: list[dict], phase: str = "") -> tuple[str, str]:
             # Skip whitelisted commands (git push/npm install/etc.)
             if _is_whitelisted_cmd(desc):
                 continue
-            # In validation phases, read-only curl GETs are re-issued by
-            # protocol to confirm reachability — never a loop.
-            if is_validation and _is_readonly_curl(desc):
+            # Read-only curl GET/HEAD is idempotent. In validation phases
+            # it is fully exempt (protocol re-issues it to confirm
+            # reachability). In *any* phase it gets a much higher tolerance
+            # so supervisor port re-checks (which poll the same URL until a
+            # service comes up, in the ordinary execution phase) are not
+            # killed as loops.
+            if _is_readonly_curl(desc):
+                if is_validation:
+                    continue
+                if count >= _READONLY_CURL_KILL_THRESHOLD:
+                    return "kill", f"repeated {count}x: {desc}"
+                if count >= _READONLY_CURL_WARN_THRESHOLD:
+                    return "warn", f"repeated {count}x: {desc}"
                 continue
             if count >= _LOOP_KILL_THRESHOLD:
                 return "kill", f"repeated {count}x: {desc}"
