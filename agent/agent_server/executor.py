@@ -1841,10 +1841,15 @@ class HiveCoreAgentExecutor(AgentExecutor):
     # Workspace delivery
     # ------------------------------------------------------------------
 
+    # ``shared`` / ``repos`` are infrastructure symlinks the sidecar
+    # creates next to the git root (shared → /shared). They must never
+    # be committed: the delivery clone rebuilds them as dangling links
+    # on the orchestrator side (round 796: "Failed to upload shared").
     _GITIGNORE_CONTENT = "\n".join([
         "node_modules/", ".next/", "dist/", "build/", "__pycache__/",
         "*.pyc", ".env", ".venv/", "venv/", ".cache/", ".tmp/",
         "*.log", "*.lock", "package-lock.json", "yarn.lock",
+        "/shared", "/repos",
     ]) + "\n"
 
     def _ensure_gitignore(self) -> None:
@@ -2223,6 +2228,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
         critical = {
             "node_modules/", "__pycache__/", ".next/", "dist/", "build/",
             "*.pyc", ".env", ".venv/", "venv/", ".cache/", ".tmp/",
+            "/shared", "/repos",
         }
         existing = set()
         if os.path.isfile(path):
