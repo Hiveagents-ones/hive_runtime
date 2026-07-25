@@ -9,19 +9,30 @@ description: Verify frontend fetch calls match backend api_spec.json contracts (
 this after writing fetch/axios code. Backend agents may run it to verify
 their contract definitions cover all frontend usage.
 
-**What it does** (3 categories):
+**What it does** (4 categories):
 
 1. **Contract MISMATCH** — fetch / axios / wx.request calls vs api_spec.json
    - Path mismatch (frontend calls `/api/login`, spec has `/api/v1/login`)
    - Method mismatch (frontend POST, spec only GET)
    - Response field mismatch (frontend reads `access_token`, spec has `sessionId`)
 
-2. **Mock-Switch Required** — mock imports backing **published** endpoints
+2. **Response-Shape MISMATCH** — top-level envelope drift on **published**
+   endpoints with `response_examples`
+   - Example is an object but its data keys (top-level keys minus generic
+     ack keys like `success`/`message`/`code`) never appear in the unpack
+     code near the call site → flagged
+   - Example is a bare array but unpack code does object key access
+     (`res.data.items`) → flagged
+   - Conservative: missing example / ack-only envelope / no unpack code /
+     conflicting call sites → stays quiet (it blocks commit, so no
+     false positives by design)
+
+3. **Mock-Switch Required** — mock imports backing **published** endpoints
    - Detects `import { mockX } from '../mock/...'` patterns
    - Heuristically matches `mockTasks` → `/api/tasks` etc.
    - If matched endpoint has status="published" → flags as needing switch
 
-3. **TODO/FIXME Mock Markers** — deferred-work checklist
+4. **TODO/FIXME Mock Markers** — deferred-work checklist
    - Greps `// TODO ... mock`, `// FIXME ... real api`, `// @mock-pending` etc.
    - For each TODO, reminds the agent to check if backing endpoint is now
      published — if yes, resolve; if still claimed, keep mock

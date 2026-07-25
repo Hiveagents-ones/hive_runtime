@@ -6,6 +6,10 @@ Heuristic regex-based scan + spec compare. Reports mismatches to stderr
 with actionable fix instructions. Exit 0 on clean / 1 on mismatches found
 (non-fatal, lets LLM read the report and fix).
 
+Checks: Contract MISMATCH (path / method / response fields),
+Response-Shape MISMATCH (top-level envelope: bare array vs object keys),
+Mock-Switch Required, TODO/FIXME mock markers.
+
 Round 335 v127 evidence: a single auth contract mismatch
 (access_token vs sessionId) cascade-failed 20+ reqs. Catching this
 pre-acceptance saves a whole round.
@@ -165,8 +169,51 @@ def _extract_read_fields(text: str, start_pos: int, window: int = 400) -> list[s
     return sorted(found)
 
 
+def _extract_unpack_window(
+    text: str, call_start: int, max_lines: int = 15,
+) -> str:
+    """v135: extract the source window used for response-unpack analysis.
+
+    The window starts at the beginning of the call's own line (so
+    same-line destructuring like ``const {x} = await ...`` is included)
+    and extends ``max_lines`` lines below, capped at the next HTTP call
+    so another endpoint's unpack code is never attributed to this one.
+
+    Args:
+        text (`str`):
+            Full source text of the scanned file.
+        call_start (`int`):
+            Offset of the HTTP-call match inside ``text``.
+        max_lines (`int`, optional):
+            Number of lines to include after the call's own line.
+
+    Returns:
+        `str`:
+            The extracted window text (may be empty).
+    """
+    line_start = text.rfind("\n", 0, call_start) + 1
+    end = call_start
+    for _ in range(max_lines + 1):
+        nxt = text.find("\n", end)
+        if nxt == -1:
+            end = len(text)
+            break
+        end = nxt + 1
+    # Cap at the next HTTP call (skip past this call's own open paren
+    # so it doesn't count as its own boundary).
+    scan_start = call_start
+    open_paren = text.find("(", call_start)
+    if 0 < open_paren < call_start + 100:
+        scan_start = open_paren + 1
+    nxt_call = _PAT_NEXT_HTTP_CALL.search(text, scan_start)
+    if nxt_call and line_start < nxt_call.start() < end:
+        end = nxt_call.start()
+    return text[line_start:end]
+
+
 def _scan_calls(repo: Path) -> list[dict]:
-    """Yield {file, line, kind, method, path, read_fields} entries."""
+    """Yield {file, line, kind, method, path, read_fields, unpack_src}
+    entries."""
     calls: list[dict] = []
     for f in _iter_source_files(repo):
         try:
@@ -184,6 +231,7 @@ def _scan_calls(repo: Path) -> list[dict]:
                 "method": m.group("m").upper(),
                 "path": _normalize_path(m.group("p")),
                 "read_fields": _extract_read_fields(text, m.start()),
+                "unpack_src": _extract_unpack_window(text, m.start()),
             })
         # fetch (method usually in options dict — we treat unknown
         # as GET as a heuristic; many fetch calls use options for
@@ -202,6 +250,7 @@ def _scan_calls(repo: Path) -> list[dict]:
                 "method": method,
                 "path": _normalize_path(m.group("p")),
                 "read_fields": _extract_read_fields(text, m.start()),
+                "unpack_src": _extract_unpack_window(text, m.start()),
             })
         # wx.request
         for m in _PAT_WX_REQ.finditer(text):
@@ -212,6 +261,7 @@ def _scan_calls(repo: Path) -> list[dict]:
                 "method": (m.group("m") or "GET").upper(),
                 "path": _normalize_path(m.group("p")),
                 "read_fields": _extract_read_fields(text, m.start()),
+                "unpack_src": _extract_unpack_window(text, m.start()),
             })
         # baseURL hardcoded
         for m in _PAT_BASE_URL.finditer(text):
@@ -248,6 +298,43 @@ def _scan_calls(repo: Path) -> list[dict]:
 
 
 _OPENAPI_METHODS = ("get", "post", "put", "patch", "delete", "head", "options")
+
+
+def _shape_from_examples(meta: dict) -> "tuple[str, frozenset] | None":
+    """v135: derive a top-level response-shape signature from
+    ``response_examples``.
+
+    Args:
+        meta (`dict`):
+            One endpoint entry from api_spec.json ``paths``.
+
+    Returns:
+        `tuple[str, frozenset] | None`:
+            ``("array", frozenset())`` when every example body is a bare
+            array, ``("object", keys)`` (union of top-level keys) when
+            every example body is an object, ``None`` when there are no
+            usable examples or the examples disagree on the top-level
+            kind (ambiguous — the shape check stays quiet).
+    """
+    kinds: set = set()
+    keys: set = set()
+    for ex in (meta.get("response_examples") or []):
+        if not isinstance(ex, dict):
+            continue
+        body = ex.get("body")
+        if isinstance(body, str):
+            try:
+                body = json.loads(body)
+            except Exception:
+                continue
+        if isinstance(body, list):
+            kinds.add("array")
+        elif isinstance(body, dict):
+            kinds.add("object")
+            keys.update(str(k) for k in body.keys())
+    if len(kinds) != 1:
+        return None
+    return (kinds.pop(), frozenset(keys))
 
 
 def _spec_paths(spec: dict) -> dict:
@@ -325,6 +412,8 @@ def _spec_paths(spec: dict) -> dict:
         out[_normalize_path(path)] = {
             "methods": methods,
             "resp_keys": resp_keys,
+            # v135 — top-level envelope signature for the shape check.
+            "resp_shape": _shape_from_examples(meta),
             "owner": meta.get("owner", ""),
             "status": meta.get("status", ""),
         }
@@ -393,6 +482,23 @@ def _check_mock_switch(
     return out
 
 
+def _looks_like_api_path(path: str) -> bool:
+    """Return True when a call path plausibly targets the project API.
+
+    Args:
+        path (`str`):
+            Normalized request path captured from a frontend call.
+
+    Returns:
+        `bool`:
+            True for API-looking paths, False for static assets or
+            external URLs (which every check skips).
+    """
+    return (path.startswith("/api") or path.startswith("/v1")
+            or path.startswith("/health") or path.startswith("/auth")
+            or "/api/" in path)
+
+
 def _check_calls(calls: list[dict], spec_idx: dict) -> list[str]:
     """Return list of mismatch description strings."""
     issues: list[str] = []
@@ -416,9 +522,7 @@ def _check_calls(calls: list[dict], spec_idx: dict) -> list[str]:
         path = c["path"]
         method = c["method"]
 
-        if not (path.startswith("/api") or path.startswith("/v1")
-                or path.startswith("/health") or path.startswith("/auth")
-                or "/api/" in path):
+        if not _looks_like_api_path(path):
             # Probably static asset / external URL; skip.
             continue
 
@@ -496,6 +600,244 @@ def _check_calls(calls: list[dict], spec_idx: dict) -> list[str]:
     return issues
 
 
+# v135 — Response-Shape MISMATCH support. Round 12cfc381 evidence:
+# write endpoints returned an ack envelope while the frontend unpacked
+# a data envelope (and, in an earlier round, {data: T} vs bare array);
+# path/method checks alone can't see this class of drift.
+
+# Top-level keys that are generic acknowledgment noise, not data.
+_GENERIC_ACK_KEYS = {
+    "success", "message", "msg", "code", "status", "error",
+    "errors", "ok", "detail", "info",
+}
+
+# Property/method names that are legal on a bare-array body (plus the
+# promise / fetch-Response members that ride the same variable names),
+# so `res.data.map(...)` is never flagged as object key access.
+_ARRAY_OK_PROPS = {
+    "length", "map", "filter", "forEach", "find", "findIndex",
+    "findLast", "findLastIndex", "reduce", "reduceRight", "slice",
+    "some", "every", "sort", "concat", "join", "includes", "indexOf",
+    "lastIndexOf", "push", "pop", "shift", "unshift", "flat",
+    "flatMap", "at", "entries", "keys", "values", "reverse",
+    "splice", "fill", "copyWithin", "toString", "toReversed",
+    "toSorted", "toSpliced", "with",
+    "then", "catch", "finally", "json", "text", "ok", "status",
+    "headers", "body",
+}
+
+# Object key access on a likely-body variable: `data.X` covers both
+# axios (`res.data.X`) and fetch (`const data = await r.json()`).
+_PAT_BODY_KEY_ACCESS = re.compile(
+    r"\b(?:data|json|body)\.(?P<k>[A-Za-z_$][A-Za-z0-9_$]*)",
+)
+
+
+def _match_path_params(call_path: str, spec_path: str) -> bool:
+    """Segment-wise path match tolerating path parameters.
+
+    Spec segments ``:id`` / ``{id}`` and call segments containing a
+    template interpolation (``${...}``) match any counterpart segment;
+    all other segments must be equal, and at least one wildcard segment
+    must be involved (equal literal paths are handled by exact lookup).
+
+    Args:
+        call_path (`str`):
+            Normalized path captured from a frontend call.
+        spec_path (`str`):
+            Normalized path key from api_spec.json.
+
+    Returns:
+        `bool`:
+            True when the paths match segment-wise via a wildcard.
+    """
+    c_segs = call_path.strip("/").split("/")
+    s_segs = spec_path.strip("/").split("/")
+    if len(c_segs) != len(s_segs) or not any(c_segs):
+        return False
+    wildcard_seen = False
+    for c_seg, s_seg in zip(c_segs, s_segs):
+        if s_seg.startswith(":") or (
+            s_seg.startswith("{") and s_seg.endswith("}")
+        ):
+            wildcard_seen = True
+            continue
+        if "${" in c_seg:
+            wildcard_seen = True
+            continue
+        if c_seg != s_seg:
+            return False
+    return wildcard_seen
+
+
+def _resolve_shape_entry(
+    path: str, spec_idx: dict,
+) -> "tuple[str, dict] | None":
+    """Resolve a frontend call path to its spec entry for shape checks.
+
+    Mirrors ``_check_calls`` resolution (exact match, then /api-prefix
+    variants), then falls back to param-segment matching. An ambiguous
+    param fallback (zero or multiple hits) resolves to None so the
+    shape check stays quiet.
+
+    Args:
+        path (`str`):
+            Normalized request path captured from a frontend call.
+        spec_idx (`dict`):
+            Flattened spec from ``_spec_paths``.
+
+    Returns:
+        `tuple[str, dict] | None`:
+            ``(spec_path, meta)`` on an unambiguous match, else None.
+    """
+    if path in spec_idx:
+        return path, spec_idx[path]
+    alt = re.sub(r"^/api(/v\d+)?", "", path) or "/"
+    for cand in (alt, "/api" + alt):
+        if cand in spec_idx:
+            return cand, spec_idx[cand]
+    hits = [
+        (sp, meta) for sp, meta in spec_idx.items()
+        if _match_path_params(path, sp)
+    ]
+    if len(hits) == 1:
+        return hits[0]
+    return None
+
+
+def _check_response_shape(calls: list[dict], spec_idx: dict) -> list[str]:
+    """v135 — flag top-level response-envelope drift per endpoint.
+
+    For each published endpoint whose ``response_examples`` yield an
+    unambiguous top-level signature (bare array vs object key set):
+
+    - object signature: if none of its data keys (top-level keys minus
+      ``_GENERIC_ACK_KEYS``) appear near a call site that demonstrably
+      reads response fields → mismatch;
+    - array signature: if the unpack code does object key access on a
+      likely-body variable (``data.items`` etc., array members
+      whitelisted) → mismatch.
+
+    Deliberately conservative (this check blocks commits): endpoints
+    with no usable example, ack-only envelopes, unresolved call sites,
+    call sites that never unpack the body, and endpoints where call
+    sites disagree (any OK verdict) are all skipped.
+
+    Args:
+        calls (`list[dict]`):
+            Entries from ``_scan_calls``.
+        spec_idx (`dict`):
+            Flattened spec from ``_spec_paths``.
+
+    Returns:
+        `list[str]`:
+            Mismatch description strings (same format as
+            ``_check_calls`` issues).
+    """
+    if not spec_idx:
+        return []
+
+    groups: dict = {}
+    for c in calls:
+        if c.get("kind") not in ("axios", "fetch", "wx.request"):
+            continue
+        path = c["path"]
+        if not _looks_like_api_path(path):
+            continue
+        resolved = _resolve_shape_entry(path, spec_idx)
+        if resolved is None:
+            continue
+        spec_path, meta = resolved
+        if meta.get("status") != "published":
+            continue
+        shape = meta.get("resp_shape")
+        if not shape:
+            continue
+        methods = meta.get("methods") or set()
+        if methods and c["method"] not in methods:
+            continue  # method drift is _check_calls' report, not ours
+        window = c.get("unpack_src") or ""
+        if not window.strip():
+            continue
+        # The endpoint's own URL literal must not count as key usage
+        # (e.g. '/api/cart' contains the data key "cart").
+        window = window.replace(path, " ").replace(spec_path, " ")
+
+        kind, top_keys = shape
+        data_keys: list = []
+        if kind == "object":
+            data_keys = sorted(
+                k for k in top_keys if k.lower() not in _GENERIC_ACK_KEYS
+            )
+            if not data_keys:
+                continue  # ack-only envelope — nothing to anchor on
+
+        verdict = "unknown"
+        detail = ""
+        if kind == "object":
+            present = any(
+                re.search(r"\b" + re.escape(k) + r"\b", window)
+                for k in data_keys
+            )
+            if present:
+                verdict = "ok"
+            elif c.get("read_fields"):
+                # Reads response fields, but none of the data keys.
+                verdict = "mismatch"
+                detail = ", ".join(c["read_fields"][:5])
+            # else: call site never unpacks the body — stay unknown.
+        else:  # bare-array envelope
+            for am in _PAT_BODY_KEY_ACCESS.finditer(window):
+                if am.group("k") not in _ARRAY_OK_PROPS:
+                    verdict = "mismatch"
+                    detail = am.group(0)
+                    break
+            else:
+                verdict = "ok"
+
+        if verdict == "unknown":
+            continue
+        g = groups.setdefault(spec_path, {
+            "kind": kind, "keys": tuple(data_keys),
+            "ok": 0, "mismatch": [],
+        })
+        if verdict == "ok":
+            g["ok"] += 1
+        else:
+            g["mismatch"].append((c, detail))
+
+    issues: list[str] = []
+    for spec_path in sorted(groups):
+        g = groups[spec_path]
+        if g["ok"] or not g["mismatch"]:
+            continue  # conflicting or clean call sites — stay quiet
+        for c, detail in g["mismatch"]:
+            if g["kind"] == "object":
+                keys_str = ", ".join(g["keys"])
+                issues.append(
+                    f"  {c['file']}:{c['line']}  {c['method']} {spec_path}\n"
+                    f"    response-shape: spec example top-level data "
+                    f"key(s) [{keys_str}] never appear in the unpack "
+                    f"code (it reads: {detail})\n"
+                    f"    fix: unpack the published envelope (e.g. "
+                    f"`res.data.{g['keys'][0]}` or destructure "
+                    f"{{{g['keys'][0]}}}), or ask backend (ask_peer) to "
+                    f"change the envelope and re-publish "
+                    f"response_examples"
+                )
+            else:
+                issues.append(
+                    f"  {c['file']}:{c['line']}  {c['method']} {spec_path}\n"
+                    f"    response-shape: spec example is a BARE ARRAY "
+                    f"but unpack code does object key access "
+                    f"(`{detail}`)\n"
+                    f"    fix: treat the body as an array (e.g. "
+                    f"`res.data.map(...)`), or ask backend (ask_peer) "
+                    f"to wrap it and re-publish response_examples"
+                )
+    return issues
+
+
 def main() -> int:
     spec = _load_spec()
     spec_idx = _spec_paths(spec)
@@ -530,6 +872,7 @@ def main() -> int:
         return 0
 
     issues = _check_calls(calls, spec_idx)
+    shape_issues = _check_response_shape(calls, spec_idx)
     mock_switch_issues = _check_mock_switch(calls, spec_idx)
     todo_items = [c for c in calls if c.get("kind") == "todo_mock"]
 
@@ -544,6 +887,14 @@ def main() -> int:
         sections.append(
             f"## Contract MISMATCH ({len(issues)}):\n"
             + "\n".join(issues)
+        )
+
+    if shape_issues:
+        sections.append(
+            f"## Response-Shape MISMATCH ({len(shape_issues)}):\n"
+            "Frontend unpack code disagrees with the published "
+            "response envelope (top-level shape).\n"
+            + "\n".join(shape_issues)
         )
 
     if mock_switch_issues:
@@ -582,8 +933,8 @@ def main() -> int:
     sys.stderr.write(
         f"[contract-check] {sum(len(s.splitlines()) for s in sections)} "
         f"items found across "
-        f"{len(issues)+len(mock_switch_issues)+len(todo_items)} category "
-        f"check(s):\n\n"
+        f"{len(issues)+len(shape_issues)+len(mock_switch_issues)+len(todo_items)}"
+        f" category check(s):\n\n"
         + "\n\n".join(sections)
         + "\n\nAddress every item above before /verify or /deliver. "
         "Contract drift / un-switched mock cascades to many requirement "
