@@ -1433,7 +1433,12 @@ class HiveCoreAgentExecutor(AgentExecutor):
             task_description,
         )
 
-        # Per-agent MCP config
+        # Per-agent MCP config. NEVER pass the env value through
+        # verbatim: ClaudeRunner.run() skips its local-server merge
+        # when mcp_config is non-empty, so a runtime PATCH to
+        # /agent/mcp-config would silently drop reflection/user-gate.
+        # Always merge: env content wins over globals, local built-in
+        # servers fill the gaps (setdefault).
         agent_mcp = os.environ.get("AGENT_MCP_CONFIG", "")
 
         idle_timeout = int(os.environ.get("CLAUDE_CODE_IDLE_TIMEOUT", "300"))
@@ -1462,6 +1467,9 @@ class HiveCoreAgentExecutor(AgentExecutor):
         try:
             from claude_runner import ClaudeRunner
             runner = ClaudeRunner()  # No SSE for agent path (uses A2A events)
+            merged_mcp = runner._build_mcp_config(
+                phase=self.role or "agent", extra_mcp=agent_mcp,
+            )
             result = await runner.run(
                 prompt,
                 cwd=self.working_dir,
@@ -1470,7 +1478,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 idle_timeout=idle_timeout,
                 api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
                 base_url=os.environ.get("ANTHROPIC_BASE_URL", ""),
-                mcp_config=agent_mcp,
+                mcp_config=merged_mcp,
                 phase=phase or self.role,
                 on_tool_call=_on_tool_call,
                 disallowed_tools=disallowed_tools or [],
