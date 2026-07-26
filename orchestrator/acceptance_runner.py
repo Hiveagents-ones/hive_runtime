@@ -67,13 +67,21 @@ class SimpleWorkspace:
 
 
 class SimpleTaskBoard:
-    """Minimal task board with a single requirement."""
+    """Minimal task board; multi-line requirements become one req each.
+
+    A single-line requirement keeps the legacy single ``req-1`` shape.
+    Multi-line input mirrors the production task_board granularity so
+    per-requirement binary scoring (100 if passed else 0) averages
+    into a meaningful req_avg instead of coin-flipping 0/100.
+    """
 
     def __init__(self, requirement: str):
+        lines = [ln.strip() for ln in requirement.splitlines() if ln.strip()]
+        if len(lines) < 2:
+            lines = [requirement]
         self.global_tasks = {
-            "req-1": type("Task", (), {
-                "description": requirement,
-            })(),
+            f"req-{i + 1}": type("Task", (), {"description": ln})()
+            for i, ln in enumerate(lines)
         }
 
 
@@ -126,8 +134,12 @@ async def run_acceptance(code_dir: str, requirement: str = "") -> dict:
         "disable_thinking": True,
     }
 
+    # P1: document deliveries need the artifact_type flag so the
+    # validator routes to the content-review path (no server/UX).
+    artifact_type = os.environ.get("ACCEPTANCE_ARTIFACT_TYPE", "")
+
     validator = AcceptanceValidator(
-        config={},
+        config={"artifact_type": artifact_type} if artifact_type else {},
         workspace=workspace,
         sse=sse,
         task_board=task_board,
@@ -140,7 +152,9 @@ async def run_acceptance(code_dir: str, requirement: str = "") -> dict:
     print(f"Starting acceptance for: {code_dir}")
     print(f"{'='*60}\n")
 
-    service_url = await start_server(code_dir)
+    service_url = None
+    if artifact_type != "document":
+        service_url = await start_server(code_dir)
     if service_url:
         print(f"Service running at: {service_url}")
         validator._service_url = service_url
