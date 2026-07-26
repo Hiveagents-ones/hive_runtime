@@ -49,9 +49,12 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Poll cadence and overall wait budget for a user reply.
+# Poll cadence and overall wait budget for a user reply. The wait budget
+# is intentionally enormous (7 days): waiting is the user's paid time and
+# the backend overdraft sweeper owns termination (fails the round once the
+# tenant balance goes negative), not a container-side clock.
 _POLL_INTERVAL_SECONDS = 3.0
-_TIMEOUT_SECONDS = 1800.0  # 30 minutes
+_TIMEOUT_SECONDS = 604800.0  # 7 days — backend owns termination
 
 
 def _self_base_url() -> str:
