@@ -592,6 +592,23 @@ class ClaudeRunner:
             },
         })
 
+        # 4. user-gate MCP (P3): human-in-the-loop confirmation. Only
+        # attached on the sidecar agent path (container env carries
+        # AGENT_ID) — orchestrator-side runs (acceptance, consensus)
+        # must not expose it. NOTE: the orchestrator-side
+        # _build_agent_mcp_config registration is dead in sidecar mode
+        # (see P-G.5 comment there); THIS is the production hook.
+        _ug_agent_id = os.environ.get("AGENT_ID", "")
+        if _ug_agent_id:
+            servers.setdefault("user-gate", {
+                "command": "python3",
+                "args": ["-m", "user_gate.server"],
+                "env": {
+                    "AGENT_ID": _ug_agent_id,
+                    "A2A_PORT": os.environ.get("A2A_PORT", "48001"),
+                },
+            })
+
         return json.dumps({"mcpServers": servers}, ensure_ascii=False)
 
     async def run(
