@@ -598,7 +598,16 @@ class ClaudeRunner:
         # must not expose it. NOTE: the orchestrator-side
         # _build_agent_mcp_config registration is dead in sidecar mode
         # (see P-G.5 comment there); THIS is the production hook.
-        _ug_agent_id = os.environ.get("AGENT_ID", "")
+        # AGENT_ROLE fallback: ECI sidecars historically only received
+        # AGENT_ROLE, so gating solely on AGENT_ID silently disabled the
+        # confirmation tool in production (project 800 r1-r4). Backend now
+        # injects AGENT_ID too; this fallback keeps already-running and
+        # older containers working.
+        _ug_agent_id = (
+            os.environ.get("AGENT_ID")
+            or os.environ.get("AGENT_ROLE")
+            or ""
+        )
         if _ug_agent_id:
             servers.setdefault("user-gate", {
                 "command": "python3",
