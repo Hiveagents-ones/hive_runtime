@@ -252,7 +252,15 @@ def create_server() -> FastMCP:
     async def request_confirmation(question: str) -> str:
         """Ask the human user to confirm before proceeding, and wait.
 
-        Use this ONLY for genuinely blocking, hard-to-reverse decisions
+        Call this WHENEVER the task or requirement says the user must
+        approve something before it is applied — e.g. "show me the
+        banner copy and get my confirmation before publishing", "get my
+        sign-off before changing live content". Platform acceptance
+        FAILS such requirements when no confirmation happened, no
+        matter how good the implementation is, so calling this is
+        mandatory rather than optional in those cases.
+
+        Also use it for genuinely blocking, hard-to-reverse decisions
         that need a human call — e.g. "The design implies deleting the
         existing users table; proceed?" or "Two conflicting layouts are
         possible; use the single-column one?".  Execution pauses (and
