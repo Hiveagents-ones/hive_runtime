@@ -79,7 +79,13 @@ def _resolve_port() -> int:
     if services_json.is_file():
         try:
             data = json.loads(services_json.read_text())
-            services = data.get("services") or []
+            services = data.get("services") or {}
+            if isinstance(services, dict):
+                services = [
+                    {"name": name, **meta}
+                    for name, meta in services.items()
+                    if isinstance(meta, dict)
+                ]
             if isinstance(services, list):
                 for svc in services:
                     if not isinstance(svc, dict):
