@@ -56,6 +56,140 @@ except Exception:
 
 [ -z "$COMMAND" ] && exit 0
 
+# ── Playwright install guard ──────────────────────────────────────────
+# The orchestrator image already ships one matched Playwright runtime and
+# browser cache.  Installing another CLI/package in a delivery workspace can
+# shadow that runtime and make it look for a different browser revision.
+# Detect both direct commands and common wrappers (sudo/env/bash -lc/svc-start)
+# before the generic svc-start bypass below.
+PLAYWRIGHT_INSTALL_REASON=$(SG_COMMAND="$COMMAND" python3 - <<'PY'
+import os
+import shlex
+
+
+def _tokens(text):
+    lexer = shlex.shlex(
+        text,
+        posix=True,
+        punctuation_chars=";&|()",
+    )
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    return list(lexer)
+
+
+def _segments(text):
+    current = []
+    for token in _tokens(text):
+        if token and set(token) <= set(";&|()"):
+            if current:
+                yield current
+                current = []
+        else:
+            current.append(token)
+    if current:
+        yield current
+
+
+def _command_name(token):
+    return token.rsplit("/", 1)[-1]
+
+
+def _is_playwright_cli(token):
+    return token == "playwright" or token.startswith("playwright@")
+
+
+def _is_playwright_package(token):
+    if token.startswith("@playwright/"):
+        return True
+    name = token.split("@", 1)[0]
+    return name in {"playwright", "playwright-core"}
+
+
+def _scan_segment(tokens):
+    for index, token in enumerate(tokens):
+        command = _command_name(token)
+
+        if command == "npx":
+            cursor = index + 1
+            while cursor < len(tokens) and tokens[cursor].startswith("-"):
+                option = tokens[cursor]
+                if option in {"--package", "-p"} and cursor + 1 < len(tokens):
+                    cursor += 2
+                else:
+                    cursor += 1
+            if cursor < len(tokens) and _is_playwright_cli(tokens[cursor]):
+                cursor += 1
+                if (
+                    cursor < len(tokens)
+                    and tokens[cursor].startswith("install")
+                ):
+                    return "Playwright browser installation"
+
+        if command in {"npm", "pnpm", "yarn"}:
+            cursor = index + 1
+            options_with_value = {
+                "--cache", "--prefix", "--registry", "--userconfig",
+            }
+            while cursor < len(tokens) and tokens[cursor].startswith("-"):
+                option = tokens[cursor].split("=", 1)[0]
+                cursor += 1
+                if (
+                    option in options_with_value
+                    and "=" not in tokens[cursor - 1]
+                    and cursor < len(tokens)
+                ):
+                    cursor += 1
+            if (
+                cursor < len(tokens)
+                and tokens[cursor] in {"add", "i", "install"}
+                and any(
+                    _is_playwright_package(arg)
+                    for arg in tokens[cursor + 1:]
+                )
+            ):
+                return "Playwright package installation"
+    return ""
+
+
+def _scan(text, depth=0):
+    for segment in _segments(text):
+        reason = _scan_segment(segment)
+        if reason:
+            return reason
+        if depth < 2:
+            for token in segment:
+                if any(char.isspace() for char in token):
+                    reason = _scan(token, depth + 1)
+                    if reason:
+                        return reason
+    return ""
+
+
+try:
+    print(_scan(os.environ.get("SG_COMMAND", "")))
+except (TypeError, ValueError):
+    pass
+PY
+) || PLAYWRIGHT_INSTALL_REASON=""
+
+if [ -n "$PLAYWRIGHT_INSTALL_REASON" ]; then
+    cat >&2 <<EOF
+[playwright-install-guard] BLOCKED: $PLAYWRIGHT_INSTALL_REASON is not
+allowed.  The container image already has Playwright and Chromium
+pre-installed as one version-matched runtime at:
+  /usr/local/lib/node_modules/playwright
+  /opt/playwright-browsers
+
+Use the pre-installed runtime directly.  Commands such as
+\`npx playwright test\` and \`npx playwright --version\` remain allowed.
+Do not run \`npx playwright install*\` or add/install Playwright packages.
+
+Blocked command: $(printf '%s' "$COMMAND" | head -c 400)
+EOF
+    exit 2
+fi
+
 # ── Bypass: any svc-start token in command line allows it ─────────────
 # Match svc-start as a command token (not as substring of another
 # identifier).  Covers "svc-start ..." at start, after ;/&&/|, or
