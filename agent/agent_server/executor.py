@@ -57,6 +57,24 @@ PLAN_DISALLOWED_TOOLS = [
     "mcp__user-gate__request_confirmation",
 ]
 
+_USER_GATE_REQUIRED = "user_gate_preflight_required"
+_USER_GATE_QUESTION = "user_gate_preflight_question"
+_USER_GATE_APPROVED = "user_gate_preflight_approved"
+
+
+async def _resolve_board_confirmation(question: str, role: str) -> str:
+    """Open the existing task-board user gate outside the model loop."""
+    import httpx
+    from user_gate.server import _resolve_confirmation, _self_base_url
+
+    async with httpx.AsyncClient(timeout=30) as client:
+        return await _resolve_confirmation(
+            question,
+            client=client,
+            base_url=_self_base_url(),
+            agent_id=role,
+        )
+
 
 class HiveCoreAgentExecutor(AgentExecutor):
     """A2A executor that delegates code tasks to Claude Code CLI.
@@ -350,6 +368,35 @@ class HiveCoreAgentExecutor(AgentExecutor):
     # Board-driven execution
     # ------------------------------------------------------------------
 
+    async def _ensure_user_gate_preflight(self, task_item: Any) -> str:
+        """Resolve a round-wide confirmation before a worker can write."""
+        metadata = task_item.metadata or {}
+        if str(metadata.get(_USER_GATE_REQUIRED, "")).lower() != "true":
+            return ""
+
+        for board_task in self.board.tasks.values():
+            approved = (board_task.metadata or {}).get(_USER_GATE_APPROVED)
+            if str(approved).lower() == "true":
+                metadata[_USER_GATE_APPROVED] = "true"
+                task_item.metadata = metadata
+                self.board._persist()
+                return "yes"
+
+        question = str(metadata.get(_USER_GATE_QUESTION, "")).strip()
+        if not question:
+            return "error: gated task has no preflight question"
+
+        logger.info(
+            "[%s] User-gate preflight before board task %s: %s",
+            self.role, task_item.task_id, question[:120],
+        )
+        answer = await _resolve_board_confirmation(question, self.role)
+        if answer == "yes":
+            metadata[_USER_GATE_APPROVED] = "true"
+            task_item.metadata = metadata
+            self.board._persist()
+        return answer
+
     async def _execute_board(
         self,
         event_queue: EventQueue,
@@ -492,6 +539,32 @@ class HiveCoreAgentExecutor(AgentExecutor):
             # Mark in-progress
             board.start_task(tid)
 
+            # Deterministic preflight: a model prompt is not a write barrier.
+            # For confirmation-gated rounds, open the existing task-board
+            # user gate before spawning Claude Code, so no Edit/Write/Bash
+            # operation can happen before the user answers yes.
+            preflight_answer = await self._ensure_user_gate_preflight(task_item)
+            if preflight_answer not in ("", "yes"):
+                gate_error = (
+                    "User-gate preflight did not approve execution: "
+                    f"{preflight_answer}"
+                )
+                logger.warning("[%s] %s", self.role, gate_error)
+                board.fail_task(tid, gate_error)
+                for remaining in board.get_pending_tasks():
+                    remaining.cancel()
+                board._persist()
+                task_results.append({
+                    "task_id": tid,
+                    "success": False,
+                    "gate_failed": True,
+                    "elapsed_seconds": 0.0,
+                    "output": "",
+                    "error": gate_error,
+                    "usage": {},
+                })
+                break
+
             # Emit board-task-start-{tid} artifact so the orchestrator
             # knows the precise moment this task transitioned from
             # pending → in_progress. Needed by the WorkSpace gantt
@@ -543,6 +616,12 @@ class HiveCoreAgentExecutor(AgentExecutor):
             prompt = self._build_board_prompt(
                 task_item, supplementary_context,
             )
+            if (task_item.metadata or {}).get(_USER_GATE_APPROVED) == "true":
+                prompt += (
+                    "\n\n## 平台确认状态\n\n"
+                    "平台已在本轮任何写入发生前取得用户回复 yes。"
+                    "不要再次调用确认工具；现在按已确认的需求实施。"
+                )
 
             # Execute
             start = time.monotonic()
