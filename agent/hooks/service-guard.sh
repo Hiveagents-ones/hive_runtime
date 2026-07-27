@@ -95,74 +95,173 @@ def _command_name(token):
     return token.rsplit("/", 1)[-1]
 
 
+def _is_assignment(token):
+    name, separator, _ = token.partition("=")
+    return (
+        bool(separator)
+        and bool(name)
+        and not name[0].isdigit()
+        and name.replace("_", "a").isalnum()
+    )
+
+
+def _skip_options(tokens, cursor, options_with_value):
+    while cursor < len(tokens):
+        token = tokens[cursor]
+        if token == "--":
+            return cursor + 1
+        if not token.startswith("-") or token == "-":
+            return cursor
+        option = token.split("=", 1)[0]
+        cursor += 1
+        if (
+            option in options_with_value
+            and "=" not in token
+            and cursor < len(tokens)
+        ):
+            cursor += 1
+    return cursor
+
+
+def _command_argv(tokens):
+    cursor = 0
+    while cursor < len(tokens) and _is_assignment(tokens[cursor]):
+        cursor += 1
+
+    wrapper_options = {
+        "sudo": {"-C", "-D", "-g", "-h", "-p", "-R", "-T", "-u"},
+        "env": {"-C", "-S", "--chdir", "--split-string", "--unset", "-u"},
+        "command": set(),
+        "exec": {"-a"},
+    }
+    while cursor < len(tokens):
+        wrapper = _command_name(tokens[cursor])
+        if wrapper not in wrapper_options:
+            break
+        cursor = _skip_options(
+            tokens,
+            cursor + 1,
+            wrapper_options[wrapper],
+        )
+        if wrapper == "env":
+            while cursor < len(tokens) and _is_assignment(tokens[cursor]):
+                cursor += 1
+    return tokens[cursor:]
+
+
 def _is_playwright_cli(token):
-    return token == "playwright" or token.startswith("playwright@")
+    command = _command_name(token)
+    return command == "playwright" or command.startswith("playwright@")
 
 
 def _is_playwright_package(token):
-    if token.startswith("@playwright/"):
+    package = token.rsplit("npm:", 1)[-1]
+    if package.startswith("@playwright/"):
         return True
-    name = token.split("@", 1)[0]
+    name = package.split("@", 1)[0]
     return name in {"playwright", "playwright-core"}
 
 
-def _scan_segment(tokens):
-    for index, token in enumerate(tokens):
-        command = _command_name(token)
+def _runner_argv(tokens):
+    cursor = _skip_options(tokens, 0, {"--package", "-p"})
+    return tokens[cursor:]
 
-        if command == "npx":
-            cursor = index + 1
-            while cursor < len(tokens) and tokens[cursor].startswith("-"):
-                option = tokens[cursor]
-                if option in {"--package", "-p"} and cursor + 1 < len(tokens):
-                    cursor += 2
-                else:
-                    cursor += 1
-            if cursor < len(tokens) and _is_playwright_cli(tokens[cursor]):
-                cursor += 1
-                if (
-                    cursor < len(tokens)
-                    and tokens[cursor].startswith("install")
-                ):
-                    return "Playwright browser installation"
 
-        if command in {"npm", "pnpm", "yarn"}:
-            cursor = index + 1
-            options_with_value = {
-                "--cache", "--prefix", "--registry", "--userconfig",
-            }
-            while cursor < len(tokens) and tokens[cursor].startswith("-"):
-                option = tokens[cursor].split("=", 1)[0]
-                cursor += 1
-                if (
-                    option in options_with_value
-                    and "=" not in tokens[cursor - 1]
-                    and cursor < len(tokens)
-                ):
-                    cursor += 1
+def _manager_argv(tokens):
+    cursor = _skip_options(
+        tokens,
+        1,
+        {"--cache", "--prefix", "--registry", "--userconfig"},
+    )
+    return tokens[cursor:]
+
+
+def _package_specs(tokens):
+    cursor = 0
+    options_with_value = {
+        "--filter", "--prefix", "--registry", "--tag", "--workspace", "-w",
+    }
+    while cursor < len(tokens):
+        token = tokens[cursor]
+        if token == "--":
+            yield from tokens[cursor + 1:]
+            return
+        if token.startswith("-") and token != "-":
+            option = token.split("=", 1)[0]
+            cursor += 1
             if (
-                cursor < len(tokens)
-                and tokens[cursor] in {"add", "i", "install"}
+                option in options_with_value
+                and "=" not in token
+                and cursor < len(tokens)
+            ):
+                cursor += 1
+            continue
+        yield token
+        cursor += 1
+
+
+def _browser_install(argv):
+    return (
+        len(argv) >= 2
+        and _is_playwright_cli(argv[0])
+        and argv[1].startswith("install")
+    )
+
+
+def _scan_segment(tokens, depth=0):
+    argv = _command_argv(tokens)
+    if not argv:
+        return ""
+
+    command = _command_name(argv[0])
+    args = argv[1:]
+
+    if _browser_install(argv):
+        return "Playwright browser installation"
+
+    if command in {"npx", "pnpx"}:
+        if _browser_install(_runner_argv(args)):
+            return "Playwright browser installation"
+
+    if command in {"npm", "pnpm", "yarn"}:
+        manager_argv = _manager_argv(argv)
+        if manager_argv:
+            subcommand = manager_argv[0]
+            subcommand_args = manager_argv[1:]
+            if (
+                subcommand in {"add", "i", "install"}
                 and any(
-                    _is_playwright_package(arg)
-                    for arg in tokens[cursor + 1:]
+                    _is_playwright_package(package)
+                    for package in _package_specs(subcommand_args)
                 )
             ):
                 return "Playwright package installation"
+            if subcommand in {"dlx", "exec", "x"}:
+                if _browser_install(_runner_argv(subcommand_args)):
+                    return "Playwright browser installation"
+
+    if command in {"bash", "sh", "zsh"} and depth < 3:
+        for cursor, option in enumerate(args):
+            if (
+                option.startswith("-")
+                and "c" in option[1:]
+                and cursor + 1 < len(args)
+            ):
+                return _scan(args[cursor + 1], depth + 1)
+
+    if command == "eval" and args and depth < 3:
+        return _scan(" ".join(args), depth + 1)
+
+    if command == "svc-start" and len(args) >= 4 and depth < 3:
+        return _scan_segment(args[3:], depth + 1)
     return ""
 
 
 def _scan(text, depth=0):
     for segment in _segments(text):
-        reason = _scan_segment(segment)
+        reason = _scan_segment(segment, depth)
         if reason:
             return reason
-        if depth < 2:
-            for token in segment:
-                if any(char.isspace() for char in token):
-                    reason = _scan(token, depth + 1)
-                    if reason:
-                        return reason
     return ""
 
 
