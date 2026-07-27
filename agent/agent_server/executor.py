@@ -186,7 +186,22 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
         task_description = _extract_text(context.message)
 
-        # ── Critic mode (plan-critique synthetic task) ────────────
+        # ── Planner mode (plan-critique synthetic request) ────────
+        # Planner requests arrive as direct A2A messages.  They must not
+        # enter board mode: batched plan-critique calls can target the same
+        # sidecar concurrently, and multiple board executors would race on
+        # the shared board's current_task_id.
+        if _is_plan_query(context.message):
+            logger.info(
+                "[%s] Plan-only task: %s...",
+                self.role, task_description[:80],
+            )
+            await self._handle_plan_query(
+                task_description, event_queue, task, updater,
+            )
+            return
+
+        # ── Critic mode (plan-critique synthetic request) ─────────
         # The orchestrator's `_invoke_agent_for_critic` pushes the
         # full critic prompt as an A2A message tagged with
         # `metadata.plan_critique_critic == "true"`. Route to a
@@ -1280,6 +1295,46 @@ class HiveCoreAgentExecutor(AgentExecutor):
         else:
             await updater.failed(msg)
 
+    async def _handle_plan_query(
+        self,
+        prompt: str,
+        event_queue: EventQueue,
+        task: Any,
+        updater: TaskUpdater,
+    ) -> None:
+        """Run a planner prompt without touching the shared task board.
+
+        Plan generation is read-only and uses the same tool-level locks as
+        the adversarial critic.  Keeping it on the direct A2A path prevents
+        concurrent batched planners from starting competing board loops.
+        """
+        await event_queue.enqueue_event(
+            TaskStatusUpdateEvent(
+                task_id=task.id,
+                context_id=task.context_id,
+                status=TaskStatus(state=TaskState.working),
+                final=False,
+            )
+        )
+        result = await self._run_claude_code(
+            prompt, event_queue, task,
+            raw_prompt=True,
+            disallowed_tools=CRITIC_DISALLOWED_TOOLS,
+            max_turns=20,
+            idle_timeout_override=180,
+            phase="plan-critique-plan",
+        )
+        answer = result.get("output", "") or ""
+        logger.info(
+            "[%s] Plan-only task done: success=%s, output_len=%d",
+            self.role, result.get("success"), len(answer),
+        )
+        msg = new_agent_text_message(answer, task.context_id, task.id)
+        if result.get("success"):
+            await updater.complete(msg)
+        else:
+            await updater.failed(msg)
+
     @staticmethod
     def _init_project_memory() -> Any:
         """Initialize shared ProjectMemory pointing to /workspace/shared/.
@@ -2365,6 +2420,13 @@ def _is_peer_query(message: Message | None) -> bool:
     if not message or not message.metadata:
         return False
     return message.metadata.get("type") == "peer_query"
+
+
+def _is_plan_query(message: Message | None) -> bool:
+    """Check if an A2A message is a read-only plan request."""
+    if message is None or not message.metadata:
+        return False
+    return message.metadata.get("plan_critique_plan_only") == "true"
 
 
 def _is_critic_query(message: Message | None) -> bool:
