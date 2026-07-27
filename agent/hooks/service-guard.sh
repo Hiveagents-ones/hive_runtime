@@ -156,6 +156,8 @@ def _env_argv(tokens):
             if cursor + 1 >= len(tokens):
                 return []
             return _tokens(tokens[cursor + 1]) + tokens[cursor + 2:]
+        if token.startswith("-S") and token != "-S":
+            return _tokens(token[2:]) + tokens[cursor + 1:]
         if token.startswith("--split-string="):
             return _tokens(token.split("=", 1)[1]) + tokens[cursor + 1:]
         if token == "--":
@@ -193,6 +195,18 @@ def _command_argv(tokens):
             tokens = _env_argv(tokens[cursor:])
             cursor = _skip_command_prefix(tokens, 0)
             continue
+        if wrapper == "timeout":
+            timeout_argv = tokens[cursor:]
+            command_cursor = _skip_options(
+                timeout_argv,
+                1,
+                {"--kill-after", "--signal", "-k", "-s"},
+            )
+            if command_cursor >= len(timeout_argv):
+                return []
+            tokens = timeout_argv[command_cursor + 1:]
+            cursor = _skip_command_prefix(tokens, 0)
+            continue
         if wrapper not in wrapper_options:
             break
         cursor = _skip_options(
@@ -218,8 +232,35 @@ def _is_playwright_package(token):
 
 
 def _runner_argv(tokens):
-    cursor = _skip_options(tokens, 0, {"--package", "-p"})
+    cursor = _skip_options(
+        tokens,
+        0,
+        {"--call", "--package", "-c", "-p"},
+    )
     return tokens[cursor:]
+
+
+def _runner_call(tokens):
+    cursor = 0
+    while cursor < len(tokens):
+        token = tokens[cursor]
+        if token in {"-c", "--call"}:
+            if cursor + 1 < len(tokens):
+                return tokens[cursor + 1]
+            return ""
+        if token.startswith("--call="):
+            return token.split("=", 1)[1]
+        if not token.startswith("-") or token == "-":
+            return ""
+        option = token.split("=", 1)[0]
+        cursor += 1
+        if (
+            option in {"--package", "-p"}
+            and "=" not in token
+            and cursor < len(tokens)
+        ):
+            cursor += 1
+    return ""
 
 
 def _manager_argv(tokens):
@@ -228,7 +269,7 @@ def _manager_argv(tokens):
         1,
         {
             "--cache", "--filter", "--prefix", "--registry",
-            "--userconfig", "--workspace", "-w",
+            "--dir", "--userconfig", "--workspace", "-C", "-w",
         },
     )
     return tokens[cursor:]
@@ -278,6 +319,11 @@ def _scan_segment(tokens, depth=0):
         return "Playwright browser installation"
 
     if command in {"npx", "pnpx"}:
+        call = _runner_call(args)
+        if call and depth < 3:
+            reason = _scan(call, depth + 1)
+            if reason:
+                return reason
         if _browser_install(_runner_argv(args)):
             return "Playwright browser installation"
 
@@ -287,6 +333,13 @@ def _scan_segment(tokens, depth=0):
             subcommand = manager_argv[0]
             subcommand_args = manager_argv[1:]
             if (
+                command == "yarn"
+                and subcommand == "workspace"
+                and len(subcommand_args) >= 2
+            ):
+                subcommand = subcommand_args[1]
+                subcommand_args = subcommand_args[2:]
+            if (
                 subcommand in {"add", "i", "install"}
                 and any(
                     _is_playwright_package(package)
@@ -295,6 +348,11 @@ def _scan_segment(tokens, depth=0):
             ):
                 return "Playwright package installation"
             if subcommand in {"dlx", "exec", "x"}:
+                call = _runner_call(subcommand_args)
+                if call and depth < 3:
+                    reason = _scan(call, depth + 1)
+                    if reason:
+                        return reason
                 if _browser_install(_runner_argv(subcommand_args)):
                     return "Playwright browser installation"
 
@@ -349,7 +407,52 @@ def _backtick_commands(text):
             command = []
 
 
+def _strip_shell_comments(text):
+    result = []
+    in_single = False
+    in_double = False
+    escaped = False
+    cursor = 0
+
+    while cursor < len(text):
+        char = text[cursor]
+        if escaped:
+            result.append(char)
+            escaped = False
+            cursor += 1
+            continue
+        if char == "\\" and not in_single:
+            result.append(char)
+            escaped = True
+            cursor += 1
+            continue
+        if char == "'" and not in_double:
+            in_single = not in_single
+        elif char == '"' and not in_single:
+            in_double = not in_double
+        elif (
+            char == "#"
+            and not in_single
+            and not in_double
+            and (
+                cursor == 0
+                or text[cursor - 1].isspace()
+                or text[cursor - 1] in ";&|()<>"
+            )
+        ):
+            newline = text.find("\n", cursor)
+            if newline < 0:
+                break
+            result.append("\n")
+            cursor = newline + 1
+            continue
+        result.append(char)
+        cursor += 1
+    return "".join(result)
+
+
 def _scan(text, depth=0):
+    text = _strip_shell_comments(text)
     if depth < 3:
         for command in _backtick_commands(text):
             reason = _scan(command, depth + 1)
