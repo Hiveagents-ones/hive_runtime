@@ -201,9 +201,27 @@ async def add_tasks(req: AddTasksRequest):
     for schema in req.tasks:
         item = _schema_to_task_item(schema)
         if schema.task_id in board.tasks:
+            existing = board.tasks[schema.task_id]
+            existing_meta = existing.metadata or {}
+            if (
+                existing.status == TaskItemStatus.BLOCKED
+                and existing_meta.get("user_gate_request_id")
+                and "user_gate_reply" not in existing_meta
+            ):
+                # Reconnect re-pushes originate from the original dispatch
+                # cache and therefore do not carry runtime gate metadata.
+                # Replacing this item would erase its request identity and
+                # make the active board session run task-2 or mint a second
+                # confirmation.  The blocked task is the source of truth
+                # until its matching reply wakes it.
+                logger.info(
+                    "Preserving unresolved user-gate task %s during repush",
+                    item.task_id,
+                )
+                continue
             logger.info(
                 "Replacing existing task %s (was %s)",
-                item.task_id, board.tasks[schema.task_id].status.value,
+                item.task_id, existing.status.value,
             )
             board.tasks[schema.task_id] = item
             board._persist()  # v117-B1: direct mutation bypasses add_task
