@@ -48,6 +48,15 @@ CRITIC_DISALLOWED_TOOLS = [
     "WebSearch",
 ]
 
+# A planner is also read-only, and must only describe a user gate as a
+# future worker step.  Opening the gate here cannot be associated with an
+# active board task, so keep both confirmation tool names out of this phase.
+PLAN_DISALLOWED_TOOLS = [
+    *CRITIC_DISALLOWED_TOOLS,
+    "request_confirmation",
+    "mcp__user-gate__request_confirmation",
+]
+
 
 class HiveCoreAgentExecutor(AgentExecutor):
     """A2A executor that delegates code tasks to Claude Code CLI.
@@ -1319,7 +1328,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
         result = await self._run_claude_code(
             prompt, event_queue, task,
             raw_prompt=True,
-            disallowed_tools=CRITIC_DISALLOWED_TOOLS,
+            disallowed_tools=PLAN_DISALLOWED_TOOLS,
             max_turns=20,
             idle_timeout_override=180,
             phase="plan-critique-plan",

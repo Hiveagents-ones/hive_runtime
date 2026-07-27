@@ -69,3 +69,11 @@ def test_is_plan_query_distinct_from_critic_query():
     critic_msg.metadata = {"plan_critique_critic": "true"}
     assert _is_critic_query(critic_msg) is True
     assert _is_plan_query(critic_msg) is False
+
+
+def test_plan_disallows_confirmation_tools():
+    """Read-only planners describe the gate; only workers may open it."""
+    from agent_server.executor import PLAN_DISALLOWED_TOOLS
+
+    assert "request_confirmation" in PLAN_DISALLOWED_TOOLS
+    assert "mcp__user-gate__request_confirmation" in PLAN_DISALLOWED_TOOLS
