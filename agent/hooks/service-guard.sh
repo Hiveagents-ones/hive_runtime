@@ -71,7 +71,7 @@ def _tokens(text):
     lexer = shlex.shlex(
         text,
         posix=True,
-        punctuation_chars=";&|()",
+        punctuation_chars=";&|()<>",
     )
     lexer.whitespace_split = True
     lexer.commenters = ""
@@ -123,19 +123,76 @@ def _skip_options(tokens, cursor, options_with_value):
     return cursor
 
 
+def _is_redirection(token):
+    return bool(token) and set(token) <= set("<>&")
+
+
+def _skip_command_prefix(tokens, cursor):
+    while cursor < len(tokens):
+        if _is_assignment(tokens[cursor]):
+            cursor += 1
+            continue
+        if (
+            tokens[cursor].isdigit()
+            and cursor + 1 < len(tokens)
+            and _is_redirection(tokens[cursor + 1])
+        ):
+            cursor += 1
+        if cursor < len(tokens) and _is_redirection(tokens[cursor]):
+            cursor += 1
+            if cursor < len(tokens):
+                cursor += 1
+            continue
+        break
+    return cursor
+
+
+def _env_argv(tokens):
+    cursor = 1
+    options_with_value = {"-C", "--chdir", "--unset", "-u"}
+    while cursor < len(tokens):
+        token = tokens[cursor]
+        if token in {"-S", "--split-string"}:
+            if cursor + 1 >= len(tokens):
+                return []
+            return _tokens(tokens[cursor + 1]) + tokens[cursor + 2:]
+        if token.startswith("--split-string="):
+            return _tokens(token.split("=", 1)[1]) + tokens[cursor + 1:]
+        if token == "--":
+            return tokens[cursor + 1:]
+        if token.startswith("-") and token != "-":
+            option = token.split("=", 1)[0]
+            cursor += 1
+            if (
+                option in options_with_value
+                and "=" not in token
+                and cursor < len(tokens)
+            ):
+                cursor += 1
+            continue
+        if _is_assignment(token):
+            cursor += 1
+            continue
+        return tokens[cursor:]
+    return []
+
+
 def _command_argv(tokens):
-    cursor = 0
-    while cursor < len(tokens) and _is_assignment(tokens[cursor]):
-        cursor += 1
+    cursor = _skip_command_prefix(tokens, 0)
 
     wrapper_options = {
         "sudo": {"-C", "-D", "-g", "-h", "-p", "-R", "-T", "-u"},
-        "env": {"-C", "-S", "--chdir", "--split-string", "--unset", "-u"},
         "command": set(),
         "exec": {"-a"},
+        "nice": {"--adjustment", "-n"},
+        "time": {"--format", "--output", "-f", "-o"},
     }
     while cursor < len(tokens):
         wrapper = _command_name(tokens[cursor])
+        if wrapper == "env":
+            tokens = _env_argv(tokens[cursor:])
+            cursor = _skip_command_prefix(tokens, 0)
+            continue
         if wrapper not in wrapper_options:
             break
         cursor = _skip_options(
@@ -143,9 +200,7 @@ def _command_argv(tokens):
             cursor + 1,
             wrapper_options[wrapper],
         )
-        if wrapper == "env":
-            while cursor < len(tokens) and _is_assignment(tokens[cursor]):
-                cursor += 1
+        cursor = _skip_command_prefix(tokens, cursor)
     return tokens[cursor:]
 
 
@@ -171,7 +226,10 @@ def _manager_argv(tokens):
     cursor = _skip_options(
         tokens,
         1,
-        {"--cache", "--prefix", "--registry", "--userconfig"},
+        {
+            "--cache", "--filter", "--prefix", "--registry",
+            "--userconfig", "--workspace", "-w",
+        },
     )
     return tokens[cursor:]
 
@@ -244,6 +302,7 @@ def _scan_segment(tokens, depth=0):
         for cursor, option in enumerate(args):
             if (
                 option.startswith("-")
+                and not option.startswith("--")
                 and "c" in option[1:]
                 and cursor + 1 < len(args)
             ):
@@ -257,7 +316,45 @@ def _scan_segment(tokens, depth=0):
     return ""
 
 
+def _backtick_commands(text):
+    in_single = False
+    in_double = False
+    escaped = False
+    command = None
+
+    for char in text:
+        if command is not None:
+            if escaped:
+                command.append(char)
+                escaped = False
+            elif char == "\\":
+                command.append(char)
+                escaped = True
+            elif char == "`":
+                yield "".join(command)
+                command = None
+            else:
+                command.append(char)
+            continue
+
+        if escaped:
+            escaped = False
+        elif char == "\\" and not in_single:
+            escaped = True
+        elif char == "'" and not in_double:
+            in_single = not in_single
+        elif char == '"' and not in_single:
+            in_double = not in_double
+        elif char == "`" and not in_single:
+            command = []
+
+
 def _scan(text, depth=0):
+    if depth < 3:
+        for command in _backtick_commands(text):
+            reason = _scan(command, depth + 1)
+            if reason:
+                return reason
     for segment in _segments(text):
         reason = _scan_segment(segment, depth)
         if reason:
