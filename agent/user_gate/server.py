@@ -33,6 +33,7 @@ Tools:
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import os
 import sys
@@ -172,24 +173,46 @@ async def _resolve_confirmation(
     task_id = _pick_active_task_id(board)
     if not task_id:
         return "error: no active task found to attach the confirmation to"
-
-    request_id = uuid.uuid4().hex
+    task = _find_task(board, task_id) or {}
+    metadata = task.get("metadata") or {}
+    question_digest = hashlib.sha256(question.encode("utf-8")).hexdigest()
+    round_id = os.environ.get("EXECUTION_ROUND_ID", "")
+    existing_request_id = str(metadata.get("user_gate_request_id", ""))
+    if existing_request_id:
+        if (
+            not round_id
+            or metadata.get("execution_round_id") != round_id
+            or metadata.get("user_gate_question_digest") != question_digest
+        ):
+            return "error: existing user-gate identity does not match runtime"
+        if "user_gate_reply" in metadata:
+            return _normalize_answer(metadata.get("user_gate_reply"))
+        request_id = existing_request_id
+    else:
+        if not round_id:
+            return "error: execution round identity is required"
+        request_id = uuid.uuid4().hex
     logger.info(
         "[%s] request_confirmation on task %s (req %s): %s",
         agent_id, task_id, request_id, question[:120],
     )
 
-    # 1. Block the task and stash the question for the orchestrator to scan.
-    await client.patch(
-        f"{base_url}/taskboard/tasks/{task_id}",
-        json={
-            "status": "blocked",
-            "metadata": {
-                "user_gate_question": question,
-                "user_gate_request_id": request_id,
+    # 1. Block the task and stash a round-bound request for the orchestrator
+    # to scan. A resumed task reuses the persisted request and must not
+    # overwrite its metadata with a new UUID.
+    if not existing_request_id:
+        await client.patch(
+            f"{base_url}/taskboard/tasks/{task_id}",
+            json={
+                "status": "blocked",
+                "metadata": {
+                    "user_gate_question": question,
+                    "user_gate_request_id": request_id,
+                    "user_gate_question_digest": question_digest,
+                    "execution_round_id": round_id,
+                },
             },
-        },
-    )
+        )
 
     # 2. Poll the whole board (never the single-task path — 405 landmine)
     #    and filter locally for our reply.

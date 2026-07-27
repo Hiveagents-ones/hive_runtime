@@ -9,6 +9,7 @@ progress + artifacts back to the orchestrator.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -60,6 +61,9 @@ PLAN_DISALLOWED_TOOLS = [
 _USER_GATE_REQUIRED = "user_gate_preflight_required"
 _USER_GATE_QUESTION = "user_gate_preflight_question"
 _USER_GATE_APPROVED = "user_gate_preflight_approved"
+_USER_GATE_ROUND_ID = "execution_round_id"
+_USER_GATE_REQUEST_ID = "user_gate_preflight_request_id"
+_USER_GATE_QUESTION_DIGEST = "user_gate_preflight_question_digest"
 
 
 async def _resolve_board_confirmation(question: str, role: str) -> str:
@@ -140,6 +144,11 @@ class HiveCoreAgentExecutor(AgentExecutor):
         self._current_process: asyncio.subprocess.Process | None = None
         self.board = board  # AgentTaskBoard — shared with taskboard_routes
         self._wake_event = wake_event  # set by taskboard_routes on state change
+        # One sidecar owns one board. A reconnect can create another A2A
+        # request while the first session is waiting, so serialize all board
+        # sessions rather than relying on A2A messageId as an idempotency key.
+        self._board_execution_lock = asyncio.Lock()
+        self._board_execution_task: asyncio.Task | None = None
 
         # Shared project memory — all agents read/write to the same file
         self._project_memory = self._init_project_memory()
@@ -276,7 +285,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 "[%s] Board mode: %d pending task(s)",
                 self.role, len(self.board.get_pending_tasks()),
             )
-            await self._execute_board(
+            await self._join_or_start_board_session(
                 event_queue, task, updater, task_description,
             )
             return
@@ -364,38 +373,74 @@ class HiveCoreAgentExecutor(AgentExecutor):
         else:
             await updater.failed(msg)
 
+    async def _join_or_start_board_session(
+        self,
+        event_queue: EventQueue,
+        task: Any,
+        updater: TaskUpdater,
+        supplementary_context: str,
+    ) -> Any:
+        """Join an active board session instead of reentering its board.
+
+        A2A reconnects can deliver the same stable message while the first
+        stream is still blocked in a user gate.  The shared task is the
+        sidecar's singleflight record; joiners observe its result and never
+        start the next pending board item.
+        """
+        active = getattr(self, '_board_execution_task', None)
+        if active is not None and not active.done():
+            result = await asyncio.shield(active)
+            await self._finish_joined_board_session(task, updater)
+            return result
+        async with self._board_execution_lock:
+            active = getattr(self, '_board_execution_task', None)
+            if active is None or active.done():
+                active = asyncio.create_task(self._execute_board(
+                    event_queue, task, updater, supplementary_context,
+                ))
+                self._board_execution_task = active
+        try:
+            return await asyncio.shield(active)
+        finally:
+            if active.done() and self._board_execution_task is active:
+                self._board_execution_task = None
+
+    async def _finish_joined_board_session(
+        self, task: Any, updater: TaskUpdater | None,
+    ) -> None:
+        """Terminate a duplicate A2A stream after it joins a board session."""
+        if updater is None or task is None:
+            return
+        summary = f"[{self.role}] Joined existing board execution session"
+        message = new_agent_text_message(summary, task.context_id, task.id)
+        if getattr(self.board, 'status', '') == 'completed':
+            await updater.complete(message)
+        else:
+            await updater.failed(message)
+
     # ------------------------------------------------------------------
     # Board-driven execution
     # ------------------------------------------------------------------
 
     async def _ensure_user_gate_preflight(self, task_item: Any) -> str:
-        """Resolve a round-wide confirmation before a worker can write."""
+        """Verify the orchestrator-owned token before a worker can write."""
         metadata = task_item.metadata or {}
         if str(metadata.get(_USER_GATE_REQUIRED, "")).lower() != "true":
             return ""
-
-        for board_task in self.board.tasks.values():
-            approved = (board_task.metadata or {}).get(_USER_GATE_APPROVED)
-            if str(approved).lower() == "true":
-                metadata[_USER_GATE_APPROVED] = "true"
-                task_item.metadata = metadata
-                self.board._persist()
-                return "yes"
-
         question = str(metadata.get(_USER_GATE_QUESTION, "")).strip()
         if not question:
             return "error: gated task has no preflight question"
-
-        logger.info(
-            "[%s] User-gate preflight before board task %s: %s",
-            self.role, task_item.task_id, question[:120],
-        )
-        answer = await _resolve_board_confirmation(question, self.role)
-        if answer == "yes":
-            metadata[_USER_GATE_APPROVED] = "true"
-            task_item.metadata = metadata
-            self.board._persist()
-        return answer
+        expected_digest = hashlib.sha256(question.encode("utf-8")).hexdigest()
+        expected_round = os.environ.get("EXECUTION_ROUND_ID", "")
+        if (
+            str(metadata.get(_USER_GATE_APPROVED, "")).lower() != "true"
+            or not expected_round
+            or not metadata.get(_USER_GATE_REQUEST_ID)
+            or metadata.get(_USER_GATE_QUESTION_DIGEST) != expected_digest
+            or metadata.get(_USER_GATE_ROUND_ID) != expected_round
+        ):
+            return "error: missing or stale orchestrator preflight token"
+        return "yes"
 
     async def _execute_board(
         self,
@@ -483,6 +528,17 @@ class HiveCoreAgentExecutor(AgentExecutor):
         idle_since: float | None = None
 
         while True:
+            unresolved_gate = [
+                item for item in board.tasks.values()
+                if item.status == TaskItemStatus.BLOCKED
+                and (item.metadata or {}).get("user_gate_request_id")
+                and not (item.metadata or {}).get("user_gate_reply")
+            ]
+            if unresolved_gate:
+                # A previous session is waiting for a runtime gate. Never
+                # advance to task-2 merely because it remains pending.
+                await self._wait_for_wake(timeout=30)
+                continue
             # Skip cancelled tasks — they remain on the board for audit
             # but the agent never executes them.
             pending = [
