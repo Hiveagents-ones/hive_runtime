@@ -121,33 +121,17 @@ fi
 # when starting their service.
 _SVC_JSON="${WORKSPACE_DIR}/shared/services.json"
 if [ -f "$_SVC_JSON" ]; then
-    _AID="${AGENT_ID:-${AGENT_ROLE:-}}"
-    _PORTS=$(python3 - "$_SVC_JSON" "$_AID" <<'PYEOF'
-import json, sys
-path, aid = sys.argv[1], sys.argv[2]
-try:
-    with open(path) as f:
-        d = json.load(f)
-except Exception:
-    sys.exit(0)
-out = []
-primary = None
-for name, svc in (d.get("services") or {}).items():
-    if not isinstance(svc, dict):
-        continue
-    agents = svc.get("agents") or []
-    port = svc.get("port")
-    if not port:
-        continue
-    up = name.upper().replace("-", "_")
-    out.append(f"{up}_PORT={port}")
-    if aid and aid in agents and primary is None:
-        primary = port
-if primary:
-    out.append(f"MY_SERVICE_PORT={primary}")
-print("\n".join(out))
-PYEOF
-)
+    _AID="${AGENT_ID:-}"
+    _SERVICE_ENV_HELPER="${SERVICE_ENV_HELPER:-/opt/agent/agent_server/service-env.sh}"
+    _PORTS=""
+    if [ -f "$_SERVICE_ENV_HELPER" ]; then
+        if ! _PORTS=$(bash "$_SERVICE_ENV_HELPER" "$_SVC_JSON" "$_AID"); then
+            echo "[Agent] WARNING: service env authorization failed; MY_SERVICE_PORT unset"
+            _PORTS=""
+        fi
+    else
+        echo "[Agent] WARNING: service env helper missing: $_SERVICE_ENV_HELPER"
+    fi
     if [ -n "$_PORTS" ]; then
         while IFS='=' read -r _k _v; do
             [ -z "$_k" ] && continue

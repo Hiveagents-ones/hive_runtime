@@ -19,6 +19,21 @@
 # /tmp/.supervisord-ready so subsequent shells skip.
 # ─────────────────────────────────────────────────────────────
 
+_svc_authorize() {
+    local name="${1:-}" port="${2:--}"
+    local svc_json="${WORKSPACE_DIR:-/workspace}/shared/services.json"
+    if [ ! -f "$svc_json" ]; then
+        return 0
+    fi
+    local helper="${SERVICE_OWNERSHIP_HELPER:-/opt/agent/agent_server/service_ownership.py}"
+    if [ ! -f "$helper" ]; then
+        echo "[svc] FAIL: service ownership helper missing: $helper" >&2
+        return 1
+    fi
+    python3 "$helper" check-service \
+        "$svc_json" "${AGENT_ID:-}" "$name" "$port"
+}
+
 _svc_ensure_supervisord() {
     if [ -f /tmp/.supervisord-ready ]; then
         return 0
@@ -91,103 +106,38 @@ CONF
 # Example:
 #   svc-start backend 8000 /workspace/backend npm run start
 svc-start() {
-    _svc_ensure_supervisord || return 1
-    local name="$1" port="$2" cwd="$3"
-    shift 3
+    local name="${1:-}" port="${2:-}" cwd="${3:-}"
+    if [ "$#" -ge 3 ]; then
+        shift 3
+    fi
     local cmd="$*"
-    if [ -z "$name" ] || [ -z "$cwd" ] || [ -z "$cmd" ]; then
+    if [ -z "$name" ] || [ -z "$port" ] || [ -z "$cwd" ] \
+            || [ -z "$cmd" ]; then
         echo "Usage: svc-start <name> <port> <cwd> <command...>" >&2
         return 1
     fi
 
-    # v119.13 — port allocation match against services.json.
-    # Prevents port drift: if consensus allocates backend=3001 but
-    # agent passes `svc-start backend 3005 ...`, reject instead of
-    # silently registering the wrong port and failing supervisor
-    # post-verify.  Skipped when services.json is absent (early
-    # round startup before consensus writes it).
-    local _svc_json="${WORKSPACE_DIR:-/workspace}/shared/services.json"
-    if [ -f "$_svc_json" ] && [ -n "$name" ] && [ -n "$port" ] \
-            && [ "$port" != "-" ]; then
-        local _expected
-        _expected=$(python3 - "$_svc_json" "$name" <<'PYEOF'
-import json, sys
-try:
-    with open(sys.argv[1]) as f:
-        data = json.load(f)
-    svc = (data.get("services") or {}).get(sys.argv[2])
-    if isinstance(svc, dict):
-        p = svc.get("port")
-        if p:
-            print(p)
-except Exception:
-    pass
-PYEOF
-)
-        if [ -n "$_expected" ] && [ "$port" != "$_expected" ]; then
-            echo "[svc] FAIL: port $port does not match services.json allocation" >&2
-            echo "[svc]   service: $name" >&2
-            echo "[svc]   supplied port: $port" >&2
-            echo "[svc]   allocated port: $_expected  ← USE THIS" >&2
-            echo "[svc]   services.json: $_svc_json" >&2
-            echo "[svc] Fix: svc-start $name $_expected $cwd <cmd... --port $_expected>" >&2
-            echo "[svc] If you intentionally want a different port, change services.json" >&2
-            echo "[svc] via ask_peer to the consensus owner — do not drift silently." >&2
-            return 1
-        fi
+    # services.json is authoritative when present. Authorization uses
+    # service_runners/initializer_agent, never broad repo collaborators.
+    # The check intentionally precedes every process-management side effect.
+    _svc_authorize "$name" "$port" || return 1
 
-        # Also verify this agent is in services.<name>.agents (owner
-        # check). Prevents role crossing — a frontend agent cannot
-        # start a backend service even if it passes the correct
-        # port. Skip if AGENT_ID unset (defensive).
-        if [ -n "${AGENT_ID:-}" ]; then
-            local _owner_check
-            _owner_check=$(python3 - "$_svc_json" "$name" "$AGENT_ID" <<'PYEOF'
-import json, sys
-try:
-    with open(sys.argv[1]) as f:
-        data = json.load(f)
-    svc = (data.get("services") or {}).get(sys.argv[2])
-    if isinstance(svc, dict):
-        agents = svc.get("agents") or []
-        if sys.argv[3] in agents:
-            print("OK")
-        else:
-            print("WRONG:" + ",".join(agents))
-except Exception:
-    pass
-PYEOF
-)
-            if [[ "$_owner_check" == WRONG:* ]]; then
-                echo "[svc] FAIL: agent $AGENT_ID is not the owner of service $name" >&2
-                echo "[svc]   allocated agents: ${_owner_check#WRONG:}" >&2
-                echo "[svc]   your role: ${AGENT_ROLE:-unknown}" >&2
-                echo "[svc] Do not start services owned by other agents." >&2
-                echo "[svc] Use ask_peer(<owner_agent_id>, '请启动 $name 服务')" >&2
-                return 1
-            fi
-        fi
+    # Validate the start command before clearing the allocated port.
+    if ! echo "$cmd" | grep -qE '(\$port|\$MY_SERVICE_PORT|--port|-p[[:space:]])'; then
+        echo "[svc] FAIL: command refuses to start — no explicit port argument" >&2
+        echo "[svc]   command: $cmd" >&2
+        echo "[svc]   service: $name (services.json port $port)" >&2
+        echo "[svc]   required: add --port \$MY_SERVICE_PORT or -p \$MY_SERVICE_PORT" >&2
+        return 1
     fi
+
+    _svc_ensure_supervisord || return 1
 
     # Clear leftover processes on this port (rogue child processes
     # from previous runs that supervisord doesn't know about).
     if [ -n "$port" ] && [ "$port" != "-" ]; then
         fuser -k "${port}/tcp" 2>/dev/null
         sleep 0.3
-    fi
-
-    # v105 T1 (was v102 P3.10): REJECT commands without explicit
-    # port reference.  agents must pass --port / -p / $MY_SERVICE_PORT
-    # or $port explicitly.  WARN was insufficient — Supervisor
-    # observed agents ignore warnings (v97 R4 / v98 R5 / v101 R3
-    # all had Supervisor reporting port drift and agent not reacting).
-    if ! echo "$cmd" | grep -qE '(\$port|\$MY_SERVICE_PORT|--port|-p[[:space:]])'; then
-        echo "[svc] FAIL: command refuses to start — no explicit port argument" >&2
-        echo "[svc]   command: $cmd" >&2
-        echo "[svc]   service: $name (services.json port $port)" >&2
-        echo "[svc]   required: add --port \$MY_SERVICE_PORT or -p \$MY_SERVICE_PORT" >&2
-        echo "[svc]   framework defaults (3000/5173/8080) drift from consensus and cause port-drift failures" >&2
-        return 1
     fi
 
     cat > "/tmp/supervisor/conf.d/${name}.conf" <<CONF
@@ -218,13 +168,25 @@ CONF
 }
 
 svc-stop() {
+    local name="${1:-}"
+    if [ -z "$name" ]; then
+        echo "Usage: svc-stop <name>" >&2
+        return 1
+    fi
+    _svc_authorize "$name" "-" || return 1
     _svc_ensure_supervisord || return 1
-    supervisorctl -c /tmp/supervisor/supervisord.conf stop "$1"
+    supervisorctl -c /tmp/supervisor/supervisord.conf stop "$name"
 }
 
 svc-restart() {
+    local name="${1:-}"
+    if [ -z "$name" ]; then
+        echo "Usage: svc-restart <name>" >&2
+        return 1
+    fi
+    _svc_authorize "$name" "-" || return 1
     _svc_ensure_supervisord || return 1
-    supervisorctl -c /tmp/supervisor/supervisord.conf restart "$1"
+    supervisorctl -c /tmp/supervisor/supervisord.conf restart "$name"
 }
 
 svc-status() {

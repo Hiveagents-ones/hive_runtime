@@ -24,8 +24,9 @@
 #
 # Input: JSON on stdin ({tool_name, tool_input.command}).
 # Exit 2 = block with stderr shown to LLM.  Exit 0 = allow.
-# All failure modes degrade to exit 0 (silent skip) — do not break the
-# agent over a hook bug.
+# Generic detection failures degrade to exit 0 (silent skip).  Commands
+# that can destroy a declared service are different: when services.json
+# exists they must pass the ownership helper or fail closed.
 set -u
 
 INPUT=$(cat 2>/dev/null) || exit 0
@@ -487,6 +488,33 @@ Do not run \`npx playwright install*\` or add/install Playwright packages.
 Blocked command: $(printf '%s' "$COMMAND" | head -c 400)
 EOF
     exit 2
+fi
+
+# ── Service ownership guard ──────────────────────────────────────────
+# services.json assigns process-lifecycle authority to service_runners
+# (plus initializer_agent).  Repo collaborators may edit the same files,
+# but cannot stop/restart the process or kill its listening port/PID.
+#
+# The grep is deliberately only a cheap candidate filter.  Parsing and
+# authorization live in service_ownership.py so shell wrappers, options,
+# service ports and listening PIDs are handled in one place.
+_SERVICE_MAP="${WORKSPACE_DIR:-/workspace}/shared/services.json"
+_OWNERSHIP_HELPER="${SERVICE_OWNERSHIP_HELPER:-/opt/agent/agent_server/service_ownership.py}"
+if [ -f "$_SERVICE_MAP" ] && \
+        printf '%s' "$COMMAND" | grep -qE \
+        '(^|[[:space:];&|])([^[:space:];&|]*/)?(fuser|kill|svc-stop|svc-restart)([[:space:]]|$)'; then
+    if [ ! -f "$_OWNERSHIP_HELPER" ]; then
+        echo "[service-ownership] BLOCKED: ownership helper missing: $_OWNERSHIP_HELPER" >&2
+        exit 2
+    fi
+
+    _OWNERSHIP_REASON=$(python3 "$_OWNERSHIP_HELPER" guard-command \
+        "$_SERVICE_MAP" "${AGENT_ID:-}" "$COMMAND" 2>&1)
+    _OWNERSHIP_RC=$?
+    if [ "$_OWNERSHIP_RC" -ne 0 ]; then
+        printf '%s\n' "$_OWNERSHIP_REASON" >&2
+        exit 2
+    fi
 fi
 
 # ── Bypass: any svc-start token in command line allows it ─────────────

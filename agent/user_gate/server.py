@@ -36,6 +36,7 @@ import asyncio
 import hashlib
 import logging
 import os
+import re
 import sys
 import time
 import uuid
@@ -91,6 +92,24 @@ def _normalize_answer(answer: Any) -> str:
     ):
         return "no"
     return text or "no"
+
+
+def _validate_confirmation_question(question: str) -> str | None:
+    """Require one concrete action that can be answered yes or no."""
+    text = str(question or "").strip()
+    if not text:
+        return "question must not be empty"
+    numbered_choice = re.search(
+        r"(?i)(?:\(\s*[12]\s*\)|（\s*[12]\s*）|"
+        r"\b[12]\s*[.)、:]|选项\s*[一二12]|option\s*[12])",
+        text,
+    )
+    if numbered_choice:
+        return (
+            "question must ask one concrete yes/no action; "
+            "numbered or multiple-choice options are not supported"
+        )
+    return None
 
 
 def _find_task(board: dict | None, task_id: str) -> dict | None:
@@ -169,6 +188,9 @@ async def _resolve_confirmation(
             ``"yes"`` / ``"no"`` / raw reply text, or ``"timeout: ..."`` /
             ``"error: ..."``.
     """
+    question_error = _validate_confirmation_question(question)
+    if question_error:
+        return f"error: {question_error}"
     board = await _get_board(client, base_url)
     task_id = _pick_active_task_id(board)
     if not task_id:
@@ -293,7 +315,8 @@ def create_server() -> FastMCP:
         ask teammates — use ``ask_peer`` for inter-agent questions.
 
         Args:
-            question: A clear yes/no question for the user.
+            question: One concrete action phrased as a clear yes/no
+                question. Numbered or multiple-choice options are rejected.
 
         Returns:
             "yes" or "no" (the user's decision), the raw reply text for
