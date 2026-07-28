@@ -99,17 +99,6 @@ _svc_ensure_supervisord_locked() {
         rm -f /tmp/.supervisord-ready
         _svc_clear_stale_supervisor_state || true
     fi
-    # Self-heal PATH: image-baked start.sh in older agent images
-    # (e.g. vBeta-b928471b) did not inject ~/.local/bin into the
-    # /usr/local/bin/svc-* wrappers' PATH. Without this, an already
-    # pip-installed supervisord at ~/.local/bin/supervisord is invisible
-    # and svc-start triggers an unnecessary (and PEP-668-blocked)
-    # reinstall. Adding the path here makes svc-start work even on
-    # older images, no rebuild needed.
-    case ":$PATH:" in
-        *":$HOME/.local/bin:"*) ;;
-        *) export PATH="$HOME/.local/bin:$PATH" ;;
-    esac
     if ! command -v supervisord >/dev/null 2>&1; then
         # 兜底安装 —— sidecar start.sh 应已预装,这里只是 fallback。
         # 必须带 --break-system-packages(Python 3.11+ PEP 668 默认拒绝
@@ -182,6 +171,14 @@ CONF
 }
 
 _svc_ensure_supervisord() {
+    # Self-heal PATH in the caller shell.  The bootstrap itself runs in a
+    # subshell for flock ownership, but svc-start/stop/restart/status invoke
+    # supervisorctl after that subshell exits.  Older image wrappers do not
+    # include pip's --user bin directory.
+    case ":$PATH:" in
+        *":$HOME/.local/bin:"*) ;;
+        *) export PATH="$HOME/.local/bin:$PATH" ;;
+    esac
     local lock_timeout_seconds="${SVC_SUPERVISOR_LOCK_TIMEOUT_SECONDS:-10}"
     mkdir -p /tmp/supervisor
     (

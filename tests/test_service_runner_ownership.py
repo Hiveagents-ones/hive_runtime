@@ -531,6 +531,82 @@ def test_supervisor_bootstrap_lock_wait_is_bounded(
         lock_holder.wait(timeout=2)
 
 
+def test_svc_start_keeps_user_local_supervisorctl_on_parent_path(
+    tmp_path: Path,
+) -> None:
+    """The parent svc-start shell must retain the bootstrap PATH repair."""
+    runtime_dir = tmp_path / "supervisor"
+    ready_file = tmp_path / ".supervisord-ready"
+    started_file = tmp_path / "supervisord-started"
+    calls_file = tmp_path / "supervisor-calls.log"
+    isolated_script = tmp_path / "bashrc-extra.sh"
+    source = BASHRC_EXTRA.read_text(encoding="utf-8")
+    source = source.replace("/tmp/.supervisord-ready", str(ready_file))
+    source = source.replace("/tmp/supervisor", str(runtime_dir))
+    isolated_script.write_text(source, encoding="utf-8")
+
+    home_dir = tmp_path / "home"
+    user_bin = home_dir / ".local/bin"
+    user_bin.mkdir(parents=True)
+    system_bin = tmp_path / "system-bin"
+    system_bin.mkdir()
+    _write_executable(system_bin / "flock", "exit 0\n")
+    _write_executable(
+        system_bin / "fuser",
+        'printf "fuser %s\\n" "$*" >> "$CALL_LOG"\n',
+    )
+    _write_executable(
+        user_bin / "supervisord",
+        (
+            'printf "supervisord %s\\n" "$*" >> "$CALL_LOG"\n'
+            'touch "$STARTED_FILE"\n'
+        ),
+    )
+    _write_executable(
+        user_bin / "supervisorctl",
+        (
+            'printf "supervisorctl %s\\n" "$*" >> "$CALL_LOG"\n'
+            'case " $* " in\n'
+            '  *" pid "*) [ -f "$STARTED_FILE" ] && exit 0 ;;\n'
+            '  *) exit 0 ;;\n'
+            'esac\n'
+            'exit 1\n'
+        ),
+    )
+
+    result = subprocess.run(
+        [
+            "bash",
+            "-c",
+            (
+                f'source "{isolated_script}"; '
+                f'svc-start frontend 5173 "{tmp_path}" '
+                "printf --port 5173"
+            ),
+        ],
+        capture_output=True,
+        text=True,
+        env={
+            **os.environ,
+            "HOME": str(home_dir),
+            "PATH": f"{system_bin}:/usr/bin:/bin",
+            "CALL_LOG": str(calls_file),
+            "STARTED_FILE": str(started_file),
+            "WORKSPACE_DIR": str(tmp_path / "workspace"),
+            "SVC_SUPERVISORCTL_TIMEOUT_SECONDS": "0.2",
+        },
+        timeout=10,
+    )
+
+    calls = calls_file.read_text(encoding="utf-8").splitlines()
+    assert result.returncode == 0, result.stderr
+    assert (runtime_dir / "conf.d/frontend.conf").exists()
+    for action in ("reread", "update", "restart frontend"):
+        assert any(action in call for call in calls), (
+            f"missing supervisorctl {action}: {calls}"
+        )
+
+
 def _run_svc(
     tmp_path: Path,
     command: str,
