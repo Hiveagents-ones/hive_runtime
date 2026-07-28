@@ -154,7 +154,10 @@ files = /tmp/supervisor/conf.d/*.conf
 CONF
     if ! _svc_supervisorctl_pid_reachable; then
         _svc_clear_stale_supervisor_state || true
+        # fd 9 owns the bootstrap flock.  A daemon must not inherit it,
+        # otherwise later svc-* calls block after this shell exits.
         if ! supervisord -c /tmp/supervisor/supervisord.conf \
+                9>&- \
                 </dev/null \
                 >>/tmp/supervisor/supervisord-bootstrap.log 2>&1; then
             # A concurrent/external bootstrap may have won between our
@@ -179,10 +182,12 @@ CONF
 }
 
 _svc_ensure_supervisord() {
+    local lock_timeout_seconds="${SVC_SUPERVISOR_LOCK_TIMEOUT_SECONDS:-10}"
     mkdir -p /tmp/supervisor
     (
-        if ! flock -x 9; then
-            echo "[svc] failed to lock supervisor bootstrap" >&2
+        if ! flock -x -w "$lock_timeout_seconds" 9; then
+            printf '[svc] supervisor bootstrap lock timed out after %ss\n' \
+                "$lock_timeout_seconds" >&2
             exit 1
         fi
         _svc_ensure_supervisord_locked

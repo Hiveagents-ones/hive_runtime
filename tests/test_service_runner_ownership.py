@@ -65,6 +65,8 @@ def _run_supervisor_ensure(
     supervisorctl_hangs_before_start: bool = False,
     supervisord_leaks_stdio: bool = False,
     supervisorctl_timeout_seconds: str = "0.5",
+    supervisor_lock_timeout_seconds: str = "0.5",
+    ensure_calls: int = 1,
 ) -> tuple[subprocess.CompletedProcess[str], Path, str]:
     """Run the real shell function with its /tmp paths isolated."""
     runtime_dir = tmp_path / "supervisor"
@@ -92,9 +94,42 @@ def _run_supervisor_ensure(
     _write_executable(
         fake_bin / "flock",
         (
-            f'exec "{sys.executable}" -c '
-            "'import fcntl, sys; fcntl.flock(int(sys.argv[-1]), fcntl.LOCK_EX)' "
-            '"$@"\n'
+            f'exec "{sys.executable}" - "$@" <<\'PY\'\n'
+            "import fcntl\n"
+            "import sys\n"
+            "import time\n"
+            "\n"
+            "args = sys.argv[1:]\n"
+            "timeout = None\n"
+            "fd_arg = None\n"
+            "index = 0\n"
+            "while index < len(args):\n"
+            "    arg = args[index]\n"
+            "    if arg in ('-w', '--timeout'):\n"
+            "        timeout = float(args[index + 1])\n"
+            "        index += 2\n"
+            "    elif arg.startswith('--timeout='):\n"
+            "        timeout = float(arg.split('=', 1)[1])\n"
+            "        index += 1\n"
+            "    elif arg in ('-x', '--exclusive'):\n"
+            "        index += 1\n"
+            "    else:\n"
+            "        fd_arg = arg\n"
+            "        index += 1\n"
+            "fd = int(fd_arg)\n"
+            "if timeout is None:\n"
+            "    fcntl.flock(fd, fcntl.LOCK_EX)\n"
+            "    raise SystemExit(0)\n"
+            "deadline = time.monotonic() + timeout\n"
+            "while True:\n"
+            "    try:\n"
+            "        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
+            "        raise SystemExit(0)\n"
+            "    except BlockingIOError:\n"
+            "        if time.monotonic() >= deadline:\n"
+            "            raise SystemExit(1)\n"
+            "        time.sleep(0.01)\n"
+            "PY\n"
         ),
     )
     _write_executable(
@@ -147,12 +182,18 @@ def _run_supervisor_ensure(
         ),
         "SUPERVISORD_LEAKS_STDIO": "1" if supervisord_leaks_stdio else "0",
         "SVC_SUPERVISORCTL_TIMEOUT_SECONDS": supervisorctl_timeout_seconds,
+        "SVC_SUPERVISOR_LOCK_TIMEOUT_SECONDS": (
+            supervisor_lock_timeout_seconds
+        ),
     }
+    ensure_command = "; ".join(
+        "_svc_ensure_supervisord" for _ in range(ensure_calls)
+    )
     result = subprocess.run(
         [
             "bash",
             "-c",
-            f'source "{isolated_script}"; _svc_ensure_supervisord',
+            f'source "{isolated_script}"; {ensure_command}',
         ],
         capture_output=True,
         text=True,
@@ -345,8 +386,8 @@ def test_supervisor_bootstrap_is_serialized_across_processes(
     ]
     first = subprocess.Popen(command, env=env)
     second = subprocess.Popen(command, env=env)
-    assert first.wait(timeout=3) == 0
-    assert second.wait(timeout=3) == 0
+    assert first.wait(timeout=5) == 0
+    assert second.wait(timeout=5) == 0
 
     calls = calls_file.read_text(encoding="utf-8").splitlines()
     assert sum(line.startswith("supervisord ") for line in calls) == 1
@@ -418,6 +459,76 @@ def test_supervisord_start_does_not_leak_bootstrap_capture_pipes(
     assert time.monotonic() - started_at < 3
     assert ready_file.exists()
     assert "supervisord " in calls
+
+
+def test_supervisord_child_does_not_retain_bootstrap_lock(
+    tmp_path: Path,
+) -> None:
+    started_at = time.monotonic()
+
+    result, ready_file, calls = _run_supervisor_ensure(
+        tmp_path,
+        supervisorctl_recovers=True,
+        supervisord_leaks_stdio=True,
+        supervisorctl_timeout_seconds="0.1",
+        supervisor_lock_timeout_seconds="0.2",
+        ensure_calls=2,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert time.monotonic() - started_at < 3
+    assert ready_file.exists()
+    assert sum(
+        line.startswith("supervisord ")
+        for line in calls.splitlines()
+    ) == 1
+
+
+def test_supervisor_bootstrap_lock_wait_is_bounded(
+    tmp_path: Path,
+) -> None:
+    runtime_dir = tmp_path / "supervisor"
+    runtime_dir.mkdir()
+    lock_ready = tmp_path / "lock-ready"
+    lock_holder = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import fcntl, pathlib, sys, time; "
+                "handle = open(sys.argv[1], 'w'); "
+                "fcntl.flock(handle, fcntl.LOCK_EX); "
+                "pathlib.Path(sys.argv[2]).touch(); "
+                "time.sleep(float(sys.argv[3]))"
+            ),
+            str(runtime_dir / ".bootstrap.lock"),
+            str(lock_ready),
+            "4",
+        ],
+    )
+    try:
+        deadline = time.monotonic() + 2
+        while not lock_ready.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert lock_ready.exists(), (
+            "lock holder did not acquire bootstrap lock"
+        )
+        started_at = time.monotonic()
+
+        result, _, _ = _run_supervisor_ensure(
+            tmp_path,
+            supervisor_lock_timeout_seconds="0.1",
+        )
+
+        assert result.returncode != 0
+        assert time.monotonic() - started_at < 2
+        assert (
+            "supervisor bootstrap lock timed out after 0.1s"
+            in result.stderr
+        )
+    finally:
+        lock_holder.terminate()
+        lock_holder.wait(timeout=2)
 
 
 def _run_svc(
