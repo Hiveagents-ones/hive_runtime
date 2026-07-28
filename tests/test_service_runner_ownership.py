@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -60,6 +61,10 @@ def _run_supervisor_ensure(
     supervisord_rc: int = 0,
     supervisorctl_recovers: bool = False,
     pid_connected: bool = False,
+    stale_pid: int | None = None,
+    supervisorctl_hangs_before_start: bool = False,
+    supervisord_leaks_stdio: bool = False,
+    supervisorctl_timeout_seconds: str = "0.5",
 ) -> tuple[subprocess.CompletedProcess[str], Path, str]:
     """Run the real shell function with its /tmp paths isolated."""
     runtime_dir = tmp_path / "supervisor"
@@ -68,6 +73,13 @@ def _run_supervisor_ensure(
     calls_file = tmp_path / "supervisor-calls.log"
     if ready_exists:
         ready_file.touch()
+    if stale_pid is not None:
+        runtime_dir.mkdir(parents=True)
+        (runtime_dir / "supervisord.pid").write_text(
+            str(stale_pid),
+            encoding="utf-8",
+        )
+        (runtime_dir / "supervisor.sock").touch()
 
     isolated_script = tmp_path / "bashrc-extra.sh"
     source = BASHRC_EXTRA.read_text(encoding="utf-8")
@@ -91,6 +103,10 @@ def _run_supervisor_ensure(
             'printf "supervisorctl %s\\n" "$*" >> "$CALL_LOG"\n'
             'case " $* " in\n'
             '  *" pid "*)\n'
+            '    if [ "$CTL_HANGS_BEFORE_START" = "1" ] && '
+            '[ -e "$SUPERVISOR_SOCKET" ]; then\n'
+            '      sleep 4\n'
+            '    fi\n'
             '    if [ "$PID_CONNECTED" = "1" ] || '
             '{ [ "$CTL_RECOVERS" = "1" ] && [ -f "$STARTED_FILE" ]; }; then\n'
             '      echo 12345\n'
@@ -110,7 +126,11 @@ def _run_supervisor_ensure(
         fake_bin / "supervisord",
         (
             'printf "supervisord %s\\n" "$*" >> "$CALL_LOG"\n'
-            f'touch "$STARTED_FILE"\nexit {supervisord_rc}\n'
+            'touch "$STARTED_FILE"\n'
+            'if [ "$SUPERVISORD_LEAKS_STDIO" = "1" ]; then\n'
+            '  (sleep 4) &\n'
+            'fi\n'
+            f'exit {supervisord_rc}\n'
         ),
     )
     env = {
@@ -119,8 +139,14 @@ def _run_supervisor_ensure(
         "PATH": f"{fake_bin}:/usr/bin:/bin",
         "CALL_LOG": str(calls_file),
         "STARTED_FILE": str(started_file),
+        "SUPERVISOR_SOCKET": str(runtime_dir / "supervisor.sock"),
         "CTL_RECOVERS": "1" if supervisorctl_recovers else "0",
         "PID_CONNECTED": "1" if pid_connected else "0",
+        "CTL_HANGS_BEFORE_START": (
+            "1" if supervisorctl_hangs_before_start else "0"
+        ),
+        "SUPERVISORD_LEAKS_STDIO": "1" if supervisord_leaks_stdio else "0",
+        "SVC_SUPERVISORCTL_TIMEOUT_SECONDS": supervisorctl_timeout_seconds,
     }
     result = subprocess.run(
         [
@@ -254,7 +280,16 @@ def test_supervisor_start_failure_accepts_concurrent_recovery(
 
     assert result.returncode == 0, result.stderr
     assert ready_file.exists()
-    assert calls.count("supervisorctl") >= 2
+    call_lines = calls.splitlines()
+    start_index = next(
+        index
+        for index, line in enumerate(call_lines)
+        if line.startswith("supervisord ")
+    )
+    assert any(
+        line.startswith("supervisorctl ")
+        for line in call_lines[start_index + 1 :]
+    )
 
 
 def test_supervisor_bootstrap_is_serialized_across_processes(
@@ -327,7 +362,62 @@ def test_supervisor_ready_written_after_control_socket_recovers(
 
     assert result.returncode == 0, result.stderr
     assert ready_file.exists()
-    assert calls.count("supervisorctl") >= 2
+    call_lines = calls.splitlines()
+    start_index = next(
+        index
+        for index, line in enumerate(call_lines)
+        if line.startswith("supervisord ")
+    )
+    assert any(
+        line.startswith("supervisorctl ")
+        for line in call_lines[start_index + 1 :]
+    )
+
+
+def test_supervisor_stale_dead_pid_and_hung_control_probe_self_heal(
+    tmp_path: Path,
+) -> None:
+    dead_process = subprocess.Popen(["true"])
+    dead_process.wait(timeout=1)
+    started_at = time.monotonic()
+
+    result, ready_file, calls = _run_supervisor_ensure(
+        tmp_path,
+        ready_exists=True,
+        stale_pid=dead_process.pid,
+        supervisorctl_hangs_before_start=True,
+        supervisorctl_recovers=True,
+        supervisorctl_timeout_seconds="0.1",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert time.monotonic() - started_at < 3
+    assert "supervisorctl pid probe timed out" in result.stderr
+    assert ready_file.exists()
+    assert not (tmp_path / "supervisor" / "supervisord.pid").exists()
+    assert not (tmp_path / "supervisor" / "supervisor.sock").exists()
+    assert any(
+        line.startswith("supervisord ")
+        for line in calls.splitlines()
+    )
+
+
+def test_supervisord_start_does_not_leak_bootstrap_capture_pipes(
+    tmp_path: Path,
+) -> None:
+    started_at = time.monotonic()
+
+    result, ready_file, calls = _run_supervisor_ensure(
+        tmp_path,
+        supervisorctl_recovers=True,
+        supervisord_leaks_stdio=True,
+        supervisorctl_timeout_seconds="0.1",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert time.monotonic() - started_at < 3
+    assert ready_file.exists()
+    assert "supervisord " in calls
 
 
 def _run_svc(

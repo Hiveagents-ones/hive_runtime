@@ -34,13 +34,70 @@ _svc_authorize() {
         "$svc_json" "${AGENT_ID:-}" "$name" "$port"
 }
 
+_svc_supervisorctl_pid_reachable() {
+    local timeout_seconds="${SVC_SUPERVISORCTL_TIMEOUT_SECONDS:-3}"
+    python3 - "$timeout_seconds" <<'PY'
+import subprocess
+import sys
+
+try:
+    timeout_seconds = float(sys.argv[1])
+except (TypeError, ValueError):
+    timeout_seconds = 3.0
+if timeout_seconds <= 0:
+    timeout_seconds = 3.0
+
+try:
+    result = subprocess.run(
+        [
+            "supervisorctl",
+            "-c",
+            "/tmp/supervisor/supervisord.conf",
+            "pid",
+        ],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        timeout=timeout_seconds,
+        check=False,
+    )
+except subprocess.TimeoutExpired:
+    print("[svc] supervisorctl pid probe timed out", file=sys.stderr)
+    raise SystemExit(1)
+except OSError:
+    raise SystemExit(1)
+raise SystemExit(result.returncode)
+PY
+}
+
+_svc_clear_stale_supervisor_state() {
+    local pidfile=/tmp/supervisor/supervisord.pid
+    local socket=/tmp/supervisor/supervisor.sock
+    local stale_pid=""
+    if [ ! -f "$pidfile" ]; then
+        return 0
+    fi
+    read -r stale_pid < "$pidfile" || true
+    case "$stale_pid" in
+        ''|*[!0-9]*) ;;
+        *)
+            if kill -0 "$stale_pid" 2>/dev/null; then
+                return 1
+            fi
+            ;;
+    esac
+    rm -f "$pidfile" "$socket" /tmp/.supervisord-ready
+    echo "[svc] cleared stale supervisord pid/socket state" >&2
+    return 0
+}
+
 _svc_ensure_supervisord_locked() {
     if [ -f /tmp/.supervisord-ready ]; then
-        if supervisorctl -c /tmp/supervisor/supervisord.conf pid \
-                >/dev/null 2>&1; then
+        if _svc_supervisorctl_pid_reachable; then
             return 0
         fi
         rm -f /tmp/.supervisord-ready
+        _svc_clear_stale_supervisor_state || true
     fi
     # Self-heal PATH: image-baked start.sh in older agent images
     # (e.g. vBeta-b928471b) did not inject ~/.local/bin into the
@@ -95,23 +152,24 @@ supervisor.rpcinterface_factory=supervisor.rpcinterface:make_main_rpcinterface
 [include]
 files = /tmp/supervisor/conf.d/*.conf
 CONF
-    if ! supervisorctl -c /tmp/supervisor/supervisord.conf pid \
-            >/dev/null 2>&1; then
-        if ! supervisord -c /tmp/supervisor/supervisord.conf; then
+    if ! _svc_supervisorctl_pid_reachable; then
+        _svc_clear_stale_supervisor_state || true
+        if ! supervisord -c /tmp/supervisor/supervisord.conf \
+                </dev/null \
+                >>/tmp/supervisor/supervisord-bootstrap.log 2>&1; then
             # A concurrent/external bootstrap may have won between our
             # initial pid probe and this start attempt.  Trust the control
             # socket, not the losing supervisord command's exit status.
-            if ! supervisorctl -c /tmp/supervisor/supervisord.conf pid \
-                    >/dev/null 2>&1; then
-                echo "[svc] supervisord failed to start" >&2
+            if ! _svc_supervisorctl_pid_reachable; then
+                echo "[svc] supervisord failed to start; see " \
+                    "/tmp/supervisor/supervisord-bootstrap.log" >&2
                 return 1
             fi
         else
             sleep 1
         fi
     fi
-    if ! supervisorctl -c /tmp/supervisor/supervisord.conf pid \
-            >/dev/null 2>&1; then
+    if ! _svc_supervisorctl_pid_reachable; then
         echo "[svc] supervisorctl cannot connect after supervisord start" >&2
         rm -f /tmp/.supervisord-ready
         return 1
