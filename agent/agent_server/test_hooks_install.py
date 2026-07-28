@@ -179,24 +179,82 @@ def test_create_app_does_not_wait_for_supervisor_prewarm(
     assert not optional_entered.is_set()
 
     async def run_startup() -> None:
-        await asyncio.wait_for(app.router.startup(), timeout=0.2)
-        assert await asyncio.to_thread(supervisor_entered.wait, 0.2)
-        assert await asyncio.to_thread(optional_entered.wait, 0.2)
-        release.set()
-        await asyncio.wait_for(
-            app.state.supervisor_prewarm_task,
-            timeout=2,
-        )
-        await asyncio.wait_for(
-            app.state.optional_runtime_prewarm_task,
-            timeout=2,
-        )
-        await app.router.shutdown()
+        async with app.router.lifespan_context(app):
+            assert await asyncio.to_thread(supervisor_entered.wait, 0.2)
+            assert await asyncio.to_thread(optional_entered.wait, 0.2)
+            release.set()
+            await asyncio.wait_for(
+                app.state.supervisor_prewarm_task,
+                timeout=2,
+            )
+            await asyncio.wait_for(
+                app.state.optional_runtime_prewarm_task,
+                timeout=2,
+            )
 
     try:
         asyncio.run(run_startup())
     finally:
         release.set()
+
+
+def test_real_a2a_wrapper_uses_lifespan_without_legacy_event_api(
+    tmp_path,
+    monkeypatch,
+):
+    """Production Starlette removed app.add_event_handler entirely."""
+    from a2a.server.apps.jsonrpc.fastapi_app import A2AFastAPI
+    from starlette.applications import Starlette
+
+    monkeypatch.setenv("WORKSPACE_DIR", str(tmp_path / "workspace"))
+    monkeypatch.setenv("AGENT_BOARD_PERSIST_DIR", str(tmp_path / "boards"))
+    from . import main as main_mod
+
+    supervisor_entered = threading.Event()
+    optional_entered = threading.Event()
+
+    def wait_for_cancel(entered, cancel_event=None):
+        entered.set()
+        assert cancel_event is not None
+        cancel_event.wait(timeout=2)
+        return False
+
+    monkeypatch.setattr(
+        hooks_mod,
+        "ensure_supervisor_runtime",
+        lambda cancel_event=None: wait_for_cancel(
+            supervisor_entered,
+            cancel_event,
+        ),
+    )
+    monkeypatch.setattr(
+        hooks_mod,
+        "prewarm_optional_runtime",
+        lambda cancel_event=None: wait_for_cancel(
+            optional_entered,
+            cancel_event,
+        ),
+    )
+    monkeypatch.setattr(hooks_mod, "ensure_workspace_shared_symlink", lambda: None)
+    monkeypatch.setattr(hooks_mod, "install_agent_hooks", lambda: None)
+    monkeypatch.setattr(hooks_mod, "install_svc_wrappers", lambda: None)
+
+    # Match FastAPI 0.135.3 / Starlette 1.0.0 while retaining the real
+    # A2A SDK builder and A2AFastAPI wrapper type.
+    monkeypatch.delattr(Starlette, "add_event_handler")
+
+    app = main_mod.create_app()
+
+    assert isinstance(app, A2AFastAPI)
+
+    async def exercise_lifespan() -> None:
+        async with app.router.lifespan_context(app):
+            assert await asyncio.to_thread(supervisor_entered.wait, 0.2)
+            assert await asyncio.to_thread(optional_entered.wait, 0.2)
+        assert app.state.supervisor_prewarm_task.done()
+        assert app.state.optional_runtime_prewarm_task.done()
+
+    asyncio.run(exercise_lifespan())
 
 
 def test_startup_marks_optional_prewarm_in_progress_atomically(
@@ -225,13 +283,12 @@ def test_startup_marks_optional_prewarm_in_progress_atomically(
     app = main_mod.create_app()
 
     async def exercise() -> None:
-        await app.router.startup()
-        assert hooks_mod.wait_optional_runtime_prewarm(0) is False
-        assert await asyncio.to_thread(entered.wait, 0.2)
-        release.set()
-        await app.state.optional_runtime_prewarm_task
-        assert hooks_mod.wait_optional_runtime_prewarm(0) is True
-        await app.router.shutdown()
+        async with app.router.lifespan_context(app):
+            assert hooks_mod.wait_optional_runtime_prewarm(0) is False
+            assert await asyncio.to_thread(entered.wait, 0.2)
+            release.set()
+            await app.state.optional_runtime_prewarm_task
+            assert hooks_mod.wait_optional_runtime_prewarm(0) is True
 
     try:
         asyncio.run(exercise())
@@ -280,10 +337,9 @@ def test_shutdown_cancels_and_awaits_prewarm_tasks(tmp_path, monkeypatch):
     app = main_mod.create_app()
 
     async def exercise() -> None:
-        await app.router.startup()
-        assert await asyncio.to_thread(supervisor_entered.wait, 0.2)
-        assert await asyncio.to_thread(optional_entered.wait, 0.2)
-        await asyncio.wait_for(app.router.shutdown(), timeout=1)
+        async with app.router.lifespan_context(app):
+            assert await asyncio.to_thread(supervisor_entered.wait, 0.2)
+            assert await asyncio.to_thread(optional_entered.wait, 0.2)
         assert app.state.supervisor_prewarm_task.done()
         assert app.state.optional_runtime_prewarm_task.done()
         assert app.state.supervisor_prewarm_task.result() is False
@@ -291,7 +347,10 @@ def test_shutdown_cancels_and_awaits_prewarm_tasks(tmp_path, monkeypatch):
         assert supervisor_cancelled.is_set()
         assert optional_cancelled.is_set()
 
-    asyncio.run(exercise())
+    async def run_with_timeout() -> None:
+        await asyncio.wait_for(exercise(), timeout=1)
+
+    asyncio.run(run_with_timeout())
 
 
 def test_optional_prewarm_cancel_terminates_child_process(

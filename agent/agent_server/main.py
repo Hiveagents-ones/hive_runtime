@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
@@ -229,8 +230,49 @@ def create_app():
     executor = HiveCoreAgentExecutor(board=board, wake_event=wake_event)
     handler = DefaultRequestHandler(executor, task_store)
 
+    @asynccontextmanager
+    async def _runtime_prewarm_lifespan(runtime_app):
+        """Own runtime prewarm tasks for the full ASGI lifespan."""
+        cancel_event = threading.Event()
+        runtime_app.state.runtime_prewarm_cancel_event = cancel_event
+
+        async def _run_optional_prewarm() -> bool:
+            success = False
+            try:
+                success = await asyncio.to_thread(
+                    prewarm_optional_runtime,
+                    cancel_event,
+                )
+                return success
+            finally:
+                finish_optional_runtime_prewarm(success)
+
+        # Close the Claude barrier before either worker can be scheduled.
+        begin_optional_runtime_prewarm()
+        runtime_app.state.supervisor_prewarm_task = asyncio.create_task(
+            asyncio.to_thread(ensure_supervisor_runtime, cancel_event),
+        )
+        runtime_app.state.optional_runtime_prewarm_task = asyncio.create_task(
+            _run_optional_prewarm(),
+        )
+        try:
+            yield
+        finally:
+            cancel_event.set()
+            tasks = [
+                runtime_app.state.supervisor_prewarm_task,
+                runtime_app.state.optional_runtime_prewarm_task,
+            ]
+            results = await asyncio.gather(
+                *tasks,
+                return_exceptions=True,
+            )
+            for result in results:
+                if isinstance(result, BaseException):
+                    logger.warning("Runtime prewarm task failed: %s", result)
+
     app_builder = A2AFastAPIApplication(agent_card, handler)
-    app = app_builder.build()
+    app = app_builder.build(lifespan=_runtime_prewarm_lifespan)
 
     # --- Extra endpoints (outside A2A spec) ---
 
@@ -244,59 +286,6 @@ def create_app():
         wrapper.mount("/", app)
         _add_extra_routes(wrapper, config)
         app = wrapper
-
-    async def _start_supervisor_prewarm() -> None:
-        # Do not await installation during ASGI startup: create_app and the
-        # startup hook must both return before the A2A health listener opens.
-        # svc-* keeps its own lazy _svc_ensure_supervisord fallback.
-        cancel_event = threading.Event()
-        app.state.runtime_prewarm_cancel_event = cancel_event
-
-        async def _run_optional_prewarm() -> bool:
-            success = False
-            try:
-                success = await asyncio.to_thread(
-                    prewarm_optional_runtime,
-                    cancel_event,
-                )
-                return success
-            finally:
-                finish_optional_runtime_prewarm(success)
-
-        # Close the barrier synchronously before the worker thread can run.
-        begin_optional_runtime_prewarm()
-        app.state.supervisor_prewarm_task = asyncio.create_task(
-            asyncio.to_thread(ensure_supervisor_runtime, cancel_event),
-        )
-        app.state.optional_runtime_prewarm_task = asyncio.create_task(
-            _run_optional_prewarm(),
-        )
-
-    async def _stop_prewarm_tasks() -> None:
-        cancel_event = getattr(
-            app.state,
-            "runtime_prewarm_cancel_event",
-            None,
-        )
-        if cancel_event is not None:
-            cancel_event.set()
-        tasks = [
-            task
-            for task in (
-                getattr(app.state, "supervisor_prewarm_task", None),
-                getattr(app.state, "optional_runtime_prewarm_task", None),
-            )
-            if task is not None
-        ]
-        if not tasks:
-            return
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-        for result in results:
-            if isinstance(result, BaseException):
-                logger.warning("Runtime prewarm task failed: %s", result)
-
-    app.add_event_handler("startup", _start_supervisor_prewarm)
-    app.add_event_handler("shutdown", _stop_prewarm_tasks)
 
     logger.info(
         "A2A Agent ready: role=%s, port=%d, skills=%s",
