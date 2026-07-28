@@ -34,9 +34,13 @@ _svc_authorize() {
         "$svc_json" "${AGENT_ID:-}" "$name" "$port"
 }
 
-_svc_ensure_supervisord() {
+_svc_ensure_supervisord_locked() {
     if [ -f /tmp/.supervisord-ready ]; then
-        return 0
+        if supervisorctl -c /tmp/supervisor/supervisord.conf pid \
+                >/dev/null 2>&1; then
+            return 0
+        fi
+        rm -f /tmp/.supervisord-ready
     fi
     # Self-heal PATH: image-baked start.sh in older agent images
     # (e.g. vBeta-b928471b) did not inject ~/.local/bin into the
@@ -91,13 +95,40 @@ supervisor.rpcinterface_factory=supervisor.rpcinterface:make_main_rpcinterface
 [include]
 files = /tmp/supervisor/conf.d/*.conf
 CONF
-    if ! supervisorctl -c /tmp/supervisor/supervisord.conf status \
+    if ! supervisorctl -c /tmp/supervisor/supervisord.conf pid \
             >/dev/null 2>&1; then
-        supervisord -c /tmp/supervisor/supervisord.conf
-        sleep 1
+        if ! supervisord -c /tmp/supervisor/supervisord.conf; then
+            # A concurrent/external bootstrap may have won between our
+            # initial pid probe and this start attempt.  Trust the control
+            # socket, not the losing supervisord command's exit status.
+            if ! supervisorctl -c /tmp/supervisor/supervisord.conf pid \
+                    >/dev/null 2>&1; then
+                echo "[svc] supervisord failed to start" >&2
+                return 1
+            fi
+        else
+            sleep 1
+        fi
+    fi
+    if ! supervisorctl -c /tmp/supervisor/supervisord.conf pid \
+            >/dev/null 2>&1; then
+        echo "[svc] supervisorctl cannot connect after supervisord start" >&2
+        rm -f /tmp/.supervisord-ready
+        return 1
     fi
     touch /tmp/.supervisord-ready
     return 0
+}
+
+_svc_ensure_supervisord() {
+    mkdir -p /tmp/supervisor
+    (
+        if ! flock -x 9; then
+            echo "[svc] failed to lock supervisor bootstrap" >&2
+            exit 1
+        fi
+        _svc_ensure_supervisord_locked
+    ) 9>/tmp/supervisor/.bootstrap.lock
 }
 
 # svc-start <name> <port> <cwd> <command...>
@@ -358,17 +389,25 @@ _install_superpowers() {
     return 1
 }
 
-# CLI entry: `bash bashrc-extra.sh --install-wrappers` → install svc-*
-# wrappers + superpowers plugin. Sourced usage (>> .bashrc or
+# CLI entry: `bash bashrc-extra.sh --ensure-supervisor` → prepare the
+# supervisord runtime in image-pinned sidecars after hot bundle extraction.
+# `bash bashrc-extra.sh --install-wrappers` → install svc-* wrappers only.
+# `bash bashrc-extra.sh --prewarm-optional` → install superpowers and attempt
+# the non-fatal Claude Code upgrade. Sourced usage (>> .bashrc or
 # `source bashrc-extra.sh`) → just define functions, do nothing extra.
+if [ "${BASH_SOURCE[0]:-}" = "${0:-}" ] && [ "${1:-}" = "--ensure-supervisor" ]; then
+    _svc_ensure_supervisord
+    exit $?
+fi
 if [ "${BASH_SOURCE[0]:-}" = "${0:-}" ] && [ "${1:-}" = "--install-wrappers" ]; then
     _install_svc_wrappers
-    rc=$?
+    exit $?
+fi
+if [ "${BASH_SOURCE[0]:-}" = "${0:-}" ] && [ "${1:-}" = "--prewarm-optional" ]; then
     _install_superpowers
     sp_rc=$?
     # v152 — non-fatal claude-code upgrade. Failure here doesn't block
     # the round (image-baked 2.1.81 still works, just lacks the fixes).
     _upgrade_claude_code || true
-    [ $rc -eq 0 ] && [ $sp_rc -eq 0 ]
-    exit $?
+    exit $sp_rc
 fi

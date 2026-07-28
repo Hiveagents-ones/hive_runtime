@@ -631,6 +631,7 @@ class ClaudeRunner:
         api_key: str = "",
         base_url: str = "",
         mcp_config: str = "",
+        strict_mcp_config: bool = False,
         phase: str = "",
         env: dict[str, str] | None = None,
         disable_thinking: bool = False,
@@ -656,6 +657,8 @@ class ClaudeRunner:
             base_url: Anthropic base URL.
             mcp_config: Pre-built MCP config JSON. If empty, builds
                 one with reflection MCP only.
+            strict_mcp_config: Add Claude Code's ``--strict-mcp-config``
+                flag so no MCP registrations outside ``mcp_config`` load.
             phase: Identifier for SSE events and reflection server.
             env: Extra environment variable overrides.
             disable_thinking: Set CLAUDE_CODE_DISABLE_THINKING=1.
@@ -721,6 +724,8 @@ class ClaudeRunner:
             # MCP config: use provided or build with reflection
             if not mcp_config:
                 mcp_config = self._build_mcp_config(phase=phase or "cli")
+            if strict_mcp_config:
+                cmd_parts.append("--strict-mcp-config")
             cmd_parts.extend(["--mcp-config", mcp_config])
 
         # ── Build environment ────────────────────────────────────

@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 
@@ -50,6 +51,283 @@ def _fake_commands(tmp_path: Path) -> tuple[Path, Path]:
         'printf "supervisorctl %s\\n" "$*" >> "$CALL_LOG"\n',
     )
     return fake_bin, call_log
+
+
+def _run_supervisor_ensure(
+    tmp_path: Path,
+    *,
+    ready_exists: bool = False,
+    supervisord_rc: int = 0,
+    supervisorctl_recovers: bool = False,
+    pid_connected: bool = False,
+) -> tuple[subprocess.CompletedProcess[str], Path, str]:
+    """Run the real shell function with its /tmp paths isolated."""
+    runtime_dir = tmp_path / "supervisor"
+    ready_file = tmp_path / ".supervisord-ready"
+    started_file = tmp_path / "supervisord-started"
+    calls_file = tmp_path / "supervisor-calls.log"
+    if ready_exists:
+        ready_file.touch()
+
+    isolated_script = tmp_path / "bashrc-extra.sh"
+    source = BASHRC_EXTRA.read_text(encoding="utf-8")
+    source = source.replace("/tmp/.supervisord-ready", str(ready_file))
+    source = source.replace("/tmp/supervisor", str(runtime_dir))
+    isolated_script.write_text(source, encoding="utf-8")
+
+    fake_bin = tmp_path / "supervisor-bin"
+    fake_bin.mkdir()
+    _write_executable(
+        fake_bin / "flock",
+        (
+            f'exec "{sys.executable}" -c '
+            "'import fcntl, sys; fcntl.flock(int(sys.argv[-1]), fcntl.LOCK_EX)' "
+            '"$@"\n'
+        ),
+    )
+    _write_executable(
+        fake_bin / "supervisorctl",
+        (
+            'printf "supervisorctl %s\\n" "$*" >> "$CALL_LOG"\n'
+            'case " $* " in\n'
+            '  *" pid "*)\n'
+            '    if [ "$PID_CONNECTED" = "1" ] || '
+            '{ [ "$CTL_RECOVERS" = "1" ] && [ -f "$STARTED_FILE" ]; }; then\n'
+            '      echo 12345\n'
+            '      exit 0\n'
+            '    fi\n'
+            '    ;;\n'
+            '  *" status "*)\n'
+            '    if [ "$CTL_RECOVERS" = "1" ] && [ -f "$STARTED_FILE" ]; then\n'
+            '      exit 0\n'
+            '    fi\n'
+            '    ;;\n'
+            'esac\n'
+            'exit 1\n'
+        ),
+    )
+    _write_executable(
+        fake_bin / "supervisord",
+        (
+            'printf "supervisord %s\\n" "$*" >> "$CALL_LOG"\n'
+            f'touch "$STARTED_FILE"\nexit {supervisord_rc}\n'
+        ),
+    )
+    env = {
+        **os.environ,
+        "HOME": str(tmp_path / "home"),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+        "CALL_LOG": str(calls_file),
+        "STARTED_FILE": str(started_file),
+        "CTL_RECOVERS": "1" if supervisorctl_recovers else "0",
+        "PID_CONNECTED": "1" if pid_connected else "0",
+    }
+    result = subprocess.run(
+        [
+            "bash",
+            "-c",
+            f'source "{isolated_script}"; _svc_ensure_supervisord',
+        ],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=10,
+    )
+    calls = calls_file.read_text(encoding="utf-8") if calls_file.exists() else ""
+    return result, ready_file, calls
+
+
+def _run_bashrc_cli(
+    tmp_path: Path,
+    option: str,
+    *,
+    plugin_rc: int = 0,
+    upgrade_rc: int = 0,
+) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+    """Exercise the real CLI dispatch with slow functions replaced."""
+    call_log = tmp_path / "bashrc-cli-calls.log"
+    script = tmp_path / "bashrc-cli.sh"
+    source = BASHRC_EXTRA.read_text(encoding="utf-8")
+    marker = "# CLI entry:"
+    overrides = f'''\
+_install_svc_wrappers() {{ echo wrappers >> "$CALL_LOG"; return 0; }}
+_install_superpowers() {{ echo superpowers >> "$CALL_LOG"; return {plugin_rc}; }}
+_upgrade_claude_code() {{ echo upgrade >> "$CALL_LOG"; return {upgrade_rc}; }}
+'''
+    script.write_text(
+        source.replace(marker, overrides + marker, 1),
+        encoding="utf-8",
+    )
+    result = subprocess.run(
+        ["bash", str(script), option],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "CALL_LOG": str(call_log)},
+        timeout=10,
+    )
+    calls = (
+        call_log.read_text(encoding="utf-8").splitlines()
+        if call_log.exists()
+        else []
+    )
+    return result, calls
+
+
+def test_install_wrappers_cli_skips_optional_prewarm(tmp_path: Path) -> None:
+    result, calls = _run_bashrc_cli(tmp_path, "--install-wrappers")
+
+    assert result.returncode == 0, result.stderr
+    assert calls == ["wrappers"]
+
+
+def test_optional_prewarm_keeps_upgrade_failure_nonfatal(tmp_path: Path) -> None:
+    result, calls = _run_bashrc_cli(
+        tmp_path,
+        "--prewarm-optional",
+        upgrade_rc=9,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert calls == ["superpowers", "upgrade"]
+
+
+def test_optional_prewarm_surfaces_plugin_failure(tmp_path: Path) -> None:
+    result, calls = _run_bashrc_cli(
+        tmp_path,
+        "--prewarm-optional",
+        plugin_rc=7,
+    )
+
+    assert result.returncode != 0
+    assert calls == ["superpowers", "upgrade"]
+
+
+def test_supervisor_ready_sentinel_is_revalidated(tmp_path: Path) -> None:
+    result, ready_file, calls = _run_supervisor_ensure(
+        tmp_path,
+        ready_exists=True,
+    )
+
+    assert result.returncode != 0
+    assert not ready_file.exists()
+    assert "supervisorctl" in calls
+
+
+def test_supervisor_ready_reused_when_daemon_pid_is_reachable(
+    tmp_path: Path,
+) -> None:
+    """Stopped children make status nonzero but do not mean daemon death."""
+    result, ready_file, calls = _run_supervisor_ensure(
+        tmp_path,
+        ready_exists=True,
+        pid_connected=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert ready_file.exists()
+    assert " pid" in calls
+    assert not any(
+        line.startswith("supervisord ")
+        for line in calls.splitlines()
+    )
+
+
+def test_supervisor_start_failure_does_not_write_ready(tmp_path: Path) -> None:
+    result, ready_file, calls = _run_supervisor_ensure(
+        tmp_path,
+        supervisord_rc=7,
+    )
+
+    assert result.returncode != 0
+    assert not ready_file.exists()
+    assert "supervisord" in calls
+
+
+def test_supervisor_start_failure_accepts_concurrent_recovery(
+    tmp_path: Path,
+) -> None:
+    result, ready_file, calls = _run_supervisor_ensure(
+        tmp_path,
+        supervisord_rc=7,
+        supervisorctl_recovers=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert ready_file.exists()
+    assert calls.count("supervisorctl") >= 2
+
+
+def test_supervisor_bootstrap_is_serialized_across_processes(
+    tmp_path: Path,
+) -> None:
+    runtime_dir = tmp_path / "supervisor"
+    ready_file = tmp_path / ".supervisord-ready"
+    started_file = tmp_path / "supervisord-started"
+    calls_file = tmp_path / "supervisor-calls.log"
+    isolated_script = tmp_path / "bashrc-extra.sh"
+    source = BASHRC_EXTRA.read_text(encoding="utf-8")
+    source = source.replace("/tmp/.supervisord-ready", str(ready_file))
+    source = source.replace("/tmp/supervisor", str(runtime_dir))
+    isolated_script.write_text(source, encoding="utf-8")
+
+    fake_bin = tmp_path / "supervisor-bin"
+    fake_bin.mkdir()
+    _write_executable(
+        fake_bin / "flock",
+        (
+            f'exec "{sys.executable}" -c '
+            "'import fcntl, sys; fcntl.flock(int(sys.argv[-1]), fcntl.LOCK_EX)' "
+            '"$@"\n'
+        ),
+    )
+    _write_executable(
+        fake_bin / "supervisorctl",
+        (
+            'printf "supervisorctl %s\\n" "$*" >> "$CALL_LOG"\n'
+            '[ -f "$STARTED_FILE" ] && echo 12345 && exit 0\n'
+            'exit 1\n'
+        ),
+    )
+    _write_executable(
+        fake_bin / "supervisord",
+        (
+            'printf "supervisord %s\\n" "$*" >> "$CALL_LOG"\n'
+            'sleep 0.2\n'
+            'touch "$STARTED_FILE"\n'
+        ),
+    )
+    env = {
+        **os.environ,
+        "HOME": str(tmp_path / "home"),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+        "CALL_LOG": str(calls_file),
+        "STARTED_FILE": str(started_file),
+    }
+    command = [
+        "bash",
+        "-c",
+        f'source "{isolated_script}"; _svc_ensure_supervisord',
+    ]
+    first = subprocess.Popen(command, env=env)
+    second = subprocess.Popen(command, env=env)
+    assert first.wait(timeout=3) == 0
+    assert second.wait(timeout=3) == 0
+
+    calls = calls_file.read_text(encoding="utf-8").splitlines()
+    assert sum(line.startswith("supervisord ") for line in calls) == 1
+
+
+def test_supervisor_ready_written_after_control_socket_recovers(
+    tmp_path: Path,
+) -> None:
+    result, ready_file, calls = _run_supervisor_ensure(
+        tmp_path,
+        supervisorctl_recovers=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert ready_file.exists()
+    assert calls.count("supervisorctl") >= 2
 
 
 def _run_svc(

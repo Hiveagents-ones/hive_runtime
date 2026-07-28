@@ -33,6 +33,8 @@ from a2a.types import (
 )
 from a2a.utils import new_agent_text_message, new_task
 
+from ._hooks import wait_optional_runtime_prewarm
+
 logger = logging.getLogger(__name__)
 
 # Tools the critic must not invoke. Mirrors
@@ -45,6 +47,7 @@ CRITIC_DISALLOWED_TOOLS = [
     "Write",
     "MultiEdit",
     "NotebookEdit",
+    "Bash",
     "WebFetch",
     "WebSearch",
 ]
@@ -64,6 +67,77 @@ _USER_GATE_APPROVED = "user_gate_preflight_approved"
 _USER_GATE_ROUND_ID = "execution_round_id"
 _USER_GATE_REQUEST_ID = "user_gate_preflight_request_id"
 _USER_GATE_QUESTION_DIGEST = "user_gate_preflight_question_digest"
+_SERVICE_ENV_KEYS = {"MY_SERVICE_PORT"}
+
+
+def _allow_mcp_servers(
+    mcp_config: str,
+    server_names: set[str],
+) -> str:
+    """Return an MCP config containing only the named registrations."""
+    try:
+        config = json.loads(mcp_config or "{}")
+    except (json.JSONDecodeError, TypeError):
+        config = {}
+    if not isinstance(config, dict):
+        config = {}
+    servers = config.get("mcpServers")
+    if not isinstance(servers, dict):
+        servers = {}
+    else:
+        servers = dict(servers)
+    config["mcpServers"] = {
+        name: server
+        for name, server in servers.items()
+        if name in server_names
+    }
+    return json.dumps(config, ensure_ascii=False)
+
+
+def _refresh_service_environment(
+    services_path: str = "/workspace/shared/services.json",
+    agent_id: str | None = None,
+) -> dict[str, str]:
+    """Refresh late-bound service ports in the sidecar process env."""
+    for old_key in tuple(_SERVICE_ENV_KEYS):
+        os.environ.pop(old_key, None)
+
+    if not os.path.isfile(services_path):
+        return {}
+
+    try:
+        from .service_ownership import environment_lines
+
+        assignments = environment_lines(
+            services_path,
+            agent_id if agent_id is not None else os.environ.get(
+                "AGENT_ID", "",
+            ),
+        )
+    except Exception as exc:
+        logger.warning("[service-env] refresh failed: %s", exc)
+        return {}
+
+    applied: dict[str, str] = {}
+    for assignment in assignments:
+        key, separator, value = str(assignment).partition("=")
+        if (
+            separator != "="
+            or not key
+            or key != key.upper()
+            or key[0].isdigit()
+            or not key.replace("_", "").isalnum()
+        ):
+            continue
+        os.environ[key] = value
+        _SERVICE_ENV_KEYS.add(key)
+        applied[key] = value
+    logger.info(
+        "[service-env] refreshed for %s: %s",
+        agent_id or os.environ.get("AGENT_ID", ""),
+        sorted(applied),
+    )
+    return applied
 
 
 async def _resolve_board_confirmation(question: str, role: str) -> str:
@@ -314,6 +388,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
         updater: TaskUpdater,
     ) -> None:
         """Execute a single task (legacy A2A-per-node mode)."""
+        _refresh_service_environment()
         # Report WORKING
         await event_queue.enqueue_event(
             TaskStatusUpdateEvent(
@@ -476,6 +551,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
             ensure_workspace_shared_symlink()
         except Exception as exc:
             logger.debug("[shared-symlink] board entry re-ensure skipped: %s", exc)
+        _refresh_service_environment()
 
         board = self.board
         total_elapsed = 0.0
@@ -681,6 +757,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
 
             # Execute
             start = time.monotonic()
+            _refresh_service_environment()
             result = await self._run_claude_code(prompt, event_queue, task)
             elapsed = time.monotonic() - start
             total_elapsed += elapsed
@@ -1072,6 +1149,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
             ensure_workspace_shared_symlink()
         except Exception as exc:
             logger.debug("[shared-symlink] cleanup re-ensure skipped: %s", exc)
+        _refresh_service_environment()
 
     async def _run_completion_gate(
         self, gate_cmd: str,
@@ -1424,6 +1502,8 @@ class HiveCoreAgentExecutor(AgentExecutor):
             prompt, event_queue, task,
             raw_prompt=True,
             disallowed_tools=CRITIC_DISALLOWED_TOOLS,
+            allowed_mcp_servers={"reflection"},
+            strict_mcp_config=True,
             max_turns=20,
             idle_timeout_override=180,
             phase="plan-critique-prose",
@@ -1464,6 +1544,8 @@ class HiveCoreAgentExecutor(AgentExecutor):
             prompt, event_queue, task,
             raw_prompt=True,
             disallowed_tools=PLAN_DISALLOWED_TOOLS,
+            allowed_mcp_servers={"reflection"},
+            strict_mcp_config=True,
             max_turns=20,
             idle_timeout_override=180,
             phase="plan-critique-plan",
@@ -1604,6 +1686,8 @@ class HiveCoreAgentExecutor(AgentExecutor):
         max_turns: int = 0,
         raw_prompt: bool = False,
         disallowed_tools: list[str] | None = None,
+        allowed_mcp_servers: set[str] | None = None,
+        strict_mcp_config: bool = False,
         idle_timeout_override: int | None = None,
         phase: str | None = None,
     ) -> dict[str, Any]:
@@ -1618,6 +1702,10 @@ class HiveCoreAgentExecutor(AgentExecutor):
             disallowed_tools: List of tool names the CLI must reject
                 (forwarded as ``--disallowed-tools``). Forces a
                 read-only contract at the tool-use layer.
+            allowed_mcp_servers: When set, the only MCP server names kept in
+                this invocation's merged config before starting the CLI.
+            strict_mcp_config: Forward Claude Code's strict MCP flag so it
+                ignores registrations outside the supplied config.
             idle_timeout_override: When set, overrides the
                 ``CLAUDE_CODE_IDLE_TIMEOUT`` env-derived default.
                 Lets short-lived phases (critic) finish faster.
@@ -1627,6 +1715,28 @@ class HiveCoreAgentExecutor(AgentExecutor):
         Returns:
             dict with keys: success, output, error, usage.
         """
+        prewarm_timeout = float(os.environ.get(
+            "OPTIONAL_RUNTIME_PREWARM_WAIT_TIMEOUT",
+            "180",
+        ))
+        prewarm_ready = await asyncio.to_thread(
+            wait_optional_runtime_prewarm,
+            prewarm_timeout,
+        )
+        if not prewarm_ready:
+            logger.error(
+                "[%s] optional runtime prewarm did not finish within %.1fs",
+                self.role,
+                prewarm_timeout,
+            )
+            return {
+                "success": False,
+                "output": "",
+                "error": "Optional runtime prewarm timed out",
+                "usage": {},
+                "error_type": "runtime_prewarm_timeout",
+            }
+
         # Build the full prompt with workspace constraint
         prompt = task_description if raw_prompt else self._build_prompt(
             task_description,
@@ -1669,6 +1779,11 @@ class HiveCoreAgentExecutor(AgentExecutor):
             merged_mcp = runner._build_mcp_config(
                 phase=self.role or "agent", extra_mcp=agent_mcp,
             )
+            if allowed_mcp_servers is not None:
+                merged_mcp = _allow_mcp_servers(
+                    merged_mcp,
+                    allowed_mcp_servers,
+                )
             result = await runner.run(
                 prompt,
                 cwd=self.working_dir,
@@ -1678,6 +1793,7 @@ class HiveCoreAgentExecutor(AgentExecutor):
                 api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
                 base_url=os.environ.get("ANTHROPIC_BASE_URL", ""),
                 mcp_config=merged_mcp,
+                strict_mcp_config=strict_mcp_config,
                 phase=phase or self.role,
                 on_tool_call=_on_tool_call,
                 disallowed_tools=disallowed_tools or [],

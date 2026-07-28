@@ -13,7 +13,11 @@ board context conflicted with the ``[PLAN_CRITIQUE_REQUIRED]``
 describe-only contract. Fix: dedicated handler with read-only locks
 (mirrors critic).
 """
-from unittest.mock import MagicMock
+import json
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 
 def test_is_plan_query_true_with_marker():
@@ -75,5 +79,50 @@ def test_plan_disallows_confirmation_tools():
     """Read-only planners describe the gate; only workers may open it."""
     from agent_server.executor import PLAN_DISALLOWED_TOOLS
 
+    assert "Bash" in PLAN_DISALLOWED_TOOLS
     assert "request_confirmation" in PLAN_DISALLOWED_TOOLS
     assert "mcp__user-gate__request_confirmation" in PLAN_DISALLOWED_TOOLS
+
+
+def test_plan_mcp_config_allows_reflection_only():
+    """Planner isolation must drop every non-reflection MCP server."""
+    from agent_server import executor as executor_module
+
+    config = json.dumps({
+        "mcpServers": {
+            "reflection": {"command": "reflection"},
+            "user-gate": {"command": "user-gate"},
+            "playwright": {"command": "playwright"},
+            "dynamic-tool": {"command": "dynamic-tool"},
+        },
+    })
+    allow_only = getattr(executor_module, "_allow_mcp_servers", None)
+
+    assert allow_only is not None
+    filtered = json.loads(allow_only(config, {"reflection"}))
+
+    assert set(filtered["mcpServers"]) == {"reflection"}
+
+
+@pytest.mark.asyncio
+async def test_plan_handler_passes_reflection_mcp_allowlist():
+    from agent_server.executor import HiveCoreAgentExecutor
+
+    worker = HiveCoreAgentExecutor.__new__(HiveCoreAgentExecutor)
+    worker.role = "planner"
+    worker._run_claude_code = AsyncMock(return_value={
+        "success": True,
+        "output": "plan",
+    })
+    event_queue = SimpleNamespace(enqueue_event=AsyncMock())
+    updater = SimpleNamespace(
+        complete=AsyncMock(),
+        failed=AsyncMock(),
+    )
+    task = SimpleNamespace(id="task-plan", context_id="ctx-plan")
+
+    await worker._handle_plan_query("plan", event_queue, task, updater)
+
+    kwargs = worker._run_claude_code.await_args.kwargs
+    assert kwargs["allowed_mcp_servers"] == {"reflection"}
+    assert kwargs["strict_mcp_config"] is True

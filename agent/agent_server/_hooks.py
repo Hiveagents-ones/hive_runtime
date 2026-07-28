@@ -18,7 +18,11 @@ from __future__ import annotations
 import json
 import logging
 import os
+import signal
 import shutil
+import subprocess
+import threading
+import time
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -32,13 +36,42 @@ SETTINGS_PATH = os.path.expanduser("~/.claude/settings.json")
 # within the same file, but does NOT merge across precedence levels
 # — project-level wins wholesale.
 WORKSPACE_DIR = os.environ.get("WORKSPACE_DIR", "/workspace")
+BASHRC_EXTRA_PATH = "/opt/orchestrator/agent-config/bashrc-extra.sh"
+
+_OPTIONAL_RUNTIME_PREWARM_DONE = threading.Event()
+_OPTIONAL_RUNTIME_PREWARM_DONE.set()
+_OPTIONAL_RUNTIME_PREWARM_LOCK = threading.Lock()
+_OPTIONAL_RUNTIME_PREWARM_STATE = "idle"
+
+
+def begin_optional_runtime_prewarm() -> None:
+    """Close the Claude launch barrier before scheduling prewarm work."""
+    global _OPTIONAL_RUNTIME_PREWARM_STATE
+    with _OPTIONAL_RUNTIME_PREWARM_LOCK:
+        _OPTIONAL_RUNTIME_PREWARM_STATE = "in_progress"
+        _OPTIONAL_RUNTIME_PREWARM_DONE.clear()
+
+
+def finish_optional_runtime_prewarm(success: bool) -> None:
+    """Publish a terminal prewarm state and release Claude launches."""
+    global _OPTIONAL_RUNTIME_PREWARM_STATE
+    with _OPTIONAL_RUNTIME_PREWARM_LOCK:
+        _OPTIONAL_RUNTIME_PREWARM_STATE = (
+            "succeeded" if success else "failed"
+        )
+        _OPTIONAL_RUNTIME_PREWARM_DONE.set()
+
+
+def wait_optional_runtime_prewarm(timeout: float) -> bool:
+    """Wait until optional runtime mutation is no longer in progress."""
+    return _OPTIONAL_RUNTIME_PREWARM_DONE.wait(timeout=max(0.0, timeout))
 
 
 def install_agent_hooks() -> None:
-    """Copy hook scripts from bundle and merge into settings.json.
+    """Copy hook scripts while workspace_manager owns registration.
 
-    Idempotent: safe to call on every agent startup.  Does not
-    overwrite non-hook keys in settings.json.
+    Idempotent: safe to call on every agent startup.  Deliberately
+    leaves the lower-precedence user settings.json untouched.
     """
     bundle_dir = Path(BUNDLE_HOOKS_DIR)
     if not bundle_dir.is_dir():
@@ -156,6 +189,144 @@ def ensure_workspace_shared_symlink() -> None:
         logger.warning("[shared-symlink] rebuild failed: %s", exc)
 
 
+def _terminate_bundle_process(
+    proc: subprocess.Popen[str],
+) -> tuple[str, str]:
+    """Terminate the whole bundle-command process group and reap it."""
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    except OSError:
+        proc.terminate()
+    try:
+        return proc.communicate(timeout=5)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        except OSError:
+            proc.kill()
+        return proc.communicate()
+
+
+def _run_bundle_command(
+    option: str,
+    *,
+    timeout: float,
+    cancel_event: threading.Event | None,
+) -> tuple[int, str, str, bool]:
+    """Run a hot-bundle command, optionally supporting cooperative cancel."""
+    args = ["bash", BASHRC_EXTRA_PATH, option]
+    if cancel_event is None:
+        proc = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+        return proc.returncode, proc.stdout, proc.stderr, False
+
+    proc = subprocess.Popen(
+        args,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    deadline = time.monotonic() + timeout
+    while True:
+        if cancel_event.is_set():
+            stdout, stderr = _terminate_bundle_process(proc)
+            return proc.returncode or -signal.SIGTERM, stdout, stderr, True
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            stdout, stderr = _terminate_bundle_process(proc)
+            raise subprocess.TimeoutExpired(
+                args,
+                timeout,
+                output=stdout,
+                stderr=stderr,
+            )
+        try:
+            stdout, stderr = proc.communicate(timeout=min(0.1, remaining))
+            return proc.returncode, stdout, stderr, False
+        except subprocess.TimeoutExpired:
+            continue
+
+
+def ensure_supervisor_runtime(
+    cancel_event: threading.Event | None = None,
+) -> bool:
+    """Install and start supervisord through the hot-bundle entrypoint."""
+    if not os.path.isfile(BASHRC_EXTRA_PATH):
+        logger.warning(
+            "[svc] bashrc-extra.sh missing at %s — skip supervisor bootstrap",
+            BASHRC_EXTRA_PATH,
+        )
+        return False
+    try:
+        returncode, stdout, stderr, cancelled = _run_bundle_command(
+            "--ensure-supervisor",
+            timeout=180,
+            cancel_event=cancel_event,
+        )
+    except Exception as exc:
+        logger.warning("[svc] supervisor bootstrap failed: %s", exc)
+        return False
+    for line in (stdout + stderr).splitlines():
+        line = line.strip()
+        if line:
+            logger.info("[svc] %s", line)
+    if cancelled:
+        logger.info("[svc] supervisor bootstrap cancelled")
+        return False
+    if returncode != 0:
+        logger.warning(
+            "[svc] supervisor bootstrap exited rc=%d",
+            returncode,
+        )
+        return False
+    return True
+
+
+def prewarm_optional_runtime(
+    cancel_event: threading.Event | None = None,
+) -> bool:
+    """Install optional plugin/CLI updates after the A2A listener starts."""
+    if not os.path.isfile(BASHRC_EXTRA_PATH):
+        logger.warning(
+            "[runtime-prewarm] bashrc-extra.sh missing at %s",
+            BASHRC_EXTRA_PATH,
+        )
+        return False
+    try:
+        returncode, stdout, stderr, cancelled = _run_bundle_command(
+            "--prewarm-optional",
+            timeout=180,
+            cancel_event=cancel_event,
+        )
+    except Exception as exc:
+        logger.warning("[runtime-prewarm] optional install failed: %s", exc)
+        return False
+    for line in (stdout + stderr).splitlines():
+        line = line.strip()
+        if line:
+            logger.info("[runtime-prewarm] %s", line)
+    if cancelled:
+        logger.info("[runtime-prewarm] optional install cancelled")
+        return False
+    if returncode != 0:
+        logger.warning(
+            "[runtime-prewarm] optional install exited rc=%d",
+            returncode,
+        )
+        return False
+    return True
+
+
 def install_svc_wrappers() -> None:
     """Install /usr/local/bin/svc-* wrappers in the sidecar container.
 
@@ -173,7 +344,7 @@ def install_svc_wrappers() -> None:
     """
     import subprocess
 
-    extra = "/opt/orchestrator/agent-config/bashrc-extra.sh"
+    extra = BASHRC_EXTRA_PATH
     if not os.path.isfile(extra):
         logger.warning(
             "[svc] bashrc-extra.sh missing at %s — skip wrapper install",
@@ -181,14 +352,11 @@ def install_svc_wrappers() -> None:
         )
         return
     try:
-        # v152 — bumped from 30 to 180s. Old budget covered svc-wrapper
-        # install + superpowers cp (a few seconds), but the hook now
-        # also runs `_upgrade_claude_code` which calls npm install -g
-        # @anthropic-ai/claude-code@<ver> — that can take 30-90s on a
-        # cold cache pulling 50MB from npmmirror.
+        # This synchronous readiness path only installs tiny wrapper files.
+        # Optional plugin/Claude upgrades run in prewarm_optional_runtime().
         proc = subprocess.run(
             ["bash", extra, "--install-wrappers"],
-            capture_output=True, text=True, timeout=180, check=False,
+            capture_output=True, text=True, timeout=30, check=False,
         )
     except Exception as exc:
         logger.warning("[svc] wrapper install failed: %s", exc)
