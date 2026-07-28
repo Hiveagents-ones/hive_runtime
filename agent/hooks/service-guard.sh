@@ -490,6 +490,427 @@ EOF
     exit 2
 fi
 
+# ── Bounded network probe guard ──────────────────────────────────────
+# A read-only HTTP probe can still occupy an agent turn forever when the
+# target accepts a connection but never completes the response.  Require a
+# positive curl/wget timeout, either on the client itself or through the
+# coreutils timeout wrapper.  Parse executable tokens instead of grepping so
+# documentation searches and quoted examples remain allowed.
+UNBOUNDED_NETWORK_PROBE=$(SG_COMMAND="$COMMAND" python3 - <<'PY'
+import os
+import re
+import shlex
+
+
+_SEPARATORS = set(";&|()<>{}")
+_CONTROL_WORDS = {
+    "!", "do", "done", "elif", "else", "fi", "if", "then",
+    "until", "while", "{", "}",
+}
+_DURATION = re.compile(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)[smhd]?")
+
+
+def _tokens(text):
+    lexer = shlex.shlex(
+        text,
+        posix=True,
+        punctuation_chars=";&|()<>{}",
+    )
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    return list(lexer)
+
+
+def _segments(text):
+    current = []
+    for token in _tokens(text):
+        if token and set(token) <= _SEPARATORS:
+            if current:
+                yield current
+                current = []
+        else:
+            current.append(token)
+    if current:
+        yield current
+
+
+def _command_name(token):
+    return token.rsplit("/", 1)[-1]
+
+
+def _is_assignment(token):
+    name, separator, _ = token.partition("=")
+    return (
+        bool(separator)
+        and bool(name)
+        and not name[0].isdigit()
+        and name.replace("_", "a").isalnum()
+    )
+
+
+def _is_redirection(token):
+    return bool(token) and set(token) <= set("<>&")
+
+
+def _skip_prefix(tokens, cursor=0):
+    while cursor < len(tokens):
+        token = tokens[cursor]
+        if token in _CONTROL_WORDS or _is_assignment(token):
+            cursor += 1
+            continue
+        if (
+            token.isdigit()
+            and cursor + 1 < len(tokens)
+            and _is_redirection(tokens[cursor + 1])
+        ):
+            cursor += 1
+        if cursor < len(tokens) and _is_redirection(tokens[cursor]):
+            cursor += 1
+            if cursor < len(tokens):
+                cursor += 1
+            continue
+        break
+    return cursor
+
+
+def _skip_options(tokens, cursor, options_with_value):
+    while cursor < len(tokens):
+        token = tokens[cursor]
+        if token == "--":
+            return cursor + 1
+        if not token.startswith("-") or token == "-":
+            return cursor
+        option = token.split("=", 1)[0]
+        cursor += 1
+        if (
+            option in options_with_value
+            and "=" not in token
+            and cursor < len(tokens)
+        ):
+            cursor += 1
+    return cursor
+
+
+def _positive_duration(value):
+    if not _DURATION.fullmatch(value):
+        return False
+    return float(value[:-1] if value[-1:] in "smhd" else value) > 0
+
+
+def _env_argv(tokens):
+    cursor = 1
+    while cursor < len(tokens):
+        token = tokens[cursor]
+        if token == "--":
+            return tokens[cursor + 1:]
+        if token in {"-u", "--unset", "-C", "--chdir"}:
+            cursor += 2
+            continue
+        if token.startswith("-") and token != "-":
+            cursor += 1
+            continue
+        if _is_assignment(token):
+            cursor += 1
+            continue
+        return tokens[cursor:]
+    return []
+
+
+def _unwrap(tokens, inherited_timeout=False):
+    timeout_is_bounded = inherited_timeout
+    wrappers = {
+        "exec": {"-a"},
+        "nice": {"--adjustment", "-n"},
+        "sudo": {"-C", "-D", "-g", "-h", "-p", "-R", "-T", "-u"},
+        "time": {"--format", "--output", "-f", "-o"},
+    }
+    while tokens:
+        cursor = _skip_prefix(tokens)
+        tokens = tokens[cursor:]
+        if not tokens:
+            return [], timeout_is_bounded
+        command = _command_name(tokens[0])
+        if command == "env":
+            tokens = _env_argv(tokens)
+            continue
+        if command == "command":
+            cursor = 1
+            while cursor < len(tokens):
+                option = tokens[cursor]
+                if option == "--":
+                    cursor += 1
+                    break
+                if not option.startswith("-") or option == "-":
+                    break
+                option_body = option[1:]
+                if "v" in option_body or "V" in option_body:
+                    return [], timeout_is_bounded
+                if set(option_body) - {"p"}:
+                    return [], timeout_is_bounded
+                cursor += 1
+            tokens = tokens[cursor:]
+            continue
+        if command == "timeout":
+            cursor = _skip_options(
+                tokens,
+                1,
+                {"--kill-after", "--signal", "-k", "-s"},
+            )
+            if cursor >= len(tokens):
+                return [], timeout_is_bounded
+            timeout_is_bounded = (
+                timeout_is_bounded or _positive_duration(tokens[cursor])
+            )
+            tokens = tokens[cursor + 1:]
+            continue
+        if command not in wrappers:
+            return tokens, timeout_is_bounded
+        cursor = _skip_options(tokens, 1, wrappers[command])
+        tokens = tokens[cursor:]
+    return [], timeout_is_bounded
+
+
+def _short_option_value(token, short_option, flag_options):
+    option_body = token[1:]
+    target = short_option[1:]
+    for position, option in enumerate(option_body):
+        if option == target:
+            return True, option_body[position + 1:]
+        if option not in flag_options:
+            return False, ""
+    return False, ""
+
+
+def _has_positive_option(
+    args,
+    long_option,
+    short_option,
+    short_flag_options,
+):
+    last_value = None
+    cursor = 0
+    while cursor < len(args):
+        token = args[cursor]
+        if token == "--":
+            break
+        if token in {long_option, short_option}:
+            last_value = args[cursor + 1] if cursor + 1 < len(args) else ""
+            cursor += 2
+            continue
+        elif token.startswith(long_option + "="):
+            last_value = token.split("=", 1)[1]
+        elif token.startswith("-") and not token.startswith("--"):
+            matched, attached = _short_option_value(
+                token,
+                short_option,
+                short_flag_options,
+            )
+            if matched:
+                if attached:
+                    last_value = attached
+                else:
+                    last_value = (
+                        args[cursor + 1]
+                        if cursor + 1 < len(args)
+                        else ""
+                    )
+                    cursor += 1
+        cursor += 1
+    return last_value is not None and _positive_duration(last_value)
+
+
+def _backtick_commands(text):
+    in_single = False
+    in_double = False
+    escaped = False
+    command = None
+    for char in text:
+        if command is not None:
+            if escaped:
+                command.append(char)
+                escaped = False
+            elif char == "\\":
+                command.append(char)
+                escaped = True
+            elif char == "`":
+                yield "".join(command)
+                command = None
+            else:
+                command.append(char)
+            continue
+        if escaped:
+            escaped = False
+        elif char == "\\" and not in_single:
+            escaped = True
+        elif char == "'" and not in_double:
+            in_single = not in_single
+        elif char == '"' and not in_single:
+            in_double = not in_double
+        elif char == "`" and not in_single:
+            command = []
+
+
+def _dollar_commands(text):
+    in_single = False
+    in_double = False
+    escaped = False
+    cursor = 0
+    while cursor + 1 < len(text):
+        char = text[cursor]
+        if escaped:
+            escaped = False
+            cursor += 1
+            continue
+        if char == "\\" and not in_single:
+            escaped = True
+            cursor += 1
+            continue
+        if char == "'" and not in_double:
+            in_single = not in_single
+            cursor += 1
+            continue
+        if char == '"' and not in_single:
+            in_double = not in_double
+            cursor += 1
+            continue
+        if (
+            not in_single
+            and text[cursor:cursor + 2] == "$" + "("
+            and text[cursor:cursor + 3] != "$" + "(("
+        ):
+            start = cursor + 2
+            inner = start
+            depth = 1
+            inner_single = False
+            inner_double = False
+            inner_escaped = False
+            while inner < len(text):
+                current = text[inner]
+                if inner_escaped:
+                    inner_escaped = False
+                elif current == "\\" and not inner_single:
+                    inner_escaped = True
+                elif current == "'" and not inner_double:
+                    inner_single = not inner_single
+                elif current == '"' and not inner_single:
+                    inner_double = not inner_double
+                elif not inner_single and not inner_double:
+                    if current == "(":
+                        depth += 1
+                    elif current == ")":
+                        depth -= 1
+                        if depth == 0:
+                            yield text[start:inner]
+                            cursor = inner
+                            break
+                inner += 1
+        cursor += 1
+
+
+def _xargs_argv(args):
+    cursor = _skip_options(
+        args,
+        0,
+        {
+            "--arg-file", "--delimiter", "--eof", "--max-args",
+            "--max-chars", "--max-lines", "--max-procs", "--replace",
+            "-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s",
+        },
+    )
+    return args[cursor:]
+
+
+def _scan_segment(tokens, inherited_timeout=False, depth=0):
+    argv, timeout_is_bounded = _unwrap(tokens, inherited_timeout)
+    if not argv:
+        return ""
+    command = _command_name(argv[0])
+    args = argv[1:]
+    if command == "curl":
+        if timeout_is_bounded or _has_positive_option(
+            args,
+            "--max-time",
+            "-m",
+            {"f", "I", "k", "L", "s", "S"},
+        ):
+            return ""
+        return "curl command has no finite explicit timeout"
+    if command == "wget":
+        if timeout_is_bounded or _has_positive_option(
+            args,
+            "--timeout",
+            "-T",
+            {"q"},
+        ):
+            return ""
+        return "wget command has no finite explicit timeout"
+    if command == "xargs" and args and depth < 3:
+        return _scan_segment(
+            _xargs_argv(args), timeout_is_bounded, depth + 1,
+        )
+    if (
+        command == "busybox"
+        and args
+        and _command_name(args[0]) in {"curl", "wget"}
+        and depth < 3
+    ):
+        return _scan_segment(args, timeout_is_bounded, depth + 1)
+    if command in {"bash", "sh", "zsh"} and depth < 3:
+        for cursor, option in enumerate(args):
+            if (
+                option.startswith("-")
+                and not option.startswith("--")
+                and "c" in option[1:]
+                and cursor + 1 < len(args)
+            ):
+                return _scan(
+                    args[cursor + 1], timeout_is_bounded, depth + 1,
+                )
+    if command == "eval" and args and depth < 3:
+        return _scan(" ".join(args), timeout_is_bounded, depth + 1)
+    if command == "svc-start" and len(args) >= 4 and depth < 3:
+        return _scan_segment(args[3:], timeout_is_bounded, depth + 1)
+    return ""
+
+
+def _scan(text, inherited_timeout=False, depth=0):
+    if depth < 3:
+        for command in _dollar_commands(text):
+            reason = _scan(command, inherited_timeout, depth + 1)
+            if reason:
+                return reason
+        for command in _backtick_commands(text):
+            reason = _scan(command, inherited_timeout, depth + 1)
+            if reason:
+                return reason
+    for segment in _segments(text):
+        reason = _scan_segment(segment, inherited_timeout, depth)
+        if reason:
+            return reason
+    return ""
+
+
+try:
+    print(_scan(os.environ.get("SG_COMMAND", "")))
+except (TypeError, ValueError):
+    pass
+PY
+) || UNBOUNDED_NETWORK_PROBE=""
+
+if [ -n "$UNBOUNDED_NETWORK_PROBE" ]; then
+    cat >&2 <<EOF
+[network-timeout-guard] BLOCKED: $UNBOUNDED_NETWORK_PROBE.
+Every curl/wget probe must have a positive explicit timeout so a stalled
+endpoint cannot occupy the agent indefinitely.  Use one of:
+  curl --connect-timeout 2 --max-time 10 -sf http://localhost:<port>/
+  wget --timeout=10 -qO- http://localhost:<port>/
+  timeout 10 curl -sf http://localhost:<port>/
+
+Blocked command: $(printf '%s' "$COMMAND" | head -c 400)
+EOF
+    exit 2
+fi
+
 # ── Service ownership guard ──────────────────────────────────────────
 # services.json assigns process-lifecycle authority to service_runners
 # (plus initializer_agent).  Repo collaborators may edit the same files,

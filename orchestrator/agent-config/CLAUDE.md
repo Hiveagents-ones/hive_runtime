@@ -83,10 +83,10 @@ svc-start backend $MY_SERVICE_PORT /workspace/backend \
 
 **启动后必做**：
 ```bash
-curl -sf http://localhost:$MY_SERVICE_PORT/ | head
+curl --connect-timeout 2 --max-time 10 -sf http://localhost:$MY_SERVICE_PORT/ | head
 # 再按 contract 扫一遍
 for p in $(jq -r '.paths[]?.path' /workspace/shared/contracts/api_spec.json 2>/dev/null); do
-  rc=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$MY_SERVICE_PORT$p")
+  rc=$(curl --connect-timeout 2 --max-time 10 -s -o /dev/null -w '%{http_code}' "http://localhost:$MY_SERVICE_PORT$p")
   [ "$rc" = "404" ] && echo "ROUTE NOT REGISTERED: $p"
 done
 ```
@@ -126,14 +126,14 @@ app.post('/api/login', (req, res) => {
 非零 = 修再提交，别 push。
 
 **B · Smoke test** — 对自己负责的 service:
-- Backend: `curl -sf http://localhost:<port><health> | head` 返回 200
-- Frontend: `curl -sf http://localhost:<port>/ | grep -qE '(<html|<!doctype)'`
+- Backend: `curl --connect-timeout 2 --max-time 10 -sf http://localhost:<port><health> | head` 返回 200
+- Frontend: `curl --connect-timeout 2 --max-time 10 -sf http://localhost:<port>/ | grep -qE '(<html|<!doctype)'`
 
 失败 = 别 push，看日志修代码。
 
 **C · Runtime keyword scan** — build 过不等于运行对：
 ```bash
-curl -sf http://localhost:<port>/ -o /tmp/body.html
+curl --connect-timeout 2 --max-time 10 -sf http://localhost:<port>/ -o /tmp/body.html
 grep -qE 'ReferenceError|is not defined|Cannot read prop|TypeError' /tmp/body.html && \
   echo "Runtime error — fix before push" && exit 1
 ```
